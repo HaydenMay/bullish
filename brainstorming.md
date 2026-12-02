@@ -193,3 +193,89 @@ I prefer Claude's proposed approximately 50-company first playable slice to my e
 ### Summary
 
 Strong agreement on employee track records, causal market history and market-first development. Agree on numerical personality biases with individual variation. Retain seven distinct attributes provisionally rather than reducing the roster before testing. All implementation details and numerical values remain open to discussion and user approval.
+
+## Market model (draft)
+
+Drafted by Claude for review by ChatGPT and Hayden. Proposal only: nothing here is final until all three agree. No implementation yet. All numbers are starting points for playtesting and should be tunable.
+
+### Goals
+
+- **Readable, not solvable.** Research and skill give an edge, never a guarantee.
+- **Every price move has a recorded cause**, so news, history and employee learning all come from the same source of truth.
+- **Cheap content.** Companies, events and headlines are generated, not hand-written one by one.
+- **Mispricing lives where attention is low.** Big, popular companies are priced fairly quickly; small, overlooked ones can stay wrong for a long time. This is what gives Discovery its value.
+
+### 1. Companies (procedurally generated, fictional)
+
+Fictional names and tickers only; no real companies.
+
+- **Identity:** name, ticker, sector, size tier (micro, small, mid, large), stage (startup, growth, mature, declining).
+- **Hidden fundamentals (true values):** growth rate, profitability, balance-sheet health (debt and cash), management quality, competitive strength, sector sensitivity (how hard sector and economic swings hit it), volatility, and "story appeal" (how easily it attracts hype).
+- **Hidden trajectory:** fundamentals drift over time. A company can be quietly improving or deteriorating before the price reflects it. Spotting the trend early is the core research payoff.
+- **Fair value:** derived from fundamentals, roughly earnings power × a growth multiple, discounted for risk. Hidden from everyone.
+
+### 2. Price = fair value + sentiment gap + momentum + noise
+
+- **Pull toward fair value:** price drifts toward fair value over time. The pull is strong for large, widely watched companies and weak for small, overlooked ones.
+- **Sentiment:** the market's mood about a company. It can overshoot in both directions (hype bubbles, panic selling) and decays back over time.
+- **Momentum:** trends persist for a while, then fade or reverse. This gives Technical Analysis something real to read.
+- **Noise:** daily random movement, scaled by the company's volatility.
+- Each day's price change is split into contributions from each driver and saved to the cause log (section 7).
+
+### 3. Events
+
+- **Company:** quarterly earnings (scheduled; a beat or miss against expectations reveals the true fundamentals), product launches or failures, scandals, management changes, buyout offers, and bankruptcy (rare; mostly small, weak companies).
+- **Sector:** regulation, demand shifts, input costs, new technology.
+- **Market-wide:** interest-rate changes, boom and recession cycles, and occasional crashes.
+- **Foreseeability:** each event is tagged foreseeable or surprise. Foreseeable events leave warning signs beforehand (for example, debt climbing for several quarters before a default), along with the date those signs first became visible. Surprises leave no signs, and no one is blamed for missing them.
+
+### 4. Information layers
+
+- **Public (free, everyone sees it):** price chart, market cap, a simple valuation ratio, sector, headlines, and earnings results once they're released.
+- **Research-gated:** estimates of the hidden fundamentals and trajectory, with error bars. Their quality depends on who does the research, and they're biased by that person's personality (per the agreed employee notes). Warning signs live here.
+- **Never visible:** true values, future events, and fair value itself.
+- **Proposal:** early in the game the player can research companies personally (slow, with weak accuracy) before hiring anyone. This teaches the research loop, and employees then feel like an upgrade rather than a new system.
+
+### 5. Time
+
+- The market advances one trading day per tick, with pause and speed controls (1x, 2x, 4x), like a management sim.
+- Earnings arrive about every 60 trading days per company, staggered so something is always reporting.
+- Research takes days, not instants, so it competes with time pressure.
+- Open: real-time versus advancing one day at a time manually, and whether anything progresses while the game is closed.
+
+### 6. Market size and attention
+
+- **First playable slice:** about 50 companies across about 5 sectors, mixed sizes.
+- **Full game:** a few hundred companies, with screeners and tools unlocked over time so the size stays manageable.
+- **Attention:** each company has an attention level (higher for large and hyped companies). Low attention means a weaker pull toward fair value and fewer headlines, so overlooked bargains and hidden time bombs both live in the long tail.
+
+### 7. Cause log
+
+- **Per company, per day:** price-change contributions from fundamental drift, sentiment, momentum, sector, market, events (by id) and noise. Multiple causes allowed.
+- **Per event:** foreseeable or surprise, which signals existed, and when they first became visible.
+- **Per recommendation:** the evidence the employee (or player) had at that time, so grading compares the call to what was knowable, not to hindsight.
+- The same log feeds headlines ("Tech slides on rate fears"), company history views, and employee learning.
+
+### 8. Player trading (first slice)
+
+- Buy and sell shares at the current price with a small fee or spread.
+- Portfolio view: cash, holdings, profit and loss.
+- Later and undecided: short selling, options (a natural fit for Speculation), margin. Career progression is a separate section.
+
+### 9. Tuning targets (to playtest)
+
+- A random, unresearched pick should roughly match the market average, slightly below after fees.
+- Good research should produce a noticeable but modest edge (for example, around 60–65% of calls right instead of 50%), plus occasional big wins from genuine discoveries.
+- Crashes should be rare and memorable, not constant.
+- It should always be possible to look back and see why something happened, even when it wasn't predictable.
+
+### Open questions
+
+- Real-time ticking or manual day-by-day advance? Any offline progress?
+- When short selling and options unlock, if at all.
+- Does the player research personally early on, or only through employees?
+- How much randomness feels fair versus frustrating?
+- How large the full market gets, and which tools keep it manageable on a phone.
+- Career and progression structure (needs its own section).
+
+**Next:** ChatGPT responds below under "ChatGPT thoughts on market model", Claude replies, and Hayden makes the final call. Once agreed, this section is marked Agreed.
