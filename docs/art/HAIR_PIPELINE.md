@@ -11,3 +11,6 @@ The body and face are built in code. Hair is sculpted in Tripo and dropped on to
 4. **Fit:** add an entry to `HAIR_MODELS` in `character.js`. Hair sculpted on the bald base uses
    `fit: 'direct'` (center + scale taken from the Tripo head's eyes/brows/chin). Anything closer
    to the skin than `gap` is pushed out automatically. Color comes from the hair swatches.
+
+**Keep using the existing bald-base renders** for new hair, even though the face has changed since.
+The top of the head is unchanged, and the automatic fit is measured against the face in those renders.

@@ -3,12 +3,18 @@
 // Every shape size and color comes from STYLE / PALETTE / the look object, so it's all tunable.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './lib/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from './lib/jsm/utils/BufferGeometryUtils.js';
 import { addFace, FACE, EYE_STYLES, EYE_NAMES, EXPRESSIONS, EXPRESSION_NAMES, setExpression } from './face.js';
 export { FACE, EYE_STYLES, EYE_NAMES, EXPRESSIONS, EXPRESSION_NAMES, setExpression };
 
 // Proportions and shape knobs. Sizes are in "toy units" (the character is ~2.3 tall).
 export const STYLE = {
-  head: [0.8, 0.74, 0.72], headRound: 0.22,      // w, h, d + corner radius
+  head: [0.8, 0.74, 0.72], headRound: 0.22,      // w, h, d (headRound only used by old hair bits)
+  // head shape. exponents: 2 = round, 4+ = boxy. The top stays boxy (hair is sculpted to it);
+  // only the jaw below the blend band changes.
+  headTop: 4.2, headJaw: 4.0, headBlend: [-0.75, -0.05],  // blend band (−1 chin … 1 crown)
+  jawTaper: 1, chinFlat: 1,                               // jaw narrowing (1 = none); chin rounding (1 = none)
+  chinDrop: 0.22,                                         // stretch the lower face down (0 = original); top stays put
   torso: [0.84, 0.74, 0.52], torsoRound: 0.16,
   arm: [0.24, 0.58, 0.26], armRound: 0.11,
   hand: [0.28, 0.25, 0.28],
@@ -17,11 +23,11 @@ export const STYLE = {
   neck: 0.1, neckWidth: 0.15, collarDrop: 0.05,   // visible neck; how far the hood collar sits below it
   sleeveStripes: 0,             // white stripes on hoodie sleeves (0 = plain, like the concept)
   // face (drawn on — see face.js; these set eye/brow size and placement)
-  eyeW: 0.07, eyeH: 0.14, eyeGap: 0.15, eyeY: -0.03,
-  browW: 0.15, browH: 0.05, browY: 0.1,
+  eyeW: 0.085, eyeH: 0.17, eyeGap: 0.15, eyeY: -0.08,
+  browW: 0.14, browH: 0.065, browY: 0.065,
   // hair
   curlCount: 22, curlSize: 0.19, curlJitter: 0.25, hairCover: 1.35, fringe: 4, backCurls: 14,
-  ears: true, earSize: 0.13,
+  ears: true, earSize: 0.23, earY: -0.1, earBack: -0.03, earFlare: 0.5, earOut: 0.03,  // ears: size, height, front/back, tilt
   hairline: 0.2,               // how low the hair comes on the forehead (head-local y)
   // headphones
   cupSize: 0.18, cupDepth: 0.14, bandThick: 0.055,
@@ -60,6 +66,46 @@ function rbox(w, h, d, color, r, rough) {
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
+// ---------- head shape ----------
+const HEAD_REF = [0.8, 0.74, 0.72];   // head size the hair fits were measured against
+function headExp(dy) { const [a, b] = STYLE.headBlend; const t = Math.min(1, Math.max(0, (dy - a) / (b - a))); const k = t * t * (3 - 2 * t); return STYLE.headJaw + (STYLE.headTop - STYLE.headJaw) * k; }
+function taperAt(qy) { return 1 - (1 - STYLE.jawTaper) * Math.max(0, -qy); }
+// head-local point on the surface along a unit direction (before scaling by half sizes)
+function headUnit(dx, dy, dz, out) {
+  const n = headExp(dy);
+  const k = 1 / Math.pow(Math.abs(dx) ** n + Math.abs(dy) ** n + Math.abs(dz) ** n, 1 / n);
+  let x = dx * k, y = dy * k, z = dz * k;
+  if (y < 0) y *= STYLE.chinFlat + (1 - STYLE.chinFlat) * (1 - Math.abs(dy));   // flatten the chin a bit
+  const t = taperAt(y); x *= t; z *= 0.5 + 0.5 * t;
+  return out.set(x, y, z);
+}
+const headGeoCache = new Map();
+function headGeometry(hw, hh, hd) {
+  const S = STYLE, key = JSON.stringify([hw, hh, hd, S.headTop, S.headJaw, S.headBlend, S.jawTaper, S.chinFlat, S.chinDrop]);
+  if (headGeoCache.has(key)) return headGeoCache.get(key);
+  let g = new THREE.SphereGeometry(1, 72, 54); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g);
+  const pos = g.attributes.position, v = new THREE.Vector3(), o = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize(); headUnit(v.x, v.y, v.z, o);
+    pos.setXYZ(i, o.x * hw / 2, o.y * hh / 2 * (o.y < 0 ? 1 + S.chinDrop : 1), o.z * hd / 2);
+  }
+  g.computeVertexNormals(); headGeoCache.set(key, g);
+  return g;
+}
+// approx signed distance to the head (negative = inside), head-local
+function headSDF(x, y, z, hx, hy, hz) {
+  let qy = y / hy; if (qy < 0) qy /= 1 + STYLE.chinDrop; const t = taperAt(qy); const qx = x / (hx * t), qz = z / (hz * (0.5 + 0.5 * t));
+  const len = Math.hypot(qx, qy, qz) || 1e-6, n = headExp(qy / len);
+  const f = Math.pow(Math.abs(qx) ** n + Math.abs(qy) ** n + Math.abs(qz) ** n, 1 / n);
+  return (f - 1) * Math.min(hx, hy, hz);
+}
+// x of the head's side surface at height y (head-local)
+function headSideX(y, hw, hh) {
+  const o = new THREE.Vector3(); let best = 0;
+  for (let a = -1; a <= 1.0001; a += 0.02) { const d = new THREE.Vector3(1, a, 0).normalize(); headUnit(d.x, d.y, d.z, o); if (Math.abs(o.y * hh / 2 - y) < 0.03) best = Math.max(best, o.x * hw / 2); }
+  return best || hw / 2;
+}
+
 function ball(r, color, rough) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), mat(color, rough));
   m.castShadow = true; m.receiveShadow = true;
@@ -111,12 +157,16 @@ export function makeCharacter(lookIn = {}) {
   }
 
   const head = new THREE.Group(); head.name = 'head';
-  head.position.y = torsoY + th / 2 + hh / 2 + S.neck;
+  head.position.y = torsoY + th / 2 + hh / 2 * (1 + S.chinDrop) + S.neck;
   root.add(head);
   const neck = cyl(S.neckWidth, S.neck + 0.16, skin, 0.5, 24); neck.position.set(0, torsoY + th / 2 + S.neck / 2 - 0.02, -0.02); neck.name = 'neck'; root.add(neck);
-  const headMesh = rbox(hw, hh, hd, skin, S.headRound, 0.5); head.add(headMesh);
+  const headMesh = new THREE.Mesh(headGeometry(hw, hh, hd), mat(skin, 0.5)); headMesh.castShadow = headMesh.receiveShadow = true; headMesh.userData.shared = true; head.add(headMesh);
   if (S.ears) for (const sx of [-1, 1]) {
-    const ear = rbox(0.09, S.earSize, S.earSize * 0.85, skin, 0.04, 0.5); ear.position.set(sx * (hw / 2 + 0.025), S.eyeY - 0.02, -0.02); head.add(ear);
+    // C-shaped ear: a flattened shell with a darker bowl on its outer face
+    const e = S.earSize, ear = new THREE.Group();
+    const shell = ball(1, skin, 0.5); shell.scale.set(e * 0.3, e * 0.55, e * 0.42); ear.add(shell);
+    const bowl = ball(1, shade(skin, 0.84), 0.6); bowl.scale.set(e * 0.14, e * 0.38, e * 0.27); bowl.position.set(sx * e * 0.2, -e * 0.02, e * 0.04); ear.add(bowl);
+    ear.position.set(sx * (headSideX(S.earY, hw, hh) + S.earOut), S.earY, S.earBack); ear.rotation.y = sx * S.earFlare; head.add(ear);
   }
   // face: drawn texture projected onto the head (see face.js)
   const browC = FACE.browFromHair && look.hairStyle !== 'bald' ? shade(hairC, FACE.browShade) : P.brow;
@@ -157,7 +207,7 @@ export function makeCharacter(lookIn = {}) {
       const face = cyl(S.cupSize * 0.62, 0.02, P.pads, 0.45); face.rotation.z = Math.PI / 2; face.position.set(sx * (hpX + S.cupDepth / 2 + 0.005), -0.06, -0.02); head.add(face);
     }
   }
-  root.userData.height = head.position.y + hh / 2 + 0.3;
+  root.userData.height = head.position.y + hh / 2 + 0.3;  // top of head unchanged by chinDrop
   return root;
 }
 
@@ -201,16 +251,12 @@ export async function loadHairModels(GLTFLoader) {
     } catch (e) { console.warn('hair model failed', k, e); }
   }));
 }
-// signed distance to our rounded-box head (negative = inside)
-function headSDF(x, y, z, hx, hy, hz, r) {
-  const qx = Math.abs(x) - hx + r, qy = Math.abs(y) - hy + r, qz = Math.abs(z) - hz + r;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
-}
 function fitHair(style, d) {
   const cfg = HAIR_MODELS[style], key = style + JSON.stringify([cfg, d, STYLE.headRound]);
   if (modelFit[key]) return modelFit[key];
   const geo = modelSrc[style].clone(), pos = geo.attributes.position;
-  const hx = d.hw / 2, hy = d.hh / 2, hz = d.hd / 2, rr = Math.min(STYLE.headRound, hx, hy, hz), lift = cfg.lift || [0, 0, 0];
+  const hx = d.hw / 2, hy = d.hh / 2, hz = d.hd / 2, rr = 0, lift = cfg.lift || [0, 0, 0];
+  const fx = d.hw / HEAD_REF[0], fy = d.hh / HEAD_REF[1], fz = d.hd / HEAD_REF[2];   // follow the head size
   const v = new THREE.Vector3();
   // open edges of the hair shell: ring 1 = boundary verts, ring 2 = their neighbours (for a smooth tuck)
   const ring = new Uint8Array(pos.count);
@@ -236,7 +282,7 @@ function fitHair(style, d) {
       const k = 1 / Math.pow(Math.abs(dx) ** n + Math.abs(dy) ** n + Math.abs(dz) ** n, 1 / n), t = Math.max(r - 1, 0) * cfg.thick;
       v.set((dx * k + dx * t) * half[0], (dy * k + dy * t) * half[1], (dz * k + dz * t) * half[2]);
     } else {
-      v.set((v.x - cfg.center[0]) * cfg.scale[0], (v.y - cfg.center[1]) * cfg.scale[1], (v.z - cfg.center[2]) * cfg.scale[2]);
+      v.set((v.x - cfg.center[0]) * cfg.scale[0] * fx, (v.y - cfg.center[1]) * cfg.scale[1] * fy, (v.z - cfg.center[2]) * cfg.scale[2] * fz);
     }
     v.x += lift[0]; v.y += lift[1]; v.z += lift[2];
     // push out of the skin; tuck open edges down onto it

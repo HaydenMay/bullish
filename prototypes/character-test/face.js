@@ -9,12 +9,13 @@ export const FACE = {
   cover: 0.98,               // how much of the head front the decal spans (0..1)
   // eyes (size/spacing/height come from STYLE.eyeW/eyeH/eyeGap/eyeY so the old sliders still work)
   shine: true, shineSize: 0.32, shineColor: '#ffffff',
+  raised: 0.45, raisedBlur: 0.02, raisedDrop: 0.014,   // soft shadow under eyes/brows so they read as raised pills (0 = flat)
   // brows (STYLE.browW/browH/browY) — tinted from the hair color so blonde hair gets light brows
   browFromHair: true, browShade: 0.72,
-  // mouth
-  mouthY: -0.2, mouthW: 0.11, mouthLine: 0.022, mouthColor: '#4a2418', tongue: '#e06a5a',
+  // mouth (show: false hides it in every mood)
+  mouth: false, mouthY: -0.2, mouthW: 0.11, mouthLine: 0.022, mouthColor: '#4a2418', tongue: '#e06a5a',
   // cheeks
-  blush: true, blushColor: '#ff7466', blushAlpha: 0.32, blushSize: 0.075, blushX: 0.23, blushY: -0.15,
+  blush: true, blushColor: '#ff7466', blushAlpha: 0.32, blushSize: 0.075, blushX: 0.23, blushY: -0.22,
   // soft fake shading baked into the face (under brows); 0 = off
   browShadow: 0.06, browShadowBlur: 0.02,
 };
@@ -63,7 +64,7 @@ function draw(S, look, exprName, colors, dims) {
     let w = L(S.eyeW), h = L(S.eyeH);
     if (shape === 'bean') { w *= 1.25; h *= 0.95; }
     if (shape === 'dot') { w *= 1.45; h = w; }
-    g.fillStyle = colors.eye; g.strokeStyle = colors.eye;
+    g.fillStyle = colors.eye; g.strokeStyle = colors.eye; raise(g, F, L);
     if (E.eye === 'closed') {
       g.lineWidth = L(0.026); g.beginPath(); g.moveTo(cx - w * 0.75, cy + h * 0.1); g.lineTo(cx + w * 0.75, cy + h * 0.1); g.stroke();
     } else if (E.eye === 'happy') {
@@ -76,6 +77,7 @@ function draw(S, look, exprName, colors, dims) {
       rrect(g, cx - ew / 2, cy - eh / 2, ew, eh, Math.min(ew, eh) / 2); g.fill();
       g.restore();
       if (E.eye === 'lid') { g.lineWidth = L(0.018); g.beginPath(); g.moveTo(cx - w * 0.7, cy - h * 0.05); g.lineTo(cx + w * 0.7, cy - h * 0.05); g.stroke(); }
+      g.shadowColor = 'transparent';
       if (F.shine && E.eye !== 'lid') {
         const sr = Math.min(ew, eh) * F.shineSize * 0.5;
         g.fillStyle = F.shineColor; g.beginPath(); g.arc(cx - ew * 0.12, cy - eh * 0.22, sr, 0, Math.PI * 2); g.fill();
@@ -95,15 +97,16 @@ function draw(S, look, exprName, colors, dims) {
       g.beginPath(); g.moveTo(inner[0], inner[1] + L(0.03)); g.lineTo(outer[0], outer[1] + L(0.03)); g.stroke();
       g.restore();
     }
-    g.strokeStyle = colors.brow; g.lineWidth = L(S.browH);
-    g.beginPath(); g.moveTo(...inner); g.lineTo(...outer); g.stroke();
+    g.strokeStyle = colors.brow; g.lineWidth = L(S.browH); raise(g, F, L);
+    g.beginPath(); g.moveTo(...inner); g.lineTo(...outer); g.stroke(); g.shadowColor = 'transparent';
   }
 
+  g.shadowColor = 'transparent';
   // mouth
   const mx = X(0), my = Y(F.mouthY), mw = L(F.mouthW);
   g.strokeStyle = F.mouthColor; g.fillStyle = F.mouthColor; g.lineWidth = L(F.mouthLine);
   g.beginPath();
-  switch (E.mouth) {
+  switch (F.mouth ? E.mouth : 'none') {
     case 'smile': g.moveTo(mx - mw / 2, my - mw * 0.08); g.quadraticCurveTo(mx, my + mw * 0.4, mx + mw / 2, my - mw * 0.08); g.stroke(); break;
     case 'grin': {
       g.moveTo(mx - mw * 0.62, my - mw * 0.15); g.quadraticCurveTo(mx, my - mw * 0.05, mx + mw * 0.62, my - mw * 0.15);
@@ -144,7 +147,7 @@ export function faceTexture(S, look, expr, colors, dims) {
 // Projects the face onto the head mesh. headMesh must be at the head's origin (not yet transformed).
 const decalCache = new Map();
 export function addFace(head, headMesh, S, look, colors, dims) {
-  const key = JSON.stringify([dims, FACE.cover, S.headRound]);
+  const key = JSON.stringify([dims, FACE.cover, headMesh.geometry.uuid]);
   let geo = decalCache.get(key);
   if (!geo) {
     headMesh.updateMatrix(); headMesh.matrixWorld.copy(headMesh.matrix);
@@ -167,5 +170,9 @@ export function setExpression(root, expr) {
   face.material.map = faceTexture(S, look, expr, colors, dims); face.material.needsUpdate = true;
 }
 
+function raise(g, F, L) {
+  if (!F.raised) return;
+  g.shadowColor = `rgba(90,40,15,${F.raised})`; g.shadowBlur = L(F.raisedBlur); g.shadowOffsetX = 0; g.shadowOffsetY = L(F.raisedDrop);
+}
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
