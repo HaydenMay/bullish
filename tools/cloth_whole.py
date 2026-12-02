@@ -10,6 +10,7 @@ from hp_measure_lib import load, masks
 
 src, outdir, names = sys.argv[1], sys.argv[2], sys.argv[3].split(',')
 row = '--row' in sys.argv
+trimBand = float(next((a.split('=')[1] for a in sys.argv if a.startswith('--trimband=')), 0.5))   # center strip (× torso half-width) where white trim is allowed
 pants_names = [a.split('=')[1] for a in sys.argv if a.startswith('--pants=')] or (names if '--pants' in sys.argv else [])
 m, c = load(src); mag, skin, dark, cent = masks(m, c)
 mn, mx = c.min(axis=1), c.max(axis=1)
@@ -61,6 +62,12 @@ for i, name in enumerate(names):
     tm = cent[fmag & (np.abs(cent[:, 0] - cx) < xb)]
     hem = handBottom if pants else np.percentile(tm[:, 1], 1)
     trim = F & gray & (cent[:, 1] > (0.12 * H + fy.min() if pants else hem + 0.004 * H)) & (cent[:, 1] < chin - 0.004 * H)
+    # torso: white details only in the center strip; anything else on the torso sides (Tripo's fill where the
+    # hands hid the shirt: whitish or hand-colored patches) counts as fabric, so it recolors instead of showing
+    dxa = np.abs(cent[:, 0] - cx)
+    side = F & (dxa > trimBand * xb) & (dxa < xb) & (cent[:, 1] > hem + 0.004 * H) & (cent[:, 1] < chin - 0.02 * H) & ~dark
+    trim = trim & ~((dxa < xb) & (dxa > trimBand * xb))
+    fmag = fmag | (side & ~mag)
     cloth = fmag | trim
     # landmarks
     t = cent[cloth & (np.abs(cent[:, 0] - cx) < xb) & (cent[:, 1] >= hem)]
@@ -81,7 +88,7 @@ for i, name in enumerate(names):
             (lcx, _, lcz), (lhx, _, lhz) = box(lg)
             L[side] = dict(cx=float(np.median(lg[:, 0])), cz=float(lcz), hx=float(lhx), hz=float(lhz), y0=float(hem), y1=float(lg[:, 1].min()))
     scene = trimesh.Scene()
-    for kind, sel in (('fabric', fmag), ('trim', cloth & ~mag)):
+    for kind, sel in (('fabric', fmag), ('trim', trim & ~fmag)):
         ff = np.where(sel)[0]
         if len(ff) < 4: continue
         sub = geo.submesh([ff], append=True)
