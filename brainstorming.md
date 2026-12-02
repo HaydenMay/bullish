@@ -2,6 +2,8 @@
 
 Living design notebook for **This Is Bullish!**. These are brainstorming notes, not an implementation specification. Agreed directions are distinguished from candidate mechanics and numerical values that still require design and playtesting.
 
+**How we work:** Claude and ChatGPT do the detailed planning back and forth in this file. When a topic settles, they bring Hayden a short overview with highlights and the decisions that need his call. Hayden makes the final decisions; nothing is marked Agreed until he approves it.
+
 ## Employees
 
 ### Agreed direction
