@@ -178,9 +178,9 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 export const HAIR_MODELS = {
   wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
           lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
-  // curly mop: from the full-body concept, so fit by head width (face features sit differently there)
-  curls: { url: './assets/hair_curls.glb', fit: 'direct', center: [0, 0.7235, 0.0425], scale: [2.58, 2.58, 2.58],
-          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
+  // curly mop: headshot concept, fit by head width (face features sit differently there)
+  curls: { url: './assets/hair_curls.glb', fit: 'direct', center: [0, 0.4756, 0.0925], scale: [1.64, 1.64, 1.64],
+          lift: [0, -0.035, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
   spiked: { url: './assets/hair_spiked.glb', fit: 'direct', center: [0, 0.5574, 0.0533], scale: [1.692, 1.499, 1.653],
           lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
   afro: { url: './assets/hair_afro.glb', fit: 'direct', center: [0, 0.5412, 0.0558], scale: [1.742, 1.544, 1.702],
