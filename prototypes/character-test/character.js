@@ -172,11 +172,12 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 //   fit 'direct' — the hair was sculpted on OUR head (bald-base renders): p = (p - center) * scale + lift
 //   fit 'wrap'   — sculpted on some other round head: each vertex is re-placed from that ellipsoid
 //                  (center + radii) onto our rounded box along the same direction, keeping its thickness.
-// Either way, any vertex closer than `gap` to the skin gets pushed out, so nothing sinks into the head.
+// Either way, any vertex closer than `gap` to the skin gets pushed out, so nothing sinks into the head,
+// and the shell's open edges get pulled down to `tuck` off the skin (at most `tuckMax`) so no edge floats.
 //   squeeze/squeezeFront (wrap only): pull hair up toward the crown, extra at the fringe
 export const HAIR_MODELS = {
   wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
-          lift: [0, 0, 0], gap: 0.012 },
+          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
 };
 const modelSrc = {}, modelFit = {};
 export async function loadHairModels(GLTFLoader) {
@@ -200,6 +201,18 @@ function fitHair(style, d) {
   const geo = modelSrc[style].clone(), pos = geo.attributes.position;
   const hx = d.hw / 2, hy = d.hh / 2, hz = d.hd / 2, rr = Math.min(STYLE.headRound, hx, hy, hz), lift = cfg.lift || [0, 0, 0];
   const v = new THREE.Vector3();
+  // open edges of the hair shell: ring 1 = boundary verts, ring 2 = their neighbours (for a smooth tuck)
+  const ring = new Uint8Array(pos.count);
+  if (geo.index && cfg.tuck != null) {
+    const idx = geo.index.array, edges = new Map();
+    const key = (a, b) => (a < b ? a * pos.count + b : b * pos.count + a);
+    for (let f = 0; f < idx.length; f += 3) for (let k = 0; k < 3; k++) { const e = key(idx[f + k], idx[f + (k + 1) % 3]); edges.set(e, (edges.get(e) || 0) + 1); }
+    for (const [e, c] of edges) if (c === 1) { ring[Math.floor(e / pos.count)] = 1; ring[e % pos.count] = 1; }
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      if (ring[a] === 1 || ring[b] === 1 || ring[c] === 1) for (const x of [a, b, c]) if (!ring[x]) ring[x] = 2;
+    }
+  }
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     if (cfg.fit === 'wrap') {
@@ -215,9 +228,16 @@ function fitHair(style, d) {
       v.set((v.x - cfg.center[0]) * cfg.scale[0], (v.y - cfg.center[1]) * cfg.scale[1], (v.z - cfg.center[2]) * cfg.scale[2]);
     }
     v.x += lift[0]; v.y += lift[1]; v.z += lift[2];
-    // push out of the skin
+    // push out of the skin; tuck open edges down onto it
     const sd = headSDF(v.x, v.y, v.z, hx, hy, hz, rr);
-    if (sd < cfg.gap) {
+    const want = ring[i] === 1 ? cfg.tuck : ring[i] === 2 ? (cfg.tuck + sd) / 2 : null;
+    if (want != null && sd > want) {
+      const e = 0.002, nx = headSDF(v.x + e, v.y, v.z, hx, hy, hz, rr) - headSDF(v.x - e, v.y, v.z, hx, hy, hz, rr),
+        ny = headSDF(v.x, v.y + e, v.z, hx, hy, hz, rr) - headSDF(v.x, v.y - e, v.z, hx, hy, hz, rr),
+        nz = headSDF(v.x, v.y, v.z + e, hx, hy, hz, rr) - headSDF(v.x, v.y, v.z - e, hx, hy, hz, rr);
+      const nl = Math.hypot(nx, ny, nz) || 1, pull = Math.min(sd - want, cfg.tuckMax);
+      v.x -= nx / nl * pull; v.y -= ny / nl * pull; v.z -= nz / nl * pull;
+    } else if (sd < cfg.gap) {
       const e = 0.002, nx = headSDF(v.x + e, v.y, v.z, hx, hy, hz, rr) - headSDF(v.x - e, v.y, v.z, hx, hy, hz, rr),
         ny = headSDF(v.x, v.y + e, v.z, hx, hy, hz, rr) - headSDF(v.x, v.y - e, v.z, hx, hy, hz, rr),
         nz = headSDF(v.x, v.y, v.z + e, hx, hy, hz, rr) - headSDF(v.x, v.y, v.z - e, hx, hy, hz, rr);
