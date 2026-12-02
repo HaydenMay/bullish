@@ -180,7 +180,7 @@ export function makeCharacter(lookIn = {}) {
   const torsoY = hipY + th / 2 - 0.03;
   const torso = rbox(tw, th, td, topC, S.torsoRound); torso.position.y = torsoY; torso.name = 'torso'; root.add(torso);
   const slim = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.limbSlim : 1;
-  if (sculpted) { torso.scale.set(0.8, 0.96, 0.72); torso.material = mat(shade(topC, 0.75)); }   // shrunk filler inside the sculpted top: gaps show fabric, never background
+  if (sculpted) { torso.scale.set(0.8, 0.96, 0.72); torso.material = mat(topC, 0.62); }   // shrunk filler inside the sculpted top: gaps show fabric, never background
 
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
@@ -188,7 +188,7 @@ export function makeCharacter(lookIn = {}) {
     arm.rotation.z = sx * 0.06;
     const fa = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.forearm : 1;
     const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); arm.add(a);   // under sculpted sleeves: skin forearm…
-    if (sculpted) { const u = rbox(aw, ah * (1 - fa) + 0.02, ad, shade(topC, 0.8), S.armRound); u.position.y = 0.05 - ah * (1 - fa) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
+    if (sculpted) { const u = rbox(aw, ah * (1 - fa) - 0.04, ad, topC, S.armRound, 0.62); u.position.y = -0.03 - (ah * (1 - fa) - 0.04) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
     const [qw, qh, qd] = S.hand;
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
     const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);

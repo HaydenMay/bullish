@@ -91,8 +91,8 @@ function rebuild() {
   chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
   chars = [];
   if (view === 'outfits') {
-    const list = (params.get('tops') || 'hoodie,sweatshirt,buttonup,quarterzip,suit').split(','), ry = +(params.get('ry') || 0);
-    list.forEach((t, i) => { const c = makeCharacter({ ...look, topStyle: t, top: params.get('color') || look.top }); c.position.x = (i - (list.length - 1) / 2) * 1.6; c.rotation.y = ry; scene.add(c); chars.push(c); });
+    const list = (params.get('tops') || 'hoodie,sweatshirt,buttonup,quarterzip,suit').split(','), rys = (params.get('ry') || '0').split(',').map(Number);
+    list.forEach((t, i) => { const c = makeCharacter({ ...look, topStyle: t, top: params.get('color') || look.top }); c.position.x = (i - (list.length - 1) / 2) * 1.6; c.rotation.y = rys[i % rys.length]; scene.add(c); chars.push(c); });
   } else if (view === 'faces') {
     const list = (params.get('moods') || EXPRESSION_NAMES.join(',')).split(',');
     list.forEach((m, i) => { const c = makeCharacter({ ...look, hairStyle: params.get('hair') || look.hairStyle, eyes: params.get('eyes') || look.eyes, mood: m }); c.position.x = (i - (list.length - 1) / 2) * 1.25; scene.add(c); chars.push(c); });
