@@ -48,12 +48,12 @@
 <div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
-import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES, HAIR_MODELS, loadHairModels } from './character.js';
+import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES, HAIR_MODELS, loadHairModels, EYE_NAMES, EXPRESSION_NAMES, setExpression } from './character.js';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view');
-const sheet = view === 'turnaround' || view === 'hair' || view === 'fit';
+const sheet = view === 'turnaround' || view === 'hair' || view === 'fit' || view === 'faces';
 if (sheet) document.body.classList.add('sheet');
 
 // ---------- state (look + style tweaks), restored from the link ----------
@@ -90,7 +90,10 @@ let chars = [];
 function rebuild() {
   chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
   chars = [];
-  if (view === 'fit') {
+  if (view === 'faces') {
+    const list = (params.get('moods') || EXPRESSION_NAMES.join(',')).split(',');
+    list.forEach((m, i) => { const c = makeCharacter({ ...look, hairStyle: params.get('hair') || look.hairStyle, eyes: params.get('eyes') || look.eyes, mood: m }); c.position.x = (i - (list.length - 1) / 2) * 1.25; scene.add(c); chars.push(c); });
+  } else if (view === 'fit') {
     const h = params.get('hair') || 'wavy';
     const angles = params.get('angles') ? params.get('angles').split(',').map((a) => +a * Math.PI / 180) : [0, -0.6, -Math.PI / 2, Math.PI];
     angles.forEach((ry, i) => { const c = makeCharacter({ ...look, hairStyle: h }); c.position.x = (i - (angles.length - 1) / 2) * 1.2; c.rotation.y = ry; scene.add(c); chars.push(c); });
@@ -104,7 +107,7 @@ function rebuild() {
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false); cam.aspect = w / h;
-  if (view === 'hair' || view === 'fit') { cam.fov = 8; cam.position.set(0, 2.0, 14); cam.lookAt(0, 1.86, 0); }
+  if (view === 'hair' || view === 'fit' || view === 'faces') { cam.fov = 8; cam.position.set(0, 2.0, 14); cam.lookAt(0, 1.86, 0); }
   else if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
   else { cam.fov = 26; const d = Math.max(7, 7 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.8, d); cam.lookAt(0, 1.3, 0); }
   cam.updateProjectionMatrix();
@@ -133,10 +136,12 @@ function buildOptions() {
   opts.innerHTML = '';
   row('Hair', chips('hairStyle', OPTIONS.hairStyle, HAIR_NAMES));
   if (look.hairStyle !== 'bald') row('Hair color', swatches('hair', PALETTE.hair));
+  row('Eyes', chips('eyes', OPTIONS.eyes, EYE_NAMES));
   row('Skin', swatches('skin', PALETTE.skin));
   row('Top', chips('topStyle', OPTIONS.topStyle, { hoodie: 'Hoodie', tee: 'T-shirt' }));
   row('Top color', swatches('top', PALETTE.top));
   row('Pants', swatches('pants', PALETTE.pants));
+  row('Mood (preview)', chips('mood', EXPRESSION_NAMES.filter((e) => e !== 'blink')));
   // Headphones are built (look.headphones) but hidden from the customizer for now.
 }
 
@@ -193,6 +198,7 @@ await loadHairModels(GLTFLoader);
 buildOptions(); buildSliders(); rebuild(); resize();
 addEventListener('resize', resize);
 const clock = new THREE.Clock();
+let nextBlink = 2, blinkEnd = 0;
 function loop() {
   const t = clock.getElapsedTime();
   if (!sheet) {
@@ -203,6 +209,9 @@ function loop() {
       const breathe = Math.sin(t * 2) * 0.012;
       c.getObjectByName('torso').scale.y = 1 + breathe;
       c.getObjectByName('head').position.y += Math.sin(t * 2) * 0.0006;
+      // blink every few seconds
+      if (t > nextBlink) { setExpression(c, 'blink'); blinkEnd = t + 0.12; nextBlink = t + 2.5 + Math.random() * 3; }
+      if (blinkEnd && t > blinkEnd) { setExpression(c, look.mood || 'neutral'); blinkEnd = 0; }
       c.getObjectByName('arm_l').rotation.x = Math.sin(t * 2) * 0.03; c.getObjectByName('arm_r').rotation.x = -Math.sin(t * 2) * 0.03;
     }
   }

@@ -3,6 +3,8 @@
 // Every shape size and color comes from STYLE / PALETTE / the look object, so it's all tunable.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './lib/jsm/geometries/RoundedBoxGeometry.js';
+import { addFace, FACE, EYE_STYLES, EYE_NAMES, EXPRESSIONS, EXPRESSION_NAMES, setExpression } from './face.js';
+export { FACE, EYE_STYLES, EYE_NAMES, EXPRESSIONS, EXPRESSION_NAMES, setExpression };
 
 // Proportions and shape knobs. Sizes are in "toy units" (the character is ~2.3 tall).
 export const STYLE = {
@@ -14,7 +16,7 @@ export const STYLE = {
   shoe: [0.4, 0.2, 0.5],
   neck: 0.1, neckWidth: 0.15, collarDrop: 0.05,   // visible neck; how far the hood collar sits below it
   sleeveStripes: 0,             // white stripes on hoodie sleeves (0 = plain, like the concept)
-  // face (no nose / mouth, like the concept)
+  // face (drawn on — see face.js; these set eye/brow size and placement)
   eyeW: 0.07, eyeH: 0.14, eyeGap: 0.15, eyeY: -0.03,
   browW: 0.15, browH: 0.05, browY: 0.1,
   // hair
@@ -38,11 +40,12 @@ export const PALETTE = {
 export const OPTIONS = {
   hairStyle: ['curls', 'wavy', 'spiked', 'afro', 'swoop', 'textured', 'buzz', 'bald'],
   topStyle: ['hoodie', 'tee'],
+  eyes: EYE_STYLES,
 };
 
 export const HAIR_NAMES = { curls: 'Curly mop', wavy: 'Short wavy', spiked: 'Spiked', afro: 'Afro', swoop: 'Side part', textured: 'Curly top', buzz: 'Buzz', bald: 'Bald' };
 
-export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false };
+export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'wavy', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false, eyes: 'bar', mood: 'neutral' };
 
 // ---------- building blocks ----------
 const mats = new Map();
@@ -111,15 +114,13 @@ export function makeCharacter(lookIn = {}) {
   head.position.y = torsoY + th / 2 + hh / 2 + S.neck;
   root.add(head);
   const neck = cyl(S.neckWidth, S.neck + 0.16, skin, 0.5, 24); neck.position.set(0, torsoY + th / 2 + S.neck / 2 - 0.02, -0.02); neck.name = 'neck'; root.add(neck);
-  head.add(rbox(hw, hh, hd, skin, S.headRound, 0.5));
+  const headMesh = rbox(hw, hh, hd, skin, S.headRound, 0.5); head.add(headMesh);
   if (S.ears) for (const sx of [-1, 1]) {
     const ear = rbox(0.09, S.earSize, S.earSize * 0.85, skin, 0.04, 0.5); ear.position.set(sx * (hw / 2 + 0.025), S.eyeY - 0.02, -0.02); head.add(ear);
   }
-  const fz = hd / 2 + 0.003;
-  for (const sx of [-1, 1]) {
-    const eye = rbox(S.eyeW, S.eyeH, 0.025, P.eye, S.eyeW / 2.05, 0.3); eye.position.set(sx * S.eyeGap, S.eyeY, fz - 0.008); head.add(eye);
-    const brow = rbox(S.browW, S.browH, 0.035, P.brow, S.browH / 2.05, 0.5); brow.position.set(sx * (S.eyeGap + 0.01), S.eyeY + S.browY + S.eyeH / 2, fz - 0.004); head.add(brow);
-  }
+  // face: drawn texture projected onto the head (see face.js)
+  const browC = FACE.browFromHair && look.hairStyle !== 'bald' ? shade(hairC, FACE.browShade) : P.brow;
+  addFace(head, headMesh, S, look, { eye: P.eye, brow: browC }, { hw, hh, hd });
 
   // --- LAYER: outfit ---
   if (look.topStyle === 'hoodie') {
@@ -166,16 +167,16 @@ export function makeCharacter(lookIn = {}) {
 // head's shape (this gives the sides real depth) + the style's signature pieces on top.
 const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 
-// Sculpted hair made in Tripo/Blender (.glb, hair only), shrink-wrapped onto our head.
-// Each hair vertex is measured against the source head (an ellipsoid: center + radii), then
-// re-placed on our rounded-box head along the same direction, keeping its thickness.
-//   boxiness: how square our head's shell is (2 = round, 4+ = boxy)   thick: hair thickness multiplier
-//   gap: min clearance off the skin   lift: [x,y,z] nudge   puff: [x,y,z] extra size of the shell
-//   squeeze: pulls hair up toward the crown (1 = as sculpted, <1 = shorter); squeezeFront adds more at the fringe
+// Sculpted hair made in Tripo (hair cut out of the model by its magenta color, see docs).
+// Two ways to fit it onto our head:
+//   fit 'direct' — the hair was sculpted on OUR head (bald-base renders): p = (p - center) * scale + lift
+//   fit 'wrap'   — sculpted on some other round head: each vertex is re-placed from that ellipsoid
+//                  (center + radii) onto our rounded box along the same direction, keeping its thickness.
+// Either way, any vertex closer than `gap` to the skin gets pushed out, so nothing sinks into the head.
+//   squeeze/squeezeFront (wrap only): pull hair up toward the crown, extra at the fringe
 export const HAIR_MODELS = {
-  wavy: { url: './assets/hair_wavy.glb', center: [0, 0.825, 0], radii: [0.165, 0.135, 0.16],
-          boxiness: 3.6, thick: 1.0, gap: 0.012, lift: [0, 0.0, -0.01], puff: [1.04, 1.03, 1.05],
-          squeeze: 0.86, squeezeFront: 0.12 },
+  wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
+          lift: [0, 0, 0], gap: 0.012 },
 };
 const modelSrc = {}, modelFit = {};
 export async function loadHairModels(GLTFLoader) {
@@ -188,37 +189,50 @@ export async function loadHairModels(GLTFLoader) {
     } catch (e) { console.warn('hair model failed', k, e); }
   }));
 }
+// signed distance to our rounded-box head (negative = inside)
+function headSDF(x, y, z, hx, hy, hz, r) {
+  const qx = Math.abs(x) - hx + r, qy = Math.abs(y) - hy + r, qz = Math.abs(z) - hz + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+}
 function fitHair(style, d) {
-  const cfg = HAIR_MODELS[style], key = style + JSON.stringify([cfg, d]);
+  const cfg = HAIR_MODELS[style], key = style + JSON.stringify([cfg, d, STYLE.headRound]);
   if (modelFit[key]) return modelFit[key];
-  const geo = modelSrc[style].clone(), pos = geo.attributes.position, n = cfg.boxiness;
-  const half = [d.hw / 2 * cfg.puff[0], d.hh / 2 * cfg.puff[1], d.hd / 2 * cfg.puff[2]];
-  const q = [0, 0, 0];
+  const geo = modelSrc[style].clone(), pos = geo.attributes.position;
+  const hx = d.hw / 2, hy = d.hh / 2, hz = d.hd / 2, rr = Math.min(STYLE.headRound, hx, hy, hz), lift = cfg.lift || [0, 0, 0];
+  const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    q[0] = (pos.getX(i) - cfg.center[0]) / cfg.radii[0];
-    q[1] = (pos.getY(i) - cfg.center[1]) / cfg.radii[1];
-    q[2] = (pos.getZ(i) - cfg.center[2]) / cfg.radii[2];
-    const r = Math.hypot(q[0], q[1], q[2]) || 1e-6;
-    let dx = q[0] / r, dy = q[1] / r, dz = q[2] / r;
-    {  // squeeze: shrink the angle from the crown, more at the front
+    v.fromBufferAttribute(pos, i);
+    if (cfg.fit === 'wrap') {
+      const n = cfg.boxiness, half = [hx * cfg.puff[0], hy * cfg.puff[1], hz * cfg.puff[2]];
+      const q = [(v.x - cfg.center[0]) / cfg.radii[0], (v.y - cfg.center[1]) / cfg.radii[1], (v.z - cfg.center[2]) / cfg.radii[2]];
+      const r = Math.hypot(...q) || 1e-6;
+      let dx = q[0] / r, dy = q[1] / r, dz = q[2] / r;
       const phi = Math.acos(Math.max(-1, Math.min(1, dy))), az = Math.atan2(dz, dx);
-      const sq = cfg.squeeze - cfg.squeezeFront * Math.max(0, dz);
-      const p2 = phi * sq; dy = Math.cos(p2); const sp = Math.sin(p2); dx = Math.cos(az) * sp; dz = Math.sin(az) * sp;
+      const p2 = phi * (cfg.squeeze - cfg.squeezeFront * Math.max(0, dz)); dy = Math.cos(p2); dx = Math.cos(az) * Math.sin(p2); dz = Math.sin(az) * Math.sin(p2);
+      const k = 1 / Math.pow(Math.abs(dx) ** n + Math.abs(dy) ** n + Math.abs(dz) ** n, 1 / n), t = Math.max(r - 1, 0) * cfg.thick;
+      v.set((dx * k + dx * t) * half[0], (dy * k + dy * t) * half[1], (dz * k + dz * t) * half[2]);
+    } else {
+      v.set((v.x - cfg.center[0]) * cfg.scale[0], (v.y - cfg.center[1]) * cfg.scale[1], (v.z - cfg.center[2]) * cfg.scale[2]);
     }
-    const k = 1 / Math.pow(Math.abs(dx) ** n + Math.abs(dy) ** n + Math.abs(dz) ** n, 1 / n); // our shell along this direction
-    const t = Math.max(r - 1, 0) * cfg.thick;
-    const gap = cfg.gap;
-    pos.setXYZ(i,
-      (dx * k + dx * t) * half[0] + dx * gap + cfg.lift[0],
-      (dy * k + dy * t) * half[1] + dy * gap + cfg.lift[1],
-      (dz * k + dz * t) * half[2] + dz * gap + cfg.lift[2]);
+    v.x += lift[0]; v.y += lift[1]; v.z += lift[2];
+    // push out of the skin
+    const sd = headSDF(v.x, v.y, v.z, hx, hy, hz, rr);
+    if (sd < cfg.gap) {
+      const e = 0.002, nx = headSDF(v.x + e, v.y, v.z, hx, hy, hz, rr) - headSDF(v.x - e, v.y, v.z, hx, hy, hz, rr),
+        ny = headSDF(v.x, v.y + e, v.z, hx, hy, hz, rr) - headSDF(v.x, v.y - e, v.z, hx, hy, hz, rr),
+        nz = headSDF(v.x, v.y, v.z + e, hx, hy, hz, rr) - headSDF(v.x, v.y, v.z - e, hx, hy, hz, rr);
+      const nl = Math.hypot(nx, ny, nz) || 1, push = cfg.gap - sd;
+      v.x += nx / nl * push; v.y += ny / nl * push; v.z += nz / nl * push;
+    }
+    pos.setXYZ(i, v.x, v.y, v.z);
   }
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   return (modelFit[key] = geo);
 }
 function modelHair(head, style, color, d) {
   if (!modelSrc[style]) return false;
-  const m = new THREE.Mesh(fitHair(style, d), mat(color, 0.5)); m.castShadow = true; m.receiveShadow = true;
+  const hm = mat(color, 0.5).clone(); hm.side = THREE.DoubleSide;   // the cut edge shows the inside of the shell
+  const m = new THREE.Mesh(fitHair(style, d), hm); m.castShadow = true; m.receiveShadow = true;
   m.userData.shared = true;
   head.add(m);
   return true;
