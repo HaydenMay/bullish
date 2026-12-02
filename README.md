@@ -7,7 +7,8 @@ A cozy stock-trading career game with a customizable toy-style character, room p
 
 ## Layout
 - `docs/`: design docs (the plan goes in `docs/DESIGN.md`)
-- `prototypes/character-test/`: polish test of the Producers characters toward concept B
+- `docs/art/`: concept art (style concepts + main character turnaround)
+- `prototypes/character-test/`: the main character built in three.js + a simple customizer
 
 ## Run the character test
 Serve the folder and open it in a browser:

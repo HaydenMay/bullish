@@ -6,26 +6,27 @@ import { RoundedBoxGeometry } from './lib/jsm/geometries/RoundedBoxGeometry.js';
 
 // Proportions and shape knobs. Sizes are in "toy units" (the character is ~2.3 tall).
 export const STYLE = {
-  head: [0.9, 0.82, 0.8], headRound: 0.24,      // w, h, d + corner radius
-  torso: [0.8, 0.62, 0.5], torsoRound: 0.14,
-  arm: [0.22, 0.46, 0.24], armRound: 0.1,
-  hand: [0.25, 0.21, 0.25],
-  leg: [0.31, 0.38, 0.33], legGap: 0.06,
-  shoe: [0.37, 0.17, 0.47],
+  head: [0.8, 0.74, 0.72], headRound: 0.22,      // w, h, d + corner radius
+  torso: [0.84, 0.74, 0.52], torsoRound: 0.16,
+  arm: [0.24, 0.58, 0.26], armRound: 0.11,
+  hand: [0.28, 0.25, 0.28],
+  leg: [0.33, 0.46, 0.35], legGap: 0.06,
+  shoe: [0.4, 0.2, 0.5],
   neck: 0.03,
+  sleeveStripes: 0,             // white stripes on hoodie sleeves (0 = plain, like the concept)
   // face (no nose / mouth, like the concept)
-  eyeW: 0.075, eyeH: 0.15, eyeGap: 0.17, eyeY: -0.03,
-  browW: 0.17, browH: 0.055, browY: 0.11,
+  eyeW: 0.07, eyeH: 0.14, eyeGap: 0.15, eyeY: -0.03,
+  browW: 0.15, browH: 0.05, browY: 0.1,
   // hair
-  curlCount: 22, curlSize: 0.21, curlJitter: 0.25, hairCover: 1.35, fringe: 4, backCurls: 14,
+  curlCount: 22, curlSize: 0.19, curlJitter: 0.25, hairCover: 1.35, fringe: 4, backCurls: 14,
   // headphones
-  cupSize: 0.2, cupDepth: 0.15, bandThick: 0.055,
+  cupSize: 0.18, cupDepth: 0.14, bandThick: 0.055,
   // look of the material: lower = glossier
   gloss: 0.42,
 };
 
 export const PALETTE = {
-  skin: { ivory: '#f2d3b3', peach: '#f0b98a', sand: '#d99d72', tan: '#c08460', caramel: '#a8714d', brown: '#8d5c40', deep: '#6e4632' },
+  skin: { ivory: '#f2d3b3', peach: '#f2ab74', sand: '#d99d72', tan: '#c08460', caramel: '#a8714d', brown: '#8d5c40', deep: '#6e4632' },
   hair: { brown: '#5a3424', black: '#2a2321', espresso: '#3e2a20', chestnut: '#8a4f33', blonde: '#dcae55', ginger: '#c0623a', silver: '#b4b0aa' },
   top: { green: '#2f7d3c', navy: '#28406a', blue: '#3f7fc7', red: '#c4534a', gold: '#e0ad3c', purple: '#7d5fa8', grey: '#8a9099', cream: '#ece0c6' },
   pants: { navy: '#25355a', black: '#2b2f36', grey: '#6f737a', khaki: '#b39a72', denim: '#4a6a96' },
@@ -96,7 +97,7 @@ export function makeCharacter(lookIn = {}) {
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
     const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
     if (look.topStyle === 'hoodie') {
-      for (const k of [0, 1]) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; arm.add(st); }
+      for (let k = 0; k < S.sleeveStripes; k++) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; arm.add(st); }
       const cuff = rbox(aw + 0.006, 0.06, ad + 0.006, shade(topC, 0.88), 0.03); cuff.position.y = -ah + 0.07; arm.add(cuff);
     }
     root.add(arm);
