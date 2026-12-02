@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Toy trader test</title>
+<style>html,body{margin:0;background:#eef2f6;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { makeCharacter, makeOriginal } from './character.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'hero';
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#eaf0f5');
+scene.add(new THREE.HemisphereLight('#fff6e8', '#8fa3b8', 1.25));
+const key = new THREE.DirectionalLight('#fff1dc', 2.4); key.position.set(3, 6, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0005;
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+scene.add(key);
+const rim = new THREE.DirectionalLight('#bfe3ff', 0.8); rim.position.set(-4, 3, -3); scene.add(rim);
+
+function pedestal(x) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.12, 48), new THREE.MeshStandardMaterial({ color: '#f6f1e7', roughness: 0.9 }));
+  p.position.set(x, -0.06, 0); p.receiveShadow = true; scene.add(p);
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.15 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; floor.receiveShadow = true; scene.add(floor);
+
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+if (view === 'compare') {
+  const a = makeOriginal({ hairStyle: 'curls', hair: 'black', skin: 'peach', top: 'red', topStyle: 'tee' }); a.position.x = -1.1; a.rotation.y = 0.35; scene.add(a); pedestal(-1.1);
+  const b = makeCharacter({ hairStyle: 'curls', hair: 'espresso', skin: 'peach', top: 'green' }); b.position.x = 1.1; b.rotation.y = 0.35; scene.add(b); pedestal(1.1);
+  cam.position.set(0.6, 2.2, 7.6); cam.lookAt(0, 1.05, 0);
+} else if (view === 'lineup') {
+  const looks = [
+    { hairStyle: 'curls', hair: 'espresso', skin: 'peach', top: 'green' },
+    { hairStyle: 'short', hair: 'black', skin: 'brown', top: 'navy', topStyle: 'suit', pants: 'black', headphones: false, glasses: true },
+    { hairStyle: 'swept', hair: 'blonde', skin: 'ivory', top: 'gold', topStyle: 'tee', pants: 'tan', headphones: false },
+    { hairStyle: 'curls', hair: 'black', skin: 'umber', top: 'purple', pants: 'grey', cap: true, headphones: true },
+  ];
+  looks.forEach((l, i) => { const c = makeCharacter(l); const x = (i - 1.5) * 1.6; c.position.x = x; c.rotation.y = 0.25; scene.add(c); pedestal(x); });
+  cam.position.set(0.5, 2.3, 9.6); cam.lookAt(0, 1.0, 0);
+} else {
+  const c = makeCharacter({}); c.rotation.y = 0.45; scene.add(c); pedestal(0);
+  c.getObjectByName('arm_r').rotation.x = -0.25; c.getObjectByName('arm_l').rotation.x = 0.15; c.getObjectByName('head').rotation.z = 0.05;
+  cam.position.set(0.4, 2.2, 5.6); cam.lookAt(0, 1.2, 0);
+}
+renderer.render(scene, cam);
+window.done = true;
+</script>
+</body></html>
