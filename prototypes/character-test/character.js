@@ -20,6 +20,7 @@ export const STYLE = {
   hand: [0.28, 0.25, 0.28],
   leg: [0.33, 0.46, 0.35], legGap: 0.06,
   shoe: [0.4, 0.2, 0.5],
+  shoulderDrop: 0.0,           // arm hinge depth below the top of the torso (0 = hinges at the shoulder top; less sleeve stretch)
   neck: 0.1, neckWidth: 0.15, collarDrop: 0.05,   // visible neck; how far the hood collar sits below it
   sleeveStripes: 0,             // white stripes on hoodie sleeves (0 = plain, like the concept)
   // face (drawn on — see face.js; these set eye/brow size and placement)
@@ -184,16 +185,17 @@ export function makeCharacter(lookIn = {}) {
 
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
-    arm.position.set(sx * (tw / 2 + aw / 2 - 0.02), torsoY + th / 2 - 0.09, 0);
+    arm.position.set(sx * (tw / 2 + aw / 2 - 0.02), torsoY + th / 2 - S.shoulderDrop, 0);
     arm.rotation.z = sx * 0.06;
+    const ab = new THREE.Group(); ab.position.y = -(0.09 - S.shoulderDrop); arm.add(ab);   // arm parts sit the same; only the hinge moves
     const fa = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.forearm : 1;
-    const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); arm.add(a);   // under sculpted sleeves: skin forearm…
+    const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); ab.add(a);   // under sculpted sleeves: skin forearm…
     const [qw, qh, qd] = S.hand;
-    const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
-    const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
+    const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; ab.add(hand);
+    const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); ab.add(thumb);
     if (look.topStyle === 'hoodie') {
-      for (let k = 0; k < S.sleeveStripes; k++) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; arm.add(st); }
-      const cuff = rbox(aw + 0.006, 0.06, ad + 0.006, shade(topC, 0.88), 0.03); cuff.position.y = -ah + 0.07; arm.add(cuff);
+      for (let k = 0; k < S.sleeveStripes; k++) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; ab.add(st); }
+      const cuff = rbox(aw + 0.006, 0.06, ad + 0.006, shade(topC, 0.88), 0.03); cuff.position.y = -ah + 0.07; ab.add(cuff);
     }
     root.add(arm);
   }
@@ -217,7 +219,7 @@ export function makeCharacter(lookIn = {}) {
   // --- LAYER: outfit ---
   if (sculpted) {
     const qh = S.hand[1];
-    addOutfit(root, look.topStyle, { tw, th, td, torsoY, aw, ad, armBottom: -ah - qh + 0.1, armX: tw / 2 + aw / 2 - 0.02, armY: torsoY + th / 2 - 0.09, armRot: 0.06,
+    addOutfit(root, look.topStyle, { tw, th, td, torsoY, aw, ad, armBottom: -ah - qh + 0.1, armX: tw / 2 + aw / 2 - 0.02, armY: torsoY + th / 2 - S.shoulderDrop, armK: 0.09 - S.shoulderDrop, armRot: 0.06,
       lw, lh, ld, hipY, legX: lw / 2 + S.legGap / 2 }, { fabric: topC, trim: P.trim });
   } else if (look.topStyle === 'hoodie') {
     const hood = shade(topC, 0.92);
@@ -281,7 +283,7 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 //   pad: [x, y, z] torso size vs the body block   armPad / legPad: [x, z]   armTop: sleeve start above the arm pivot
 //   blend: shoulder blend width (× the landmark's)   forearm: share of the arm kept as a skin block under sleeves
 export const TOP_NAMES = { hoodie: 'Hoodie', sweatshirt: 'Sweatshirt', buttonup: 'Button-up', quarterzip: 'Quarter-zip', suit: 'Suit', tee: 'T-shirt' };
-const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, blend: 1, forearm: 0.5 };
+const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, blend: 0.7, forearm: 0.5 };
 export const OUTFITS = {
   hoodie: { url: './assets/clothes/top_hoodie' },
   sweatshirt: { url: './assets/clothes/top_sweatshirt' },
@@ -319,7 +321,7 @@ function fitOutfit(style, name, D) {
     wArm *= 1 - wLeg;
     if (wArm > 0) {   // sleeve mapping (arm-local, then into body space at rest)
       const A = L[sx < 0 ? 'arm_l' : 'arm_r'];
-      a.set((x - A.cx) / A.hx * D.aw / 2 * cfg.armPad[0], cfg.armTop + (y - A.y0) / (A.y0 - A.y1) * (cfg.armTop - D.armBottom), (z - A.cz) / A.hz * D.ad / 2 * cfg.armPad[1]).applyMatrix4(armM[sx < 0 ? 'arm_l' : 'arm_r']);
+      a.set((x - A.cx) / A.hx * D.aw / 2 * cfg.armPad[0], cfg.armTop + (y - A.y0) / (A.y0 - A.y1) * (cfg.armTop - D.armBottom), (z - A.cz) / A.hz * D.ad / 2 * cfg.armPad[1]); a.y -= D.armK; a.applyMatrix4(armM[sx < 0 ? 'arm_l' : 'arm_r']);
       v.lerp(a, wArm);
     }
     if (wLeg > 0) {   // pant-leg mapping
