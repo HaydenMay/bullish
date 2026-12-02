@@ -48,10 +48,11 @@
 <div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
-import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK } from './character.js';
+import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES } from './character.js';
 
 const params = new URLSearchParams(location.search);
-const sheet = params.get('view') === 'turnaround';
+const view = params.get('view');
+const sheet = view === 'turnaround' || view === 'hair';
 if (sheet) document.body.classList.add('sheet');
 
 // ---------- state (look + style tweaks), restored from the link ----------
@@ -75,7 +76,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#f4f3f0');
 scene.add(new THREE.HemisphereLight('#ffffff', '#c9c4ba', 1.5));
 const key = new THREE.DirectionalLight('#fff4e6', 2.2); key.position.set(2.5, 5, 4); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
 Object.assign(key.shadow.camera, { left: -5, right: 5, top: 4, bottom: -2 });
 scene.add(key);
 const fill = new THREE.DirectionalLight('#e6f0ff', 0.9); fill.position.set(-4, 2.5, 3); scene.add(fill);
@@ -88,14 +89,18 @@ let chars = [];
 function rebuild() {
   chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
   chars = [];
-  if (sheet) {
+  if (view === 'hair') {
+    const turn = +(params.get('turn') || 0);
+    OPTIONS.hairStyle.filter((h) => h !== 'bald' && h !== 'buzz').forEach((h, i, arr) => { const c = makeCharacter({ ...look, hairStyle: h }); c.position.x = (i - (arr.length - 1) / 2) * 1.2; c.rotation.y = turn; scene.add(c); chars.push(c); });
+  } else if (sheet) {
     [0, -0.6, -Math.PI / 2, Math.PI].forEach((ry, i) => { const c = makeCharacter(look); c.position.x = (i - 1.5) * 1.75; c.rotation.y = ry; scene.add(c); chars.push(c); });
   } else { const c = makeCharacter(look); c.rotation.y = rotY; scene.add(c); chars.push(c); }
 }
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false); cam.aspect = w / h;
-  if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
+  if (view === 'hair') { cam.fov = 8; cam.position.set(0, 2.0, 14); cam.lookAt(0, 1.86, 0); }
+  else if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
   else { cam.fov = 26; const d = Math.max(7, 7 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.8, d); cam.lookAt(0, 1.3, 0); }
   cam.updateProjectionMatrix();
 }
@@ -121,7 +126,7 @@ function swatches(key, table) {
 }
 function buildOptions() {
   opts.innerHTML = '';
-  row('Hair', chips('hairStyle', OPTIONS.hairStyle));
+  row('Hair', chips('hairStyle', OPTIONS.hairStyle, HAIR_NAMES));
   if (look.hairStyle !== 'bald') row('Hair color', swatches('hair', PALETTE.hair));
   row('Skin', swatches('skin', PALETTE.skin));
   row('Top', chips('topStyle', OPTIONS.topStyle, { hoodie: 'Hoodie', tee: 'T-shirt' }));

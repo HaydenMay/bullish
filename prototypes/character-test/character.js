@@ -19,6 +19,8 @@ export const STYLE = {
   browW: 0.15, browH: 0.05, browY: 0.1,
   // hair
   curlCount: 22, curlSize: 0.19, curlJitter: 0.25, hairCover: 1.35, fringe: 4, backCurls: 14,
+  ears: true, earSize: 0.13,
+  hairline: 0.2,               // how low the hair comes on the forehead (head-local y)
   // headphones
   cupSize: 0.18, cupDepth: 0.14, bandThick: 0.055,
   // look of the material: lower = glossier
@@ -34,9 +36,11 @@ export const PALETTE = {
 };
 
 export const OPTIONS = {
-  hairStyle: ['curls', 'short', 'swept', 'buzz', 'bald'],
+  hairStyle: ['curls', 'wavy', 'spiked', 'afro', 'swoop', 'textured', 'buzz', 'bald'],
   topStyle: ['hoodie', 'tee'],
 };
+
+export const HAIR_NAMES = { curls: 'Curly mop', wavy: 'Short wavy', spiked: 'Spiked', afro: 'Afro', swoop: 'Side part', textured: 'Curly top', buzz: 'Buzz', bald: 'Bald' };
 
 export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false };
 
@@ -108,6 +112,9 @@ export function makeCharacter(lookIn = {}) {
   root.add(head);
   const neck = cyl(S.neckWidth, S.neck + 0.16, skin, 0.5, 24); neck.position.set(0, torsoY + th / 2 + S.neck / 2 - 0.02, -0.02); neck.name = 'neck'; root.add(neck);
   head.add(rbox(hw, hh, hd, skin, S.headRound, 0.5));
+  if (S.ears) for (const sx of [-1, 1]) {
+    const ear = rbox(0.09, S.earSize, S.earSize * 0.85, skin, 0.04, 0.5); ear.position.set(sx * (hw / 2 + 0.025), S.eyeY - 0.02, -0.02); head.add(ear);
+  }
   const fz = hd / 2 + 0.003;
   for (const sx of [-1, 1]) {
     const eye = rbox(S.eyeW, S.eyeH, 0.025, P.eye, S.eyeW / 2.05, 0.3); eye.position.set(sx * S.eyeGap, S.eyeY, fz - 0.008); head.add(eye);
@@ -133,36 +140,8 @@ export function makeCharacter(lookIn = {}) {
   }
 
   // --- LAYER: hair ---
+  buildHair(head, look.hairStyle, hairC, { hw, hh, hd });
   const top = hh / 2;
-  if (look.hairStyle === 'curls') {
-    const cap = rbox(hw + 0.04, hh * 0.5, hd + 0.04, hairC, 0.2); cap.position.set(0, top - hh * 0.18, -0.03); head.add(cap);
-    for (let i = 0; i < S.curlCount; i++) {
-      const u = rnd(i), v = rnd(i + 40);
-      const a = u * Math.PI * 2, p = Math.pow(v, 0.8) * S.hairCover;     // spread over the top and down the back/sides
-      let x = Math.cos(a) * Math.sin(p) * hw * 0.5, z = Math.sin(a) * Math.sin(p) * hd * 0.5 - 0.04, y = top + 0.04 + Math.cos(p) * 0.12;
-      if (z > hd * 0.2 && y < top + 0.02) { z = hd * 0.2; }               // keep the face clear
-      const r = S.curlSize * (1 - S.curlJitter / 2 + rnd(i + 9) * S.curlJitter);
-      const c = ball(r, hairC, 0.55); c.position.set(x, y, z); head.add(c);
-    }
-    for (let i = 0; i < S.fringe; i++) {                                 // curls falling onto the forehead
-      const t = S.fringe === 1 ? 0.5 : i / (S.fringe - 1);
-      const c = ball(S.curlSize * (i % 2 ? 0.9 : 1.05), hairC, 0.55); c.position.set((t - 0.5) * hw * 0.7, top - 0.02 + (i % 2) * 0.05, hd / 2 - 0.12); head.add(c);
-    }
-    const crown = ball(S.curlSize * 1.25, hairC, 0.55); crown.position.set(0, top + 0.17, 0.0); head.add(crown);
-    for (let i = 0; i < S.backCurls; i++) {                               // the mop covers the back of the head
-      const row = i % 2, a = Math.PI * (0.12 + 0.76 * (Math.floor(i / 2) / Math.max(1, Math.ceil(S.backCurls / 2) - 1)));
-      const r = S.curlSize * (0.95 + rnd(i + 70) * 0.2);
-      const y = top - 0.12 - row * 0.24;
-      const c = ball(r, hairC, 0.55); c.position.set(Math.cos(a) * hw * 0.46, y, -Math.sin(a) * hd * 0.42 - 0.04); head.add(c);
-    }
-  } else if (look.hairStyle === 'short' || look.hairStyle === 'swept' || look.hairStyle === 'buzz') {
-    const thick = look.hairStyle === 'buzz' ? 0.04 : 0.1;
-    const capH = look.hairStyle === 'buzz' ? hh * 0.3 : hh * 0.38;
-    const cap = rbox(hw + thick, capH, hd + thick, hairC, S.headRound * 0.9, 0.6); cap.position.set(0, top - capH / 2 + thick, -thick * 0.3); head.add(cap);
-    const back = rbox(hw + thick, hh * 0.5, 0.14, hairC, 0.1, 0.6); back.position.set(0, top - hh * 0.35, -hd / 2 - thick / 3); head.add(back);
-    if (look.hairStyle === 'swept') { const sw2 = rbox(hw * 0.78, 0.16, 0.3, hairC, 0.08, 0.6); sw2.position.set(-0.08, top + 0.09, hd / 2 - 0.16); sw2.rotation.z = 0.16; head.add(sw2); }
-    if (look.hairStyle === 'short') { for (let i = 0; i < 3; i++) { const t2 = rbox(0.2, 0.1, 0.16, hairC, 0.05, 0.6); t2.position.set(-0.18 + i * 0.18, top + 0.06, hd / 2 - 0.1); t2.rotation.x = -0.3; head.add(t2); } }
-  }
 
   // --- LAYER: headphones ---
   if (look.headphones) {
@@ -179,6 +158,170 @@ export function makeCharacter(lookIn = {}) {
   }
   root.userData.height = head.position.y + hh / 2 + 0.3;
   return root;
+}
+
+
+// ---------- hair ----------
+// Every style = a hidden base shell (so no scalp peeks through) + many soft clumps that hug the
+// head's shape (this gives the sides real depth) + the style's signature pieces on top.
+const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
+
+function hairBall(r, color, sx = 1, sy = 1, sz = 1) {
+  const m = ball(r, color, 0.55); m.scale.set(sx, sy, sz); return m;
+}
+
+// a point on a rounded-box-ish shell around the head. u: around (0..1), v: from top (0) to bottom (1)
+function shellPoint(u, v, d, out) {
+  const th = u * Math.PI * 2, ph = v * Math.PI;
+  const sq = (c, e) => Math.sign(c) * Math.pow(Math.abs(c), e);
+  const e = 0.55;                                   // < 1 pushes the ellipsoid toward the head's boxy shape
+  return new THREE.Vector3(
+    sq(Math.sin(ph), e) * sq(Math.cos(th), e) * (d.hw / 2 + out),
+    sq(Math.cos(ph), e) * (d.hh / 2 + out) + 0.02,
+    sq(Math.sin(ph), e) * sq(Math.sin(th), e) * (d.hd / 2 + out) - 0.02,
+  );
+}
+
+// should hair grow here? keeps the face, the ears and the neck clear
+function onScalp(p, d, o = {}) {
+  const hairline = o.hairline ?? STYLE.hairline;
+  const sideBottom = o.sideBottom ?? 0.02, backBottom = o.backBottom ?? -0.2;
+  if (p.z > d.hd * 0.12 && p.y < hairline) return false;                    // forehead / face
+  const side = Math.abs(p.x) > d.hw * 0.3;
+  const bottom = side ? sideBottom : (p.z < 0 ? backBottom : sideBottom);
+  return p.y > bottom;
+}
+
+// clumps: n soft balls spread over the scalp
+function clumps(head, d, color, { n, r, out, jitter = 0.3, squash = 0.85, seed = 0, ...region }) {
+  let placed = 0;
+  for (let i = 0; placed < n && i < n * 6; i++) {
+    const p = shellPoint(rnd(i * 3 + seed), Math.pow(rnd(i * 7 + seed + 1), 0.85) * (region.vMax ?? 0.62), d, out);
+    if (!onScalp(p, d, region)) continue;
+    const rr = r * (1 - jitter / 2 + rnd(i + seed + 5) * jitter);
+    const b = hairBall(rr, color, 1, squash, 1); b.position.copy(p); head.add(b);
+    placed++;
+  }
+}
+
+function baseShell(head, d, color, { capDrop = 0.42, back = true } = {}) {
+  const top = d.hh / 2;
+  const cap = rbox(d.hw + 0.03, d.hh * capDrop, d.hd + 0.03, color, 0.2, 0.6); cap.position.set(0, top - d.hh * capDrop / 2 + 0.03, -0.015); head.add(cap);
+  if (back) { const b = rbox(d.hw + 0.02, d.hh * 0.62, 0.12, color, 0.08, 0.6); b.position.set(0, top - d.hh * 0.38, -d.hd / 2 + 0.03); head.add(b); }
+}
+
+// a smooth tube along a curve whose thickness follows radiusAt(t); flatY squashes it into a ribbon
+function hairTube(curve, radiusAt, color, { seg = 48, radial = 18, flatY = 0.75 } = {}) {
+  const g = new THREE.TubeGeometry(curve, seg, 1, radial, false);
+  const pos = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg, c = curve.getPointAt(t), r = radiusAt(t);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      v.fromBufferAttribute(pos, k).sub(c);
+      v.multiplyScalar(r); v.y *= flatY;
+      pos.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
+    }
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat(color, 0.5)); m.castShadow = true; m.receiveShadow = true;
+  const group = new THREE.Group(); group.add(m);
+  for (const t of [0, 1]) { const r = radiusAt(t); if (r > 0.02) { const cap = hairBall(r, color, 1, flatY, 1); cap.position.copy(curve.getPointAt(t)); group.add(cap); } }
+  return group;
+}
+
+// orient a mesh so its +Y axis points along dir
+function aim(mesh, dir) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); }
+
+function buildHair(head, styleIn, color, d) {
+  const style = LEGACY_HAIR[styleIn] || styleIn;
+  const top = d.hh / 2, S = STYLE;
+  if (style === 'bald') return;
+  if (style === 'buzz') {
+    const cap = rbox(d.hw + 0.025, d.hh * 0.36, d.hd + 0.025, color, S.headRound * 0.95, 0.7); cap.position.set(0, top - d.hh * 0.16, -0.01); head.add(cap);
+    const b = rbox(d.hw + 0.02, d.hh * 0.5, 0.06, color, 0.03, 0.7); b.position.set(0, top - d.hh * 0.35, -d.hd / 2 - 0.005); head.add(b);
+    return;
+  }
+  if (style === 'curls') {                          // the hero's big curl mop (from the turnaround)
+    const cap = rbox(d.hw + 0.04, d.hh * 0.5, d.hd + 0.04, color, 0.2); cap.position.set(0, top - d.hh * 0.18, -0.03); head.add(cap);
+    for (let i = 0; i < S.curlCount; i++) {
+      const u = rnd(i), v = rnd(i + 40);
+      const a = u * Math.PI * 2, p = Math.pow(v, 0.8) * S.hairCover;
+      const x = Math.cos(a) * Math.sin(p) * d.hw * 0.5, y = top + 0.04 + Math.cos(p) * 0.12;
+      let z = Math.sin(a) * Math.sin(p) * d.hd * 0.5 - 0.04;
+      if (z > d.hd * 0.2 && y < top + 0.02) z = d.hd * 0.2;
+      const c = ball(S.curlSize * (1 - S.curlJitter / 2 + rnd(i + 9) * S.curlJitter), color, 0.55); c.position.set(x, y, z); head.add(c);
+    }
+    for (let i = 0; i < S.fringe; i++) {
+      const t = S.fringe === 1 ? 0.5 : i / (S.fringe - 1);
+      const c = ball(S.curlSize * (i % 2 ? 0.9 : 1.05), color, 0.55); c.position.set((t - 0.5) * d.hw * 0.7, top - 0.02 + (i % 2) * 0.05, d.hd / 2 - 0.12); head.add(c);
+    }
+    const crown = ball(S.curlSize * 1.25, color, 0.55); crown.position.set(0, top + 0.17, 0); head.add(crown);
+    for (let i = 0; i < S.backCurls; i++) {
+      const row = i % 2, a = Math.PI * (0.12 + 0.76 * (Math.floor(i / 2) / Math.max(1, Math.ceil(S.backCurls / 2) - 1)));
+      const c = ball(S.curlSize * (0.95 + rnd(i + 70) * 0.2), color, 0.55); c.position.set(Math.cos(a) * d.hw * 0.46, top - 0.12 - row * 0.24, -Math.sin(a) * d.hd * 0.42 - 0.04); head.add(c);
+    }
+    return;
+  }
+
+  baseShell(head, d, color, { capDrop: style === 'spiked' ? 0.34 : 0.42 });
+
+  if (style === 'wavy') {
+    clumps(head, d, color, { n: 30, r: 0.12, out: 0.03, squash: 0.7, jitter: 0.2, seed: 11 });
+    // layered locks: curved ribbons sweeping from the crown toward the front and sides
+    const locks = [[-0.05, 0.9], [-0.25, 0.75], [0.18, 0.8], [0.32, 0.65], [-0.36, 0.6], [0.05, 0.6], [-0.15, 0.45], [0.22, 0.45]];
+    locks.forEach(([x0, len], i) => {
+      const sx = Math.sign(x0 || 0.01);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x0 * 0.4, top + 0.12, -d.hd * 0.32),
+        new THREE.Vector3(x0 * 0.8, top + 0.16 + (i % 2) * 0.03, -d.hd * 0.02),
+        new THREE.Vector3(x0 + sx * 0.06, top + 0.08, d.hd * 0.3 * len),
+        new THREE.Vector3(x0 + sx * 0.14, top - 0.05, d.hd * 0.42 * len + 0.04),
+      ]);
+      head.add(hairTube(curve, (t) => 0.1 * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.95)) + 0.02, color, { flatY: 0.6 }));
+    });
+    for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {   // locks curling over the temples = side depth
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx * d.hw * 0.4, top + 0.02 - k * 0.1, -d.hd * 0.25), new THREE.Vector3(sx * (d.hw / 2 + 0.06), top - 0.08 - k * 0.1, 0),
+        new THREE.Vector3(sx * (d.hw / 2 + 0.05), top - 0.2 - k * 0.08, d.hd * 0.22)]);
+      head.add(hairTube(curve, (t) => 0.075 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.9)) + 0.015, color, { flatY: 0.75 }));
+    }
+  } else if (style === 'spiked') {
+    clumps(head, d, color, { n: 22, r: 0.15, out: 0.0, squash: 0.55, jitter: 0.1, seed: 21, sideBottom: 0.06 });
+    // soft flame-like spikes: thick at the root, tapering and curving up and back
+    const spikes = [[0, 0.06, 0.05, 0.46], [-0.2, 0.04, -0.4, 0.34], [0.2, 0.02, 0.4, 0.38], [-0.1, -0.16, -0.15, 0.38], [0.12, -0.17, 0.2, 0.4],
+      [0, -0.3, 0, 0.3], [-0.3, -0.1, -0.75, 0.26], [0.3, -0.1, 0.75, 0.26]];
+    for (const [x, z, lean, len] of spikes) {
+      const base = new THREE.Vector3(x, top - 0.02, z);
+      const dir = new THREE.Vector3(lean * 0.6, 1, -0.35 + z * 0.8).normalize();
+      const curve = new THREE.CatmullRomCurve3([base, base.clone().addScaledVector(dir, len * 0.5), base.clone().addScaledVector(dir, len).add(new THREE.Vector3(0, -0.02, -0.1))]);
+      head.add(hairTube(curve, (t) => 0.17 * Math.pow(1 - t, 0.9) + 0.015, color, { seg: 24, radial: 14, flatY: 1 }));
+    }
+  } else if (style === 'afro') {
+    clumps(head, d, color, { n: 52, r: 0.17, out: 0.1, jitter: 0.15, squash: 1, seed: 31, sideBottom: 0.0, hairline: 0.24 });
+    for (let i = 0; i < 6; i++) { const b = hairBall(0.16, color); b.position.set(-0.32 + i * 0.13, top + 0.03 + (i % 2) * 0.04, d.hd / 2 - 0.06); head.add(b); }
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const b = hairBall(0.19, color); b.position.set(Math.cos(a) * 0.16, top + 0.2, Math.sin(a) * 0.14 - 0.04); head.add(b); }
+  } else if (style === 'swoop') {
+    clumps(head, d, color, { n: 22, r: 0.16, out: 0.0, jitter: 0.1, squash: 0.55, seed: 41 });
+    // the swoop: one smooth wave from the side part, over the top, curling down on the right
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-d.hw * 0.32, top - 0.02, -d.hd * 0.4), new THREE.Vector3(-d.hw * 0.38, top + 0.12, -d.hd * 0.02),
+      new THREE.Vector3(-d.hw * 0.08, top + 0.15, d.hd * 0.4), new THREE.Vector3(d.hw * 0.3, top + 0.05, d.hd * 0.5),
+      new THREE.Vector3(d.hw * 0.52, top - 0.14, d.hd * 0.3)]);
+    head.add(hairTube(curve, (t) => 0.26 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 0.05, color, { seg: 64, flatY: 0.6 }));
+    const back = new THREE.CatmullRomCurve3(curve.points.map((p) => p.clone().add(new THREE.Vector3(0.06, -0.04, -0.16))));
+    head.add(hairTube(back, (t) => 0.22 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)) + 0.04, color, { seg: 64, flatY: 0.6 }));
+  } else if (style === 'textured') {
+    clumps(head, d, color, { n: 44, r: 0.085, out: 0.035, seed: 51, sideBottom: 0.04 });
+    for (let i = 0; i < 22; i++) {                   // little curl swirls piled on top
+      const p = shellPoint(rnd(i + 200), rnd(i + 300) * 0.34, d, 0.1);
+      if (p.z > d.hd * 0.3 && p.y < top) continue;
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.055 + rnd(i + 7) * 0.035, 0.034, 10, 18, Math.PI * 1.5), mat(color, 0.55));
+      curl.castShadow = true; curl.position.copy(p).add(new THREE.Vector3(0, 0.03, 0));
+      curl.rotation.set(rnd(i + 1) * Math.PI, rnd(i + 2) * Math.PI, rnd(i + 3) * Math.PI); head.add(curl);
+      const fill = hairBall(0.06, color); fill.position.copy(p); head.add(fill);
+    }
+  }
 }
 
 export function disposeCharacter(root) {

@@ -4,6 +4,9 @@ The main character from the concept turnaround, built in three.js from code (no 
 
 - `index.html`: phone-friendly **customizer** (hair, hair color, skin, hoodie/T-shirt, top color, pants, headphones) plus a **Tune** drawer with sliders for proportions, face, hair and gloss. **Copy link** puts the whole look and every slider value into the link, so pasting it back reproduces exactly what you saw.
 - `index.html?view=turnaround`: front / 3/4 / side / back, to compare with the concept sheet.
+- `index.html?view=hair` (add `&turn=-0.55` for 3/4): every hairstyle side by side.
+
+**Hairstyles** (reference: `docs/art/hairstyles-reference.png`): Curly mop (the hero), Short wavy, Spiked, Afro, Side part, Curly top, Buzz, Bald. Each style is a hidden base shell + soft clumps that hug the head (that's the depth on the sides) + the style's signature pieces (smooth tapered tubes for waves, swoops and spikes; balls for the afro; little curl swirls for the curly top).
 
 What changed vs. Producers:
 - **Chibi proportions:** the head is about as big as the body
