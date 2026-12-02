@@ -172,19 +172,15 @@ export function makeCharacter(lookIn = {}) {
   for (const sx of [-1, 1]) {
     const leg = new THREE.Group(); leg.name = sx < 0 ? 'leg_l' : 'leg_r';
     leg.position.set(sx * (lw / 2 + S.legGap / 2), hipY, 0);
-    const l = rbox(lw, lh + 0.06, ld, suitPants ? topC : pantsC, 0.08); if (suitPants) l.scale.set(0.85, 1, 0.85); l.position.y = -lh / 2 + 0.03; leg.add(l);
+    const l = rbox(lw, lh + 0.06, ld, suitPants ? topC : pantsC, 0.08); if (suitPants) l.visible = false; l.position.y = -lh / 2 + 0.03; leg.add(l);
     const shoe = rbox(sw, sh, sd, P.shoes, 0.08, 0.5); shoe.position.set(0, -lh - sh / 2 + 0.02, 0.06); leg.add(shoe);
     const toe = rbox(sw * 0.96, sh * 0.62, 0.16, P.shoes, 0.07, 0.5); toe.position.set(0, -lh - sh * 0.62 + 0.02, sd / 2 - 0.04); leg.add(toe);
     root.add(leg);
   }
   const torsoY = hipY + th / 2 - 0.03;
   const torso = rbox(tw, th, td, topC, S.torsoRound); torso.position.y = torsoY; torso.name = 'torso'; root.add(torso);
-  const slim = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.limbSlim : 1;
-  const fillers = sculpted && { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.fillers;
-  if (sculpted) {   // body under a sculpted top: a thin fabric-colored core that only shows through armholes (or a fuller filler for sculpts with holes)
-    const core = fillers ? [0.8, 0.96, 0.72] : { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.core;
-    torso.scale.set(...core); torso.position.y = torsoY - th * (1 - core[1]) / 2; torso.material = mat(shade(topC, 0.85), 0.62);
-  }
+  const slim = sculpted ? 0.72 : 1;   // slimmer forearm block under sculpted sleeves
+  if (sculpted) torso.visible = false;   // the sculpted top is the torso surface
 
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
@@ -192,7 +188,6 @@ export function makeCharacter(lookIn = {}) {
     arm.rotation.z = sx * 0.06;
     const fa = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.forearm : 1;
     const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); arm.add(a);   // under sculpted sleeves: skin forearm…
-    if (fillers) { const u = rbox(aw, ah * (1 - fa) - 0.04, ad, topC, S.armRound, 0.62); u.position.y = -0.03 - (ah * (1 - fa) - 0.04) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
     const [qw, qh, qd] = S.hand;
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
     const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
@@ -221,15 +216,9 @@ export function makeCharacter(lookIn = {}) {
 
   // --- LAYER: outfit ---
   if (sculpted) {
-    const [qw, qh] = S.hand;
-    const dims = { tw, th, td, torsoY, aw, ad, armBottom: -ah - qh + 0.1, lw, lh, ld };
-    const fab = outfitMat(topC, 0.62), trim = outfitMat(P.trim, 0.4);
-    for (const name of Object.keys(outfitSrc[look.topStyle])) {
-      const part = name.replace(/_(fabric|trim)$/, '');
-      const mesh = new THREE.Mesh(fitPiece(look.topStyle, name, dims), name.endsWith('trim') ? trim : fab);
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.shared = true;
-      (part === 'torso' ? root : root.getObjectByName(part)).add(mesh);
-    }
+    const qh = S.hand[1];
+    addOutfit(root, look.topStyle, { tw, th, td, torsoY, aw, ad, armBottom: -ah - qh + 0.1, armX: tw / 2 + aw / 2 - 0.02, armY: torsoY + th / 2 - 0.09, armRot: 0.06,
+      lw, lh, ld, hipY, legX: lw / 2 + S.legGap / 2 }, { fabric: topC, trim: P.trim });
   } else if (look.topStyle === 'hoodie') {
     const hood = shade(topC, 0.92);
     // hood bunched on the back + collar edges forming a V in front
@@ -285,46 +274,78 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 // and the shell's open edges get pulled down to `tuck` off the skin (at most `tuckMax`) so no edge floats.
 //   squeeze/squeezeFront (wrap only): pull hair up toward the crown, extra at the fringe
 // ---------- sculpted outfits ----------
-// Each outfit .glb holds pieces per body part (torso, arm_l/arm_r, leg_l/leg_r), fabric + white trim,
-// stored relative to that part (see tools: cloth_cut). Here they're stretched onto OUR part sizes:
-//   pad: [x, y, z] how much bigger than the body block the piece is (cloth sits over the body)
-//   armPad / legPad: [x, z] for sleeves / pant legs; armTop: where the sleeve starts above the arm pivot
+// Each outfit is ONE continuous piece (fabric + white trim) cut from a magenta Tripo model, plus a JSON
+// of landmarks from that model (torso box, sleeve boxes, pant-leg boxes). Every vertex is mapped onto
+// OUR body by blending a torso mapping and an arm/leg mapping, then skinned to bones that ride on the
+// body's arm/leg groups — so sleeves swing with the arms and there are no seams.
+//   pad: [x, y, z] torso size vs the body block   armPad / legPad: [x, z]   armTop: sleeve start above the arm pivot
+//   blend: shoulder blend width (× the landmark's)   forearm: share of the arm kept as a skin block under sleeves
 export const TOP_NAMES = { hoodie: 'Hoodie', sweatshirt: 'Sweatshirt', buttonup: 'Button-up', quarterzip: 'Quarter-zip', suit: 'Suit', tee: 'T-shirt' };
-const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, limbSlim: 0.7, forearm: 0.5, fillers: false, core: [0.86, 1.0, 0.5] };   // core: [x,y,z] size of the thin inner panel   // fillers: keep shrunk body blocks inside (only for sculpts with holes)   // forearm: share of the arm kept as a skin block under sleeves   // limbSlim: arm/leg blocks shrink under sculpted sleeves/pants
+const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, blend: 1, forearm: 0.5 };
 export const OUTFITS = {
-  hoodie: { url: './assets/clothes/top_hoodie.glb' },
-  sweatshirt: { url: './assets/clothes/top_sweatshirt.glb' },
-  buttonup: { url: './assets/clothes/top_buttonup.glb' },
-  quarterzip: { url: './assets/clothes/top_quarterzip.glb' },
-  suit: { url: './assets/clothes/top_suit.glb', pants: true },   // includes pant legs (colored like the jacket)
+  hoodie: { url: './assets/clothes/top_hoodie' },
+  sweatshirt: { url: './assets/clothes/top_sweatshirt' },
+  buttonup: { url: './assets/clothes/top_buttonup' },
+  quarterzip: { url: './assets/clothes/top_quarterzip' },
+  suit: { url: './assets/clothes/top_suit', pants: true },   // includes pant legs (colored like the jacket)
 };
 const outfitSrc = {}, outfitFit = new Map();
 async function loadOutfits(GLTFLoader) {
   const loader = new GLTFLoader();
   await Promise.all(Object.entries(OUTFITS).map(async ([k, cfg]) => {
     try {
-      const g = (await loader.loadAsync(cfg.url)).scene, parts = {};
-      g.traverse((o) => { if (o.isMesh) { o.geometry.deleteAttribute('color'); parts[o.name] = o.geometry; } });
-      outfitSrc[k] = parts;
+      const [g, L] = await Promise.all([loader.loadAsync(cfg.url + '.glb'), fetch(cfg.url + '.json').then((r) => r.json())]);
+      const parts = {}; g.scene.traverse((o) => { if (o.isMesh) { o.geometry.deleteAttribute('color'); parts[o.name] = o.geometry; } });
+      outfitSrc[k] = { parts, L };
     } catch (e) { console.warn('outfit failed', k, e); }
   }));
 }
-// map a normalized piece onto our body part
-function fitPiece(style, name, dims) {
-  const cfg = { ...OUTFIT_DEF, ...OUTFITS[style] }, key = style + name + JSON.stringify([cfg, dims]);
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// bones: 0 torso, 1 arm_l, 2 arm_r, 3 leg_l, 4 leg_r
+function fitOutfit(style, name, D) {
+  const cfg = { ...OUTFIT_DEF, ...OUTFITS[style] }, key = style + name + JSON.stringify([cfg, D]);
   if (outfitFit.has(key)) return outfitFit.get(key);
-  const geo = outfitSrc[style][name].clone(), pos = geo.attributes.position, part = name.replace(/_(fabric|trim)$/, '');
-  const { tw, th, td, torsoY, aw, ad, armBottom, lw, lh, ld } = dims;
-  for (let i = 0; i < pos.count; i++) {
-    const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i);
-    if (part === 'torso') pos.setXYZ(i, X * tw / 2 * cfg.pad[0], torsoY - th / 2 + Y * th * cfg.pad[1], Z * td / 2 * cfg.pad[2]);
-    else if (part.startsWith('arm')) pos.setXYZ(i, X * aw / 2 * cfg.armPad[0], cfg.armTop + Y * (cfg.armTop - armBottom), Z * ad / 2 * cfg.armPad[1]);
-    else pos.setXYZ(i, X * lw / 2 * cfg.legPad[0], 0.06 + Y * (0.06 + lh), Z * ld / 2 * cfg.legPad[1]);
+  const { L } = outfitSrc[style], geo = outfitSrc[style].parts[name].clone(), pos = geo.attributes.position, n = pos.count;
+  const T = L.torso, bl = L.blend * cfg.blend, legB = 0.012 * L.H;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = new THREE.Vector3(), a = new THREE.Vector3();
+  const armM = { arm_l: new THREE.Matrix4(), arm_r: new THREE.Matrix4() };
+  for (const [side, sx] of [['arm_l', -1], ['arm_r', 1]]) armM[side].makeRotationZ(sx * D.armRot).setPosition(sx * D.armX, D.armY, 0);
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), dx = x - L.cx, sx = dx < 0 ? -1 : 1;
+    // torso mapping
+    v.set((x - T.cx) / T.hx * D.tw / 2 * cfg.pad[0], D.torsoY - D.th / 2 + (y - T.y0) / (T.y1 - T.y0) * D.th * cfg.pad[1], (z - T.cz) / T.hz * D.td / 2 * cfg.pad[2]);
+    let wLeg = 0, wArm = smooth(L.xb - bl, L.xb + bl, Math.abs(dx));
+    if (cfg.pants && L.hem != null) wLeg = 1 - smooth(L.hem - legB, L.hem + legB, y);
+    wArm *= 1 - wLeg;
+    if (wArm > 0) {   // sleeve mapping (arm-local, then into body space at rest)
+      const A = L[sx < 0 ? 'arm_l' : 'arm_r'];
+      a.set((x - A.cx) / A.hx * D.aw / 2 * cfg.armPad[0], cfg.armTop + (y - A.y0) / (A.y0 - A.y1) * (cfg.armTop - D.armBottom), (z - A.cz) / A.hz * D.ad / 2 * cfg.armPad[1]).applyMatrix4(armM[sx < 0 ? 'arm_l' : 'arm_r']);
+      v.lerp(a, wArm);
+    }
+    if (wLeg > 0) {   // pant-leg mapping
+      const G = L[sx < 0 ? 'leg_l' : 'leg_r'];
+      a.set(sx * D.legX + (x - G.cx) / G.hx * D.lw / 2 * cfg.legPad[0], D.hipY + 0.06 + (y - G.y0) / (G.y0 - G.y1) * (0.06 + D.lh), (z - G.cz) / G.hz * D.ld / 2 * cfg.legPad[1]);
+      v.lerp(a, wLeg / (wLeg + (1 - wLeg - wArm) + 1e-6) * 1);
+    }
+    pos.setXYZ(i, v.x, v.y, v.z);
+    si.set([0, sx < 0 ? 1 : 2, sx < 0 ? 3 : 4, 0], i * 4); sw.set([Math.max(0, 1 - wArm - wLeg), wArm, wLeg, 0], i * 4);
   }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   outfitFit.set(key, geo); return geo;
 }
 function outfitMat(color, rough) { const m = mat(color, rough).clone(); m.side = THREE.DoubleSide; return m; }
+function addOutfit(root, style, D, colors) {
+  const bones = [root, root.getObjectByName('arm_l'), root.getObjectByName('arm_r'), root.getObjectByName('leg_l'), root.getObjectByName('leg_r')]
+    .map((parent) => { const b = new THREE.Bone(); parent.add(b); return b; });
+  const skel = new THREE.Skeleton(bones);
+  root.updateMatrixWorld(true);
+  for (const name of Object.keys(outfitSrc[style].parts)) {
+    const m = new THREE.SkinnedMesh(fitOutfit(style, name, D), name === 'trim' ? outfitMat(colors.trim, 0.4) : outfitMat(colors.fabric, 0.62));
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.shared = true;
+    root.add(m); m.updateMatrixWorld(true); m.bind(skel);
+  }
+}
 
 export const HAIR_MODELS = {
   wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
