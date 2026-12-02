@@ -48,12 +48,12 @@
 <div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
-import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES, HAIR_MODELS, loadHairModels, EYE_NAMES, EXPRESSION_NAMES, setExpression } from './character.js';
+import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES, HAIR_MODELS, loadHairModels, TOP_NAMES, EYE_NAMES, EXPRESSION_NAMES, setExpression } from './character.js';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view');
-const sheet = view === 'turnaround' || view === 'hair' || view === 'fit' || view === 'faces';
+const sheet = view === 'turnaround' || view === 'hair' || view === 'fit' || view === 'faces' || view === 'outfits';
 if (sheet) document.body.classList.add('sheet');
 
 // ---------- state (look + style tweaks), restored from the link ----------
@@ -90,7 +90,10 @@ let chars = [];
 function rebuild() {
   chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
   chars = [];
-  if (view === 'faces') {
+  if (view === 'outfits') {
+    const list = (params.get('tops') || 'hoodie,sweatshirt,buttonup,quarterzip,suit').split(','), ry = +(params.get('ry') || 0);
+    list.forEach((t, i) => { const c = makeCharacter({ ...look, topStyle: t, top: params.get('color') || look.top }); c.position.x = (i - (list.length - 1) / 2) * 1.6; c.rotation.y = ry; scene.add(c); chars.push(c); });
+  } else if (view === 'faces') {
     const list = (params.get('moods') || EXPRESSION_NAMES.join(',')).split(',');
     list.forEach((m, i) => { const c = makeCharacter({ ...look, hairStyle: params.get('hair') || look.hairStyle, eyes: params.get('eyes') || look.eyes, mood: m }); c.position.x = (i - (list.length - 1) / 2) * 1.25; scene.add(c); chars.push(c); });
   } else if (view === 'fit') {
@@ -138,7 +141,7 @@ function buildOptions() {
   if (look.hairStyle !== 'bald') row('Hair color', swatches('hair', PALETTE.hair));
   row('Eyes', chips('eyes', OPTIONS.eyes, EYE_NAMES));
   row('Skin', swatches('skin', PALETTE.skin));
-  row('Top', chips('topStyle', OPTIONS.topStyle, { hoodie: 'Hoodie', tee: 'T-shirt' }));
+  row('Top', chips('topStyle', OPTIONS.topStyle, TOP_NAMES));
   row('Top color', swatches('top', PALETTE.top));
   row('Pants', swatches('pants', PALETTE.pants));
   row('Mood (preview)', chips('mood', EXPRESSION_NAMES.filter((e) => e !== 'blink')));

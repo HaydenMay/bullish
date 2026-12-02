@@ -45,7 +45,7 @@ export const PALETTE = {
 
 export const OPTIONS = {
   hairStyle: ['curls', 'wavy', 'spiked', 'afro', 'swoop', 'textured', 'buzz', 'bald'],
-  topStyle: ['hoodie', 'tee'],
+  topStyle: ['hoodie', 'sweatshirt', 'buttonup', 'quarterzip', 'suit', 'tee'],
   eyes: EYE_STYLES,
 };
 
@@ -167,23 +167,28 @@ export function makeCharacter(lookIn = {}) {
   const [tw, th, td] = S.torso, [hw, hh, hd] = S.head, [aw, ah, ad] = S.arm, [lw, lh, ld] = S.leg, [sw, sh, sd] = S.shoe;
 
   // --- BASE BODY ---
+  const sculpted = !!outfitSrc[look.topStyle], suitPants = sculpted && OUTFITS[look.topStyle].pants;
   const hipY = sh + lh;
   for (const sx of [-1, 1]) {
     const leg = new THREE.Group(); leg.name = sx < 0 ? 'leg_l' : 'leg_r';
     leg.position.set(sx * (lw / 2 + S.legGap / 2), hipY, 0);
-    const l = rbox(lw, lh + 0.06, ld, pantsC, 0.08); l.position.y = -lh / 2 + 0.03; leg.add(l);
+    const l = rbox(lw, lh + 0.06, ld, suitPants ? topC : pantsC, 0.08); if (suitPants) l.scale.set(0.85, 1, 0.85); l.position.y = -lh / 2 + 0.03; leg.add(l);
     const shoe = rbox(sw, sh, sd, P.shoes, 0.08, 0.5); shoe.position.set(0, -lh - sh / 2 + 0.02, 0.06); leg.add(shoe);
     const toe = rbox(sw * 0.96, sh * 0.62, 0.16, P.shoes, 0.07, 0.5); toe.position.set(0, -lh - sh * 0.62 + 0.02, sd / 2 - 0.04); leg.add(toe);
     root.add(leg);
   }
   const torsoY = hipY + th / 2 - 0.03;
   const torso = rbox(tw, th, td, topC, S.torsoRound); torso.position.y = torsoY; torso.name = 'torso'; root.add(torso);
+  const slim = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.limbSlim : 1;
+  if (sculpted) { torso.scale.set(0.8, 0.96, 0.72); torso.material = mat(shade(topC, 0.75)); }   // shrunk filler inside the sculpted top: gaps show fabric, never background
 
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
     arm.position.set(sx * (tw / 2 + aw / 2 - 0.02), torsoY + th / 2 - 0.09, 0);
     arm.rotation.z = sx * 0.06;
-    const a = rbox(aw, ah, ad, topC, S.armRound); a.position.y = -ah / 2 + 0.05; arm.add(a);
+    const fa = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.forearm : 1;
+    const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); arm.add(a);   // under sculpted sleeves: skin forearm…
+    if (sculpted) { const u = rbox(aw, ah * (1 - fa) + 0.02, ad, shade(topC, 0.8), S.armRound); u.position.y = 0.05 - ah * (1 - fa) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
     const [qw, qh, qd] = S.hand;
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
     const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
@@ -211,7 +216,17 @@ export function makeCharacter(lookIn = {}) {
   addFace(head, headMesh, S, look, { eye: P.eye, brow: browC }, { hw, hh, hd });
 
   // --- LAYER: outfit ---
-  if (look.topStyle === 'hoodie') {
+  if (sculpted) {
+    const [qw, qh] = S.hand;
+    const dims = { tw, th, td, torsoY, aw, ad, armBottom: -ah - qh + 0.1, lw, lh, ld };
+    const fab = outfitMat(topC, 0.62), trim = outfitMat(P.trim, 0.4);
+    for (const name of Object.keys(outfitSrc[look.topStyle])) {
+      const part = name.replace(/_(fabric|trim)$/, '');
+      const mesh = new THREE.Mesh(fitPiece(look.topStyle, name, dims), name.endsWith('trim') ? trim : fab);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.shared = true;
+      (part === 'torso' ? root : root.getObjectByName(part)).add(mesh);
+    }
+  } else if (look.topStyle === 'hoodie') {
     const hood = shade(topC, 0.92);
     // hood bunched on the back + collar edges forming a V in front
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.062, 16, 40), mat(hood)); collar.castShadow = true;
@@ -265,6 +280,48 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 // Either way, any vertex closer than `gap` to the skin gets pushed out, so nothing sinks into the head,
 // and the shell's open edges get pulled down to `tuck` off the skin (at most `tuckMax`) so no edge floats.
 //   squeeze/squeezeFront (wrap only): pull hair up toward the crown, extra at the fringe
+// ---------- sculpted outfits ----------
+// Each outfit .glb holds pieces per body part (torso, arm_l/arm_r, leg_l/leg_r), fabric + white trim,
+// stored relative to that part (see tools: cloth_cut). Here they're stretched onto OUR part sizes:
+//   pad: [x, y, z] how much bigger than the body block the piece is (cloth sits over the body)
+//   armPad / legPad: [x, z] for sleeves / pant legs; armTop: where the sleeve starts above the arm pivot
+export const TOP_NAMES = { hoodie: 'Hoodie', sweatshirt: 'Sweatshirt', buttonup: 'Button-up', quarterzip: 'Quarter-zip', suit: 'Suit', tee: 'T-shirt' };
+const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, limbSlim: 0.7, forearm: 0.5 };   // forearm: share of the arm kept as a skin block under sleeves   // limbSlim: arm/leg blocks shrink under sculpted sleeves/pants
+export const OUTFITS = {
+  hoodie: { url: './assets/clothes/top_hoodie.glb' },
+  sweatshirt: { url: './assets/clothes/top_sweatshirt.glb' },
+  buttonup: { url: './assets/clothes/top_buttonup.glb' },
+  quarterzip: { url: './assets/clothes/top_quarterzip.glb' },
+  suit: { url: './assets/clothes/top_suit.glb', pants: true },   // includes pant legs (colored like the jacket)
+};
+const outfitSrc = {}, outfitFit = new Map();
+async function loadOutfits(GLTFLoader) {
+  const loader = new GLTFLoader();
+  await Promise.all(Object.entries(OUTFITS).map(async ([k, cfg]) => {
+    try {
+      const g = (await loader.loadAsync(cfg.url)).scene, parts = {};
+      g.traverse((o) => { if (o.isMesh) { o.geometry.deleteAttribute('color'); parts[o.name] = o.geometry; } });
+      outfitSrc[k] = parts;
+    } catch (e) { console.warn('outfit failed', k, e); }
+  }));
+}
+// map a normalized piece onto our body part
+function fitPiece(style, name, dims) {
+  const cfg = { ...OUTFIT_DEF, ...OUTFITS[style] }, key = style + name + JSON.stringify([cfg, dims]);
+  if (outfitFit.has(key)) return outfitFit.get(key);
+  const geo = outfitSrc[style][name].clone(), pos = geo.attributes.position, part = name.replace(/_(fabric|trim)$/, '');
+  const { tw, th, td, torsoY, aw, ad, armBottom, lw, lh, ld } = dims;
+  for (let i = 0; i < pos.count; i++) {
+    const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i);
+    if (part === 'torso') pos.setXYZ(i, X * tw / 2 * cfg.pad[0], torsoY - th / 2 + Y * th * cfg.pad[1], Z * td / 2 * cfg.pad[2]);
+    else if (part.startsWith('arm')) pos.setXYZ(i, X * aw / 2 * cfg.armPad[0], cfg.armTop + Y * (cfg.armTop - armBottom), Z * ad / 2 * cfg.armPad[1]);
+    else pos.setXYZ(i, X * lw / 2 * cfg.legPad[0], 0.06 + Y * (0.06 + lh), Z * ld / 2 * cfg.legPad[1]);
+  }
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  outfitFit.set(key, geo); return geo;
+}
+function outfitMat(color, rough) { const m = mat(color, rough).clone(); m.side = THREE.DoubleSide; return m; }
+
 export const HAIR_MODELS = {
   wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
           lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
@@ -282,6 +339,7 @@ export const HAIR_MODELS = {
 };
 const modelSrc = {}, modelFit = {};
 export async function loadHairModels(GLTFLoader) {
+  await loadOutfits(GLTFLoader);   // (outfits load here too)
   const loader = new GLTFLoader();
   await Promise.all(Object.entries(HAIR_MODELS).map(async ([k, cfg]) => {
     try {
