@@ -15,5 +15,5 @@ Serve the folder and open it in a browser:
 ```
 cd prototypes/character-test
 python3 -m http.server 8000
-# http://localhost:8000/?view=hero   (also ?view=lineup, ?view=compare)
+# http://localhost:8000/   (customizer)   ·   ?view=turnaround
 ```

@@ -1,155 +1,184 @@
-// "Toy trader" character: a polish pass on the Producers blocky crew.
-// Chibi proportions, rounded (beveled) blocks, chunky curls, hoodie + headphones.
-// Everything visual lives in STYLE / the look object so it's easy to tune.
+// Toy trader character, built from code (no model file).
+// A BASE BODY (head, torso, arms, hands, legs, shoes) + LAYERS on top (hair, outfit, headphones...).
+// Every shape size and color comes from STYLE / PALETTE / the look object, so it's all tunable.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './lib/jsm/geometries/RoundedBoxGeometry.js';
 
+// Proportions and shape knobs. Sizes are in "toy units" (the character is ~2.3 tall).
 export const STYLE = {
-  headSize: [1.0, 0.92, 0.88],   // w, h, d  (head ≈ as big as the body = chibi)
-  torso: [0.66, 0.58, 0.42],
-  arm: [0.2, 0.5, 0.22],
-  leg: [0.25, 0.36, 0.27],
-  bevel: 0.09,                  // corner radius on every block (0 = old sharp cubes)
-  bevelSegments: 4,
-  curlCount: 34, curlSize: 0.2, hairPuff: 1.12,
-  eye: { w: 0.085, h: 0.13, gap: 0.21, y: -0.02 },
-  roughness: 0.78,
+  head: [0.9, 0.82, 0.8], headRound: 0.24,      // w, h, d + corner radius
+  torso: [0.8, 0.62, 0.5], torsoRound: 0.14,
+  arm: [0.22, 0.46, 0.24], armRound: 0.1,
+  hand: [0.25, 0.21, 0.25],
+  leg: [0.31, 0.38, 0.33], legGap: 0.06,
+  shoe: [0.37, 0.17, 0.47],
+  neck: 0.03,
+  // face (no nose / mouth, like the concept)
+  eyeW: 0.075, eyeH: 0.15, eyeGap: 0.17, eyeY: -0.03,
+  browW: 0.17, browH: 0.055, browY: 0.11,
+  // hair
+  curlCount: 22, curlSize: 0.21, curlJitter: 0.25, hairCover: 1.35, fringe: 4, backCurls: 14,
+  // headphones
+  cupSize: 0.2, cupDepth: 0.15, bandThick: 0.055,
+  // look of the material: lower = glossier
+  gloss: 0.42,
 };
 
 export const PALETTE = {
-  skin: { ivory: '#efd0ae', porcelain: '#e7bd99', peach: '#dba77d', sand: '#ce936d', tan: '#bd805e', caramel: '#b17450', brown: '#a26a4c', umber: '#925b40', deep: '#936a52', ebony: '#805c46' },
-  hair: { black: '#292623', espresso: '#51382b', chestnut: '#83513a', blonde: '#d9a74a', auburn: '#a95638', silver: '#a7a5a0' },
-  top: { green: '#2f8f4e', navy: '#27406b', blue: '#3f7fc7', gold: '#e0ad3c', red: '#c4534a', purple: '#7d5fa8', cream: '#ece0c6', charcoal: '#3d434c' },
-  pants: { navy: '#2c3e5c', brown: '#634737', grey: '#6f737a', black: '#2d3136', tan: '#ac885f' },
-  shoes: '#f2efe8', sole: '#2b2f36', headphones: '#f4f4f2', cups: '#2b2f36', eye: '#2a211c', brow: '#3a2a20', cheek: '#ff9a8a',
+  skin: { ivory: '#f2d3b3', peach: '#f0b98a', sand: '#d99d72', tan: '#c08460', caramel: '#a8714d', brown: '#8d5c40', deep: '#6e4632' },
+  hair: { brown: '#5a3424', black: '#2a2321', espresso: '#3e2a20', chestnut: '#8a4f33', blonde: '#dcae55', ginger: '#c0623a', silver: '#b4b0aa' },
+  top: { green: '#2f7d3c', navy: '#28406a', blue: '#3f7fc7', red: '#c4534a', gold: '#e0ad3c', purple: '#7d5fa8', grey: '#8a9099', cream: '#ece0c6' },
+  pants: { navy: '#25355a', black: '#2b2f36', grey: '#6f737a', khaki: '#b39a72', denim: '#4a6a96' },
+  shoes: '#f3f2ee', trim: '#ffffff', eye: '#1c1715', brow: '#3a2418', headphones: '#f1f0ee', pads: '#dcdad6',
 };
 
+export const OPTIONS = {
+  hairStyle: ['curls', 'short', 'swept', 'buzz', 'bald'],
+  topStyle: ['hoodie', 'tee'],
+};
+
+export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: true };
+
+// ---------- building blocks ----------
 const mats = new Map();
-function mat(color, rough = STYLE.roughness) {
-  const k = color + rough;
-  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 }));
+function mat(color, rough = STYLE.gloss) {
+  const k = color + '|' + rough;
+  if (!mats.has(k)) mats.set(k, new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.5 }));
   return mats.get(k);
 }
-function box(w, h, d, color, r = STYLE.bevel) {
-  const g = new RoundedBoxGeometry(w, h, d, STYLE.bevelSegments, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
-  const m = new THREE.Mesh(g, mat(color));
+function rbox(w, h, d, color, r, rough) {
+  const rr = Math.max(0.001, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, rr), mat(color, rough));
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
-function ball(r, color, seg = 1) {
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, seg), mat(color, 0.9));
-  m.castShadow = true;
+function ball(r, color, rough) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), mat(color, rough));
+  m.castShadow = true; m.receiveShadow = true;
   return m;
 }
-const rnd = (i) => ((Math.sin(i * 12.9898 + 1.3) * 43758.5453) % 1 + 1) % 1;
+function cyl(r, h, color, rough, seg = 32) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat(color, rough));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+const rnd = (i) => ((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1;
+const pick = (table, v) => table[v] || v;
 
-// look: { skin, hair, hairStyle: curls|short|swept|bald, top, topStyle: hoodie|tee|suit, pants, headphones, glasses, cap }
-export function makeCharacter(look = {}) {
-  const L = { skin: 'peach', hair: 'espresso', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: true, glasses: false, cap: false, ...look };
-  const P = PALETTE, S = STYLE;
-  const skin = P.skin[L.skin] || L.skin, hairC = P.hair[L.hair] || L.hair, topC = P.top[L.top] || L.top, pantsC = P.pants[L.pants] || L.pants;
+// ---------- the character ----------
+export function makeCharacter(lookIn = {}) {
+  const look = { ...DEFAULT_LOOK, ...lookIn };
+  const S = STYLE, P = PALETTE;
+  const skin = pick(P.skin, look.skin), hairC = pick(P.hair, look.hair), topC = pick(P.top, look.top), pantsC = pick(P.pants, look.pants);
   const root = new THREE.Group();
-  const [tw, th, td] = S.torso, [hw, hh, hd] = S.headSize, [aw, ah, ad] = S.arm, [lw, lh, ld] = S.leg;
+  const [tw, th, td] = S.torso, [hw, hh, hd] = S.head, [aw, ah, ad] = S.arm, [lw, lh, ld] = S.leg, [sw, sh, sd] = S.shoe;
 
-  // legs + shoes
-  const hipY = 0.12 + lh;
+  // --- BASE BODY ---
+  const hipY = sh + lh;
   for (const sx of [-1, 1]) {
     const leg = new THREE.Group(); leg.name = sx < 0 ? 'leg_l' : 'leg_r';
-    leg.position.set(sx * (tw / 2 - lw / 2 - 0.02), hipY, 0);
-    const l = box(lw, lh, ld, pantsC, 0.07); l.position.y = -lh / 2; leg.add(l);
-    const shoe = box(lw + 0.04, 0.13, ld + 0.12, P.shoes, 0.06); shoe.position.set(0, -lh - 0.02, 0.05); leg.add(shoe);
-    const sole = box(lw + 0.05, 0.04, ld + 0.13, P.sole, 0.02); sole.position.set(0, -lh - 0.08, 0.05); leg.add(sole);
+    leg.position.set(sx * (lw / 2 + S.legGap / 2), hipY, 0);
+    const l = rbox(lw, lh + 0.06, ld, pantsC, 0.08); l.position.y = -lh / 2 + 0.03; leg.add(l);
+    const shoe = rbox(sw, sh, sd, P.shoes, 0.08, 0.5); shoe.position.set(0, -lh - sh / 2 + 0.02, 0.06); leg.add(shoe);
+    const toe = rbox(sw * 0.96, sh * 0.62, 0.16, P.shoes, 0.07, 0.5); toe.position.set(0, -lh - sh * 0.62 + 0.02, sd / 2 - 0.04); leg.add(toe);
     root.add(leg);
   }
-  // torso (hoodie / tee / suit)
-  const torso = box(tw, th, td, topC); torso.position.y = hipY + th / 2 - 0.02; torso.name = 'torso'; root.add(torso);
-  const chestY = torso.position.y;
-  if (L.topStyle === 'hoodie') {
-    const pocket = box(tw * 0.62, th * 0.28, 0.05, new THREE.Color(topC).multiplyScalar(0.85).getStyle(), 0.03);
-    pocket.position.set(0, chestY - th * 0.22, td / 2 + 0.005); root.add(pocket);
-    for (const sx of [-1, 1]) { const s = box(0.025, 0.2, 0.025, '#ffffff', 0.012); s.position.set(sx * 0.07, chestY + th * 0.18, td / 2 + 0.02); root.add(s); }
-    const hood = box(tw * 0.92, 0.2, td * 0.75, new THREE.Color(topC).multiplyScalar(0.9).getStyle(), 0.09);
-    hood.position.set(0, chestY + th / 2 + 0.02, -td * 0.22); root.add(hood);
-  } else if (L.topStyle === 'suit') {
-    const shirt = box(tw * 0.3, th * 0.7, 0.04, '#f4f1ea', 0.02); shirt.position.set(0, chestY + th * 0.12, td / 2 + 0.005); root.add(shirt);
-    const tie = box(0.07, th * 0.55, 0.03, '#c4534a', 0.015); tie.position.set(0, chestY + th * 0.05, td / 2 + 0.03); root.add(tie);
-  }
-  // arms (shoulder pivots so they can animate)
+  const torsoY = hipY + th / 2 - 0.03;
+  const torso = rbox(tw, th, td, topC, S.torsoRound); torso.position.y = torsoY; torso.name = 'torso'; root.add(torso);
+
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
-    arm.position.set(sx * (tw / 2 + aw / 2 + 0.005), chestY + th / 2 - 0.08, 0);
-    const a = box(aw, ah, ad, topC, 0.08); a.position.y = -ah / 2 + 0.04; arm.add(a);
-    if (L.topStyle === 'hoodie') { const st = box(aw + 0.01, 0.05, ad + 0.01, '#ffffff', 0.02); st.position.y = -ah * 0.45; arm.add(st); }
-    const hand = box(aw * 0.95, 0.15, ad * 0.95, skin, 0.07); hand.position.y = -ah - 0.02; arm.add(hand);
+    arm.position.set(sx * (tw / 2 + aw / 2 - 0.02), torsoY + th / 2 - 0.09, 0);
+    arm.rotation.z = sx * 0.06;
+    const a = rbox(aw, ah, ad, topC, S.armRound); a.position.y = -ah / 2 + 0.05; arm.add(a);
+    const [qw, qh, qd] = S.hand;
+    const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
+    const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
+    if (look.topStyle === 'hoodie') {
+      for (const k of [0, 1]) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; arm.add(st); }
+      const cuff = rbox(aw + 0.006, 0.06, ad + 0.006, shade(topC, 0.88), 0.03); cuff.position.y = -ah + 0.07; arm.add(cuff);
+    }
     root.add(arm);
   }
-  // head
-  const head = new THREE.Group(); head.name = 'head';
-  head.position.y = chestY + th / 2 + hh / 2 + 0.04;
-  root.add(head);
-  const skull = box(hw, hh, hd, skin, 0.16); head.add(skull);
-  for (const sx of [-1, 1]) { const ear = box(0.1, 0.18, 0.12, skin, 0.05); ear.position.set(sx * (hw / 2 + 0.02), -0.04, 0); head.add(ear); }
-  const fz = hd / 2 + 0.004;
-  const E = S.eye;
-  for (const sx of [-1, 1]) {
-    const eye = box(E.w, E.h, 0.03, P.eye, E.w / 2.2); eye.position.set(sx * E.gap, E.y, fz); head.add(eye);
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-    shine.position.set(sx * E.gap + 0.018, E.y + 0.035, fz + 0.02); head.add(shine);
-    const brow = box(0.12, 0.03, 0.03, P.brow, 0.012); brow.position.set(sx * E.gap, E.y + 0.12, fz); brow.rotation.z = sx * -0.08; head.add(brow);
-    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), new THREE.MeshBasicMaterial({ color: P.cheek, transparent: true, opacity: 0.35 }));
-    cheek.position.set(sx * (E.gap + 0.08), E.y - 0.12, fz + 0.002); head.add(cheek);
-  }
-  const nose = box(0.09, 0.08, 0.06, new THREE.Color(skin).multiplyScalar(0.94).getStyle(), 0.03); nose.position.set(0, E.y - 0.1, fz + 0.02); head.add(nose);
-  const mouth = box(0.11, 0.025, 0.02, '#7a3b2e', 0.01); mouth.position.set(0, E.y - 0.21, fz); head.add(mouth);
 
-  // hair
-  const top = hh / 2;
-  if (L.hairStyle === 'curls') {
-    const hairBase = box(hw + 0.06, hh * 0.42, hd + 0.06, hairC, 0.14); hairBase.position.set(0, top - hh * 0.12, -0.02); head.add(hairBase);
-    for (let i = 0; i < S.curlCount; i++) {
-      const u = rnd(i), v = rnd(i + 50);
-      const th2 = u * Math.PI * 2, ph = v * 1.25;               // cap of an ellipsoid
-      const x = Math.cos(th2) * Math.sin(ph) * (hw / 2) * S.hairPuff;
-      const z = Math.sin(th2) * Math.sin(ph) * (hd / 2) * S.hairPuff - 0.03;
-      const y = top - 0.02 + Math.cos(ph) * 0.2;
-      if (z > hd / 2 - 0.05 && y < top + 0.02) continue;      // keep the forehead clear
-      if (L.cap && y > top - 0.05) continue;                    // a cap flattens the top
-      const c = ball(S.curlSize * (0.8 + rnd(i + 9) * 0.45), hairC); c.position.set(x, y, z); head.add(c);
-    }
-    if (!L.cap) for (let i = 0; i < 6; i++) { const c = ball(S.curlSize * 0.75, hairC); c.position.set(-hw * 0.38 + i * hw * 0.15, top + 0.0, hd / 2 - 0.02); head.add(c); }   // fringe
-  } else if (L.hairStyle === 'short' || L.hairStyle === 'swept') {
-    const cap = box(hw + 0.05, hh * 0.32, hd + 0.05, hairC, 0.12); cap.position.set(0, top - hh * 0.06, -0.01); head.add(cap);
-    if (L.hairStyle === 'swept') { const sw = box(hw * 0.7, 0.14, 0.2, hairC, 0.06); sw.position.set(-0.12, top + 0.06, hd / 2 - 0.08); sw.rotation.z = 0.15; head.add(sw); }
-    const back = box(hw + 0.05, hh * 0.55, 0.12, hairC, 0.05); back.position.set(0, top - hh * 0.35, -hd / 2 - 0.02); head.add(back);
+  const head = new THREE.Group(); head.name = 'head';
+  head.position.y = torsoY + th / 2 + hh / 2 + S.neck;
+  root.add(head);
+  head.add(rbox(hw, hh, hd, skin, S.headRound, 0.5));
+  const fz = hd / 2 + 0.003;
+  for (const sx of [-1, 1]) {
+    const eye = rbox(S.eyeW, S.eyeH, 0.025, P.eye, S.eyeW / 2.05, 0.3); eye.position.set(sx * S.eyeGap, S.eyeY, fz - 0.008); head.add(eye);
+    const brow = rbox(S.browW, S.browH, 0.035, P.brow, S.browH / 2.05, 0.5); brow.position.set(sx * (S.eyeGap + 0.01), S.eyeY + S.browY + S.eyeH / 2, fz - 0.004); head.add(brow);
   }
-  if (L.cap) {
-    const c = box(hw + 0.1, 0.26, hd + 0.1, P.top.navy, 0.12); c.position.set(0, top + 0.08, 0); head.add(c);
-    const brim = box(hw * 0.75, 0.05, 0.34, P.top.navy, 0.02); brim.position.set(0, top - 0.03, hd / 2 + 0.16); head.add(brim);
-  }
-  if (L.glasses) {
-    for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.024, 8, 4), mat('#2b2f36')); f.rotation.z = Math.PI / 4; f.position.set(sx * E.gap, E.y, fz + 0.03); head.add(f); }
-  }
-  // headphones: band over the hair + chunky cups
-  if (L.headphones) {
-    const hpR = (hw / 2 + 0.1);                          // where the cups sit
-    const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 10, 36, Math.PI), mat(P.headphones, 0.5));
-    band.scale.set(hpR, top + (L.hairStyle === 'curls' ? 0.5 : 0.2) + 0.04, 1);   // arch over the hair
-    band.position.set(0, -0.04, -0.02); band.castShadow = true; head.add(band);
+
+  // --- LAYER: outfit ---
+  if (look.topStyle === 'hoodie') {
+    const hood = shade(topC, 0.92);
+    // hood bunched on the back + collar edges forming a V in front
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.075, 16, 40), mat(hood)); collar.castShadow = true;
+    collar.rotation.x = Math.PI / 2 - 0.12; collar.scale.set(1.15, 1, 1); collar.position.set(0, torsoY + th / 2 + 0.01, -0.03); root.add(collar);
+    const back = rbox(tw * 0.68, 0.3, 0.18, hood, 0.12); back.position.set(0, torsoY + th / 2 - 0.08, -td / 2 - 0.02); back.rotation.x = 0.18; root.add(back);
+    const v = rbox(0.11, 0.11, 0.02, shade(topC, 0.72), 0.03); v.position.set(0, torsoY + th / 2 - 0.04, td / 2 + 0.002); v.rotation.z = Math.PI / 4; root.add(v);
     for (const sx of [-1, 1]) {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.13, 24), mat(P.headphones, 0.45));
-      cup.rotation.z = Math.PI / 2; cup.position.set(sx * (hw / 2 + 0.1), -0.04, -0.02); cup.castShadow = true; head.add(cup);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 24), mat(P.cups, 0.6));
-      pad.rotation.z = Math.PI / 2; pad.position.set(sx * (hw / 2 + 0.17), -0.04, -0.02); head.add(pad);
+      const cord = cyl(0.016, 0.2, P.trim, 0.4, 10); cord.position.set(sx * 0.07, torsoY + th / 2 - 0.15, td / 2 + 0.02); root.add(cord);
+      const tip = cyl(0.026, 0.05, P.trim, 0.4, 12); tip.position.set(sx * 0.07, torsoY + th / 2 - 0.26, td / 2 + 0.02); root.add(tip);
+    }
+    const pocket = rbox(tw * 0.56, th * 0.3, 0.03, shade(topC, 0.9), 0.05); pocket.position.set(0, torsoY - th * 0.2, td / 2 + 0.005); root.add(pocket);
+    const hem = rbox(tw + 0.008, 0.07, td + 0.008, shade(topC, 0.9), 0.035); hem.position.y = torsoY - th / 2 + 0.035; root.add(hem);
+  } else {
+    const collar = rbox(0.3, 0.04, 0.05, shade(topC, 0.85), 0.02); collar.position.set(0, torsoY + th / 2 - 0.02, td / 2 - 0.02); root.add(collar);
+  }
+
+  // --- LAYER: hair ---
+  const top = hh / 2;
+  if (look.hairStyle === 'curls') {
+    const cap = rbox(hw + 0.04, hh * 0.5, hd + 0.04, hairC, 0.2); cap.position.set(0, top - hh * 0.18, -0.03); head.add(cap);
+    for (let i = 0; i < S.curlCount; i++) {
+      const u = rnd(i), v = rnd(i + 40);
+      const a = u * Math.PI * 2, p = Math.pow(v, 0.8) * S.hairCover;     // spread over the top and down the back/sides
+      let x = Math.cos(a) * Math.sin(p) * hw * 0.5, z = Math.sin(a) * Math.sin(p) * hd * 0.5 - 0.04, y = top + 0.04 + Math.cos(p) * 0.12;
+      if (z > hd * 0.2 && y < top + 0.02) { z = hd * 0.2; }               // keep the face clear
+      const r = S.curlSize * (1 - S.curlJitter / 2 + rnd(i + 9) * S.curlJitter);
+      const c = ball(r, hairC, 0.55); c.position.set(x, y, z); head.add(c);
+    }
+    for (let i = 0; i < S.fringe; i++) {                                 // curls falling onto the forehead
+      const t = S.fringe === 1 ? 0.5 : i / (S.fringe - 1);
+      const c = ball(S.curlSize * (i % 2 ? 0.9 : 1.05), hairC, 0.55); c.position.set((t - 0.5) * hw * 0.7, top - 0.02 + (i % 2) * 0.05, hd / 2 - 0.12); head.add(c);
+    }
+    const crown = ball(S.curlSize * 1.25, hairC, 0.55); crown.position.set(0, top + 0.17, 0.0); head.add(crown);
+    for (let i = 0; i < S.backCurls; i++) {                               // the mop covers the back of the head
+      const row = i % 2, a = Math.PI * (0.12 + 0.76 * (Math.floor(i / 2) / Math.max(1, Math.ceil(S.backCurls / 2) - 1)));
+      const r = S.curlSize * (0.95 + rnd(i + 70) * 0.2);
+      const y = top - 0.12 - row * 0.24;
+      const c = ball(r, hairC, 0.55); c.position.set(Math.cos(a) * hw * 0.46, y, -Math.sin(a) * hd * 0.42 - 0.04); head.add(c);
+    }
+  } else if (look.hairStyle === 'short' || look.hairStyle === 'swept' || look.hairStyle === 'buzz') {
+    const thick = look.hairStyle === 'buzz' ? 0.04 : 0.1;
+    const capH = look.hairStyle === 'buzz' ? hh * 0.3 : hh * 0.38;
+    const cap = rbox(hw + thick, capH, hd + thick, hairC, S.headRound * 0.9, 0.6); cap.position.set(0, top - capH / 2 + thick, -thick * 0.3); head.add(cap);
+    const back = rbox(hw + thick, hh * 0.5, 0.14, hairC, 0.1, 0.6); back.position.set(0, top - hh * 0.35, -hd / 2 - thick / 3); head.add(back);
+    if (look.hairStyle === 'swept') { const sw2 = rbox(hw * 0.78, 0.16, 0.3, hairC, 0.08, 0.6); sw2.position.set(-0.08, top + 0.09, hd / 2 - 0.16); sw2.rotation.z = 0.16; head.add(sw2); }
+    if (look.hairStyle === 'short') { for (let i = 0; i < 3; i++) { const t2 = rbox(0.2, 0.1, 0.16, hairC, 0.05, 0.6); t2.position.set(-0.18 + i * 0.18, top + 0.06, hd / 2 - 0.1); t2.rotation.x = -0.3; head.add(t2); } }
+  }
+
+  // --- LAYER: headphones ---
+  if (look.headphones) {
+    const hpX = hw / 2 + S.cupDepth / 2 - 0.01;
+    const archH = top + (look.hairStyle === 'curls' ? 0.36 : look.hairStyle === 'bald' ? 0.06 : 0.16);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1, S.bandThick, 14, 40, Math.PI), mat(P.headphones, 0.35));
+    band.scale.set(hpX, archH + 0.06, 1); band.position.set(0, -0.06, -0.02); band.castShadow = true; head.add(band);
+    for (const sx of [-1, 1]) {
+      const cup = cyl(S.cupSize, S.cupDepth, P.headphones, 0.35); cup.rotation.z = Math.PI / 2; cup.position.set(sx * hpX, -0.06, -0.02); head.add(cup);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(S.cupSize - 0.01, 0.035, 12, 32), mat(P.headphones, 0.35)); rim.rotation.y = Math.PI / 2;
+      rim.position.set(sx * (hpX + S.cupDepth / 2), -0.06, -0.02); rim.castShadow = true; head.add(rim);
+      const face = cyl(S.cupSize * 0.62, 0.02, P.pads, 0.45); face.rotation.z = Math.PI / 2; face.position.set(sx * (hpX + S.cupDepth / 2 + 0.005), -0.06, -0.02); head.add(face);
     }
   }
+  root.userData.height = head.position.y + hh / 2 + 0.3;
   return root;
 }
 
-// The original Producers proportions (sharp cubes, small head) for a before/after
-export function makeOriginal(look = {}) {
-  const old = { ...STYLE };
-  Object.assign(STYLE, { headSize: [0.72, 0.68, 0.66], torso: [0.66, 0.66, 0.4], arm: [0.2, 0.62, 0.22], leg: [0.25, 0.55, 0.27], bevel: 0.015, curlSize: 0.12, hairPuff: 1.0, eye: { w: 0.06, h: 0.09, gap: 0.15, y: 0.0 } });
-  const c = makeCharacter({ headphones: false, ...look });
-  Object.assign(STYLE, old);
-  return c;
+export function disposeCharacter(root) {
+  root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
 }

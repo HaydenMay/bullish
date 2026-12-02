@@ -1,57 +1,205 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Toy trader test</title>
-<style>html,body{margin:0;background:#eef2f6;overflow:hidden}canvas{display:block}</style>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bullish: character test</title><link rel="icon" href="data:,">
+<style>
+  :root { --navy:#1f2d4a; --ink:#24324d; --green:#4cc26b; --cream:#f7f3ea; --line:#e3ddd0; --muted:#7b8494; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #f4f3f0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); overflow: hidden; }
+  #stage { position: fixed; left: 0; top: 0; width: 100%; height: 56%; touch-action: none; }
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; height: 44%; overflow-y: auto; background: var(--cream); border-top: 3px solid var(--line); padding: 14px 16px 90px; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.06); }
+  h1 { font-size: 20px; margin: 0 0 10px; color: var(--navy); }
+  .row { margin: 12px 0; }
+  .label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .chips, .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 14px; color: var(--ink); }
+  .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); }
+  .sw.on { box-shadow: 0 0 0 3px var(--green); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 14px; background: linear-gradient(transparent, var(--cream) 35%); }
+  .btn { flex: 1; border: 0; border-radius: 14px; padding: 13px; font-weight: 800; font-size: 15px; background: var(--navy); color: #fff; }
+  .btn.green { background: var(--green); color: #10351c; }
+  .btn.ghost { background: #fff; color: var(--navy); border: 2px solid var(--line); }
+  #tune { display: none; }
+  #tune.open { display: block; }
+  .slider { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .slider input { width: 100%; }
+  .slider b { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; color: var(--muted); }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
+  body.sheet #panel, body.sheet .bar { display: none; }
+  body.sheet #stage { height: 100%; }
+</style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 </head><body>
+<canvas id="stage"></canvas>
+<div id="panel">
+  <h1>Make your trader</h1>
+  <div id="options"></div>
+  <div id="tune">
+    <div class="label" style="margin-top:18px">Tune the style (for dialing in the look)</div>
+    <div id="sliders"></div>
+  </div>
+</div>
+<div class="bar">
+  <button class="btn ghost" id="surprise">Surprise me</button>
+  <button class="btn ghost" id="tuneBtn">Tune</button>
+  <button class="btn green" id="copy">Copy link</button>
+</div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
-import { makeCharacter, makeOriginal } from './character.js';
+import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK } from './character.js';
 
-const view = new URLSearchParams(location.search).get('view') || 'hero';
-const W = innerWidth, H = innerHeight;
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W, H);
+const params = new URLSearchParams(location.search);
+const sheet = params.get('view') === 'turnaround';
+if (sheet) document.body.classList.add('sheet');
+
+// ---------- state (look + style tweaks), restored from the link ----------
+const BASE_STYLE = JSON.parse(JSON.stringify(STYLE));
+let look = { ...DEFAULT_LOOK };
+try {
+  if (location.hash.length > 1) {
+    const saved = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
+    Object.assign(look, saved.look || {}); Object.assign(STYLE, saved.style || {});
+  }
+} catch (e) { console.warn('bad link', e); }
+
+// ---------- scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
-
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#eaf0f5');
-scene.add(new THREE.HemisphereLight('#fff6e8', '#8fa3b8', 1.25));
-const key = new THREE.DirectionalLight('#fff1dc', 2.4); key.position.set(3, 6, 4); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0005;
-Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+scene.background = new THREE.Color('#f4f3f0');
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9c4ba', 1.5));
+const key = new THREE.DirectionalLight('#fff4e6', 2.2); key.position.set(2.5, 5, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004;
+Object.assign(key.shadow.camera, { left: -5, right: 5, top: 4, bottom: -2 });
 scene.add(key);
-const rim = new THREE.DirectionalLight('#bfe3ff', 0.8); rim.position.set(-4, 3, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight('#e6f0ff', 0.9); fill.position.set(-4, 2.5, 3); scene.add(fill);
+const back = new THREE.DirectionalLight('#ffffff', 0.7); back.position.set(0, 3, -5); scene.add(back);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.12 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 
-function pedestal(x) {
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.12, 48), new THREE.MeshStandardMaterial({ color: '#f6f1e7', roughness: 0.9 }));
-  p.position.set(x, -0.06, 0); p.receiveShadow = true; scene.add(p);
+let chars = [];
+function rebuild() {
+  chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
+  chars = [];
+  if (sheet) {
+    [0, -0.6, -Math.PI / 2, Math.PI].forEach((ry, i) => { const c = makeCharacter(look); c.position.x = (i - 1.5) * 1.75; c.rotation.y = ry; scene.add(c); chars.push(c); });
+  } else { const c = makeCharacter(look); c.rotation.y = rotY; scene.add(c); chars.push(c); }
 }
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.15 }));
-floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; floor.receiveShadow = true; scene.add(floor);
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h;
+  if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
+  else { cam.fov = 26; const d = Math.max(6.2, 6.2 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.7, d); cam.lookAt(0, 1.18, 0); }
+  cam.updateProjectionMatrix();
+}
 
-const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
-if (view === 'compare') {
-  const a = makeOriginal({ hairStyle: 'curls', hair: 'black', skin: 'peach', top: 'red', topStyle: 'tee' }); a.position.x = -1.1; a.rotation.y = 0.35; scene.add(a); pedestal(-1.1);
-  const b = makeCharacter({ hairStyle: 'curls', hair: 'espresso', skin: 'peach', top: 'green' }); b.position.x = 1.1; b.rotation.y = 0.35; scene.add(b); pedestal(1.1);
-  cam.position.set(0.6, 2.2, 7.6); cam.lookAt(0, 1.05, 0);
-} else if (view === 'lineup') {
-  const looks = [
-    { hairStyle: 'curls', hair: 'espresso', skin: 'peach', top: 'green' },
-    { hairStyle: 'short', hair: 'black', skin: 'brown', top: 'navy', topStyle: 'suit', pants: 'black', headphones: false, glasses: true },
-    { hairStyle: 'swept', hair: 'blonde', skin: 'ivory', top: 'gold', topStyle: 'tee', pants: 'tan', headphones: false },
-    { hairStyle: 'curls', hair: 'black', skin: 'umber', top: 'purple', pants: 'grey', cap: true, headphones: true },
-  ];
-  looks.forEach((l, i) => { const c = makeCharacter(l); const x = (i - 1.5) * 1.6; c.position.x = x; c.rotation.y = 0.25; scene.add(c); pedestal(x); });
-  cam.position.set(0.5, 2.3, 9.6); cam.lookAt(0, 1.0, 0);
-} else {
-  const c = makeCharacter({}); c.rotation.y = 0.45; scene.add(c); pedestal(0);
-  c.getObjectByName('arm_r').rotation.x = -0.25; c.getObjectByName('arm_l').rotation.x = 0.15; c.getObjectByName('head').rotation.z = 0.05;
-  cam.position.set(0.4, 2.2, 5.6); cam.lookAt(0, 1.2, 0);
+// drag to turn
+let rotY = 0.35, vel = 0, dragging = false, lastX = 0;
+canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; rotY += dx * 0.012; vel = dx * 0.012; });
+canvas.addEventListener('pointerup', () => { dragging = false; });
+
+// ---------- UI ----------
+const opts = document.getElementById('options');
+function row(label, el) { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<div class="label">${label}</div>`; d.appendChild(el); opts.appendChild(d); }
+function chips(key, values, names = {}) {
+  const box = document.createElement('div'); box.className = 'chips';
+  values.forEach((v) => { const b = document.createElement('button'); b.className = 'chip' + (look[key] === v ? ' on' : ''); b.textContent = names[v] || v[0].toUpperCase() + v.slice(1); b.onclick = () => { look[key] = v; refresh(); }; box.appendChild(b); });
+  return box;
 }
-renderer.render(scene, cam);
-window.done = true;
+function swatches(key, table) {
+  const box = document.createElement('div'); box.className = 'swatches';
+  Object.entries(table).forEach(([k, c]) => { const b = document.createElement('button'); b.className = 'sw' + (look[key] === k ? ' on' : ''); b.style.background = c; b.title = k; b.onclick = () => { look[key] = k; refresh(); }; box.appendChild(b); });
+  return box;
+}
+function buildOptions() {
+  opts.innerHTML = '';
+  row('Hair', chips('hairStyle', OPTIONS.hairStyle));
+  if (look.hairStyle !== 'bald') row('Hair color', swatches('hair', PALETTE.hair));
+  row('Skin', swatches('skin', PALETTE.skin));
+  row('Top', chips('topStyle', OPTIONS.topStyle, { hoodie: 'Hoodie', tee: 'T-shirt' }));
+  row('Top color', swatches('top', PALETTE.top));
+  row('Pants', swatches('pants', PALETTE.pants));
+  row('Headphones', chips('headphones', [true, false].map(String), { true: 'On', false: 'Off' }));
+  opts.querySelectorAll('.row:last-child .chip').forEach((b, i) => { b.classList.toggle('on', look.headphones === (i === 0)); b.onclick = () => { look.headphones = i === 0; refresh(); }; });
+}
+
+// tunable style knobs: [label, key, index (for arrays) or null, min, max, step]
+const KNOBS = [
+  ['Head width', 'head', 0, 0.6, 1.2, 0.01], ['Head height', 'head', 1, 0.6, 1.1, 0.01], ['Head roundness', 'headRound', null, 0.02, 0.4, 0.01],
+  ['Body width', 'torso', 0, 0.5, 1.0, 0.01], ['Body height', 'torso', 1, 0.4, 0.9, 0.01], ['Body roundness', 'torsoRound', null, 0.02, 0.25, 0.01],
+  ['Arm length', 'arm', 1, 0.3, 0.7, 0.01], ['Hand size', 'hand', 0, 0.15, 0.35, 0.01], ['Leg length', 'leg', 1, 0.15, 0.6, 0.01], ['Shoe size', 'shoe', 2, 0.3, 0.6, 0.01],
+  ['Eye width', 'eyeW', null, 0.04, 0.14, 0.005], ['Eye height', 'eyeH', null, 0.06, 0.24, 0.005], ['Eye spacing', 'eyeGap', null, 0.1, 0.3, 0.005], ['Eye height on face', 'eyeY', null, -0.2, 0.12, 0.005],
+  ['Brow thickness', 'browH', null, 0.02, 0.1, 0.005], ['Brow lift', 'browY', null, 0.04, 0.2, 0.005],
+  ['Curl count', 'curlCount', null, 6, 40, 1], ['Curl size', 'curlSize', null, 0.1, 0.32, 0.005], ['Curl variety', 'curlJitter', null, 0, 0.6, 0.01], ['Hair coverage', 'hairCover', null, 0.8, 1.7, 0.01], ['Fringe curls', 'fringe', null, 0, 7, 1],
+  ['Headphone size', 'cupSize', null, 0.12, 0.28, 0.005], ['Glossiness', 'gloss', null, 0.15, 0.9, 0.01, true],
+];
+const sliders = document.getElementById('sliders');
+function buildSliders() {
+  sliders.innerHTML = '';
+  for (const [label, k, i, min, max, step, invert] of KNOBS) {
+    const get = () => (i === null ? STYLE[k] : STYLE[k][i]);
+    const set = (v) => { if (i === null) STYLE[k] = v; else STYLE[k][i] = v; };
+    const d = document.createElement('div'); d.className = 'slider';
+    const val = invert ? max + min - get() : get();
+    d.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b>${(+get()).toFixed(step >= 1 ? 0 : 2)}</b>`;
+    const input = d.querySelector('input'), out = d.querySelector('b');
+    input.oninput = () => { const v = +input.value; set(invert ? +(max + min - v).toFixed(3) : v); out.textContent = (+get()).toFixed(step >= 1 ? 0 : 2); queue(); };
+    sliders.appendChild(d);
+  }
+}
+let pending = false;
+function queue() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; rebuild(); }); } }
+function refresh() { buildOptions(); rebuild(); }
+
+function styleDiff() {
+  const out = {};
+  for (const k of Object.keys(STYLE)) if (JSON.stringify(STYLE[k]) !== JSON.stringify(BASE_STYLE[k])) out[k] = STYLE[k];
+  return out;
+}
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.opacity = 0), 1800); }
+document.getElementById('copy').onclick = async () => {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify({ look, style: styleDiff() }))));
+  const url = location.origin + location.pathname + '#' + code;
+  history.replaceState(null, '', '#' + code);
+  try { await navigator.clipboard.writeText(url); toast('Link copied: paste it to Claude'); }
+  catch { prompt('Copy this link:', url); }
+};
+document.getElementById('tuneBtn').onclick = () => { document.getElementById('tune').classList.toggle('open'); if (document.getElementById('tune').classList.contains('open')) document.getElementById('panel').scrollTo({ top: 9999, behavior: 'smooth' }); };
+document.getElementById('surprise').onclick = () => {
+  const r = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  look = { ...look, hairStyle: r(OPTIONS.hairStyle.filter((h) => h !== 'bald' || Math.random() < 0.3)), hair: r(Object.keys(PALETTE.hair)), skin: r(Object.keys(PALETTE.skin)), top: r(Object.keys(PALETTE.top)), topStyle: r(OPTIONS.topStyle), pants: r(Object.keys(PALETTE.pants)), headphones: Math.random() < 0.6 };
+  refresh();
+};
+
+// ---------- go ----------
+buildOptions(); buildSliders(); rebuild(); resize();
+addEventListener('resize', resize);
+const clock = new THREE.Clock();
+function loop() {
+  const t = clock.getElapsedTime();
+  if (!sheet) {
+    if (!dragging) { vel *= 0.92; rotY += vel; }
+    const c = chars[0];
+    if (c) {
+      c.rotation.y = rotY;
+      const breathe = Math.sin(t * 2) * 0.012;
+      c.getObjectByName('torso').scale.y = 1 + breathe;
+      c.getObjectByName('head').position.y += Math.sin(t * 2) * 0.0006;
+      c.getObjectByName('arm_l').rotation.x = Math.sin(t * 2) * 0.03; c.getObjectByName('arm_r').rotation.x = -Math.sin(t * 2) * 0.03;
+    }
+  }
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+loop();
+window.ready = true;
 </script>
 </body></html>

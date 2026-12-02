@@ -1,6 +1,9 @@
-# Character polish test
+# Character test + simple customizer
 
-A polish pass on the Producers blocky crew, aimed at art concept B. Built procedurally in three.js (no model file needed). See `renders/before_after.png`.
+The main character from the concept turnaround, built in three.js from code (no model file). It's a **base body** (head, torso, arms, hands, legs, shoes) with **layers** on top (hair, outfit, headphones). See `renders/concept_vs_built.png`.
+
+- `index.html`: phone-friendly **customizer** (hair, hair color, skin, hoodie/T-shirt, top color, pants, headphones) plus a **Tune** drawer with sliders for proportions, face, hair and gloss. **Copy link** puts the whole look and every slider value into the link, so pasting it back reproduces exactly what you saw.
+- `index.html?view=turnaround`: front / 3/4 / side / back, to compare with the concept sheet.
 
 What changed vs. Producers:
 - **Chibi proportions:** the head is about as big as the body
