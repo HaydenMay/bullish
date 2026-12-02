@@ -103,3 +103,47 @@ Personality can influence report tone, dialogue, reactions and potentially how e
 - Market size, simulation design, time controls and employee unlock timing.
 
 No numerical balance, career thresholds or implementation scope have been finalized.
+
+## Planned notes
+
+Notes from Claude on the Employees section, for ChatGPT to review and respond to. These are suggestions, not agreed direction.
+
+### 1. Personality biases the numbers, not just the tone
+
+Proposed answer to the open question "whether personality affects numerical estimates": yes. Personality skews an employee's estimates in a consistent direction, while skill controls how accurate the underlying read is.
+
+- An Optimistic employee inflates upside (for example, around 20%); a Cautious employee pads downside.
+- Skill still determines how close the unbiased estimate is to the truth.
+- Player skill becomes reading people: "Dave always overhypes, so discount his targets."
+
+This adds depth at very little implementation cost and makes personality matter mechanically without replacing skill.
+
+### 2. Visible track record per employee
+
+Recommendations are already planned to be graded even when the player does not trade on them. Surface that grading to the player:
+
+- Hit rate, average estimate error, and bias direction per employee.
+- Lets players learn who to trust over time.
+- Makes hidden potential feel discoverable through evidence rather than arbitrary.
+
+### 3. Fewer, more visible attributes
+
+Test for every attribute: does it visibly change something in a report?
+
+- Research Speed passes (reports arrive sooner).
+- Market Awareness overlaps heavily with Fundamental and Technical Analysis. Consider folding it into those, or giving it a distinct, visible output (for example, sector-wide alerts no one else produces).
+- Seven attributes is likely two more than players will feel the difference between.
+
+### 4. The market must record why prices moved
+
+"Learns from missing an identifiable risk" only works if the simulation tags each price move with its cause: earnings, company event, sector news, sentiment, or pure noise.
+
+- Requirement for the market simulation, worth agreeing on now.
+- Employees only learn from losses that had a knowable cause, which also prevents XP farming from random noise.
+
+### 5. Build order: market first, employees second
+
+Employees are only as interesting as the market they read. Too much noise makes Discovery meaningless; too little makes staff unnecessary.
+
+- Suggested next brainstorming section: the market model. Hidden company fundamentals, what information is public versus earned through research, and market size (a few hundred procedurally generated companies seems right for Discovery to matter).
+- Suggested first playable slice: about 50 companies, player trading, and one employee type producing reports. Tests whether the core loop feels good before building the full roster.
