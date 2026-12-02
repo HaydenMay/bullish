@@ -45,7 +45,7 @@ export const OPTIONS = {
 
 export const HAIR_NAMES = { curls: 'Curly mop', wavy: 'Short wavy', spiked: 'Spiked', afro: 'Afro', swoop: 'Side part', textured: 'Curly top', buzz: 'Buzz', bald: 'Bald' };
 
-export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'wavy', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false, eyes: 'bar', mood: 'neutral' };
+export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false, eyes: 'bar', mood: 'neutral' };
 
 // ---------- building blocks ----------
 const mats = new Map();
