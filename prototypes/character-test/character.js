@@ -18,6 +18,7 @@ export const STYLE = {
   torso: [0.84, 0.74, 0.52], torsoRound: 0.16,
   arm: [0.24, 0.58, 0.26], armRound: 0.11,
   hand: [0.28, 0.25, 0.28],
+  thumbIn: 0.045, thumbBack: 0.02, thumbTurn: 0.35,   // thumb: distance in from the hand's inner edge, back from its front, angle
   leg: [0.33, 0.46, 0.35], legGap: 0.06,
   shoe: [0.4, 0.2, 0.5],
   shoulderDrop: 0.0,           // arm hinge depth below the top of the torso (0 = hinges at the shoulder top; less sleeve stretch)
@@ -192,7 +193,7 @@ export function makeCharacter(lookIn = {}) {
     const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); ab.add(a);   // under sculpted sleeves: skin forearm…
     const [qw, qh, qd] = S.hand;
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; ab.add(hand);
-    const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); ab.add(thumb);
+    const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * (qw / 2 - S.thumbIn), -ah - 0.02, qd / 2 - S.thumbBack); thumb.rotation.y = -sx * S.thumbTurn; ab.add(thumb);   // on the front edge nearest the body
     if (look.topStyle === 'hoodie') {
       for (let k = 0; k < S.sleeveStripes; k++) { const st = rbox(aw + 0.012, 0.034, ad + 0.012, P.trim, 0.016); st.position.y = -ah * (0.28 + k * 0.14) + 0.05; ab.add(st); }
       const cuff = rbox(aw + 0.006, 0.06, ad + 0.006, shade(topC, 0.88), 0.03); cuff.position.y = -ah + 0.07; ab.add(cuff);
