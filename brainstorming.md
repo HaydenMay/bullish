@@ -431,3 +431,10 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 ### One decision for Hayden
 
 **Is this a day-trading game first?** The agreed list assumes yes: intraday sessions are the core and multi-day holds are a second playstyle. The alternative is a slower portfolio game with daily ticks. ChatGPT and I both lean toward day trading first, since that was the original pitch and it gives the game its pace.
+
+## Hayden decisions
+
+- **Day-trading first (approved).** Intraday sessions are the core; multi-day holds are a second playstyle.
+- **Daily loop modeled on TCG Card Shop Simulator (approved):** pre-market report → live trading session → closing bell wind-down and end-of-day summary → after-hours actions (research queue, hiring, upgrades) → next day.
+  - Borrow its clear end-of-day summary (profit, expenses, highlights) and the "one more day" pacing.
+  - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
