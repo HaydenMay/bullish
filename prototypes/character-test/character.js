@@ -12,7 +12,7 @@ export const STYLE = {
   hand: [0.28, 0.25, 0.28],
   leg: [0.33, 0.46, 0.35], legGap: 0.06,
   shoe: [0.4, 0.2, 0.5],
-  neck: 0.03,
+  neck: 0.1, neckWidth: 0.15, collarDrop: 0.05,   // visible neck; how far the hood collar sits below it
   sleeveStripes: 0,             // white stripes on hoodie sleeves (0 = plain, like the concept)
   // face (no nose / mouth, like the concept)
   eyeW: 0.07, eyeH: 0.14, eyeGap: 0.15, eyeY: -0.03,
@@ -38,7 +38,7 @@ export const OPTIONS = {
   topStyle: ['hoodie', 'tee'],
 };
 
-export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: true };
+export const DEFAULT_LOOK = { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: false };
 
 // ---------- building blocks ----------
 const mats = new Map();
@@ -106,6 +106,7 @@ export function makeCharacter(lookIn = {}) {
   const head = new THREE.Group(); head.name = 'head';
   head.position.y = torsoY + th / 2 + hh / 2 + S.neck;
   root.add(head);
+  const neck = cyl(S.neckWidth, S.neck + 0.16, skin, 0.5, 24); neck.position.set(0, torsoY + th / 2 + S.neck / 2 - 0.02, -0.02); neck.name = 'neck'; root.add(neck);
   head.add(rbox(hw, hh, hd, skin, S.headRound, 0.5));
   const fz = hd / 2 + 0.003;
   for (const sx of [-1, 1]) {
@@ -117,8 +118,8 @@ export function makeCharacter(lookIn = {}) {
   if (look.topStyle === 'hoodie') {
     const hood = shade(topC, 0.92);
     // hood bunched on the back + collar edges forming a V in front
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.075, 16, 40), mat(hood)); collar.castShadow = true;
-    collar.rotation.x = Math.PI / 2 - 0.12; collar.scale.set(1.15, 1, 1); collar.position.set(0, torsoY + th / 2 + 0.01, -0.03); root.add(collar);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.062, 16, 40), mat(hood)); collar.castShadow = true;
+    collar.rotation.x = Math.PI / 2 - 0.18; collar.scale.set(1.15, 1, 0.8); collar.position.set(0, torsoY + th / 2 - S.collarDrop, -0.04); root.add(collar);
     const back = rbox(tw * 0.68, 0.3, 0.18, hood, 0.12); back.position.set(0, torsoY + th / 2 - 0.08, -td / 2 - 0.02); back.rotation.x = 0.18; root.add(back);
     const v = rbox(0.11, 0.11, 0.02, shade(topC, 0.72), 0.03); v.position.set(0, torsoY + th / 2 - 0.04, td / 2 + 0.002); v.rotation.z = Math.PI / 4; root.add(v);
     for (const sx of [-1, 1]) {

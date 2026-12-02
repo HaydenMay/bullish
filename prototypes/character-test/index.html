@@ -96,7 +96,7 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false); cam.aspect = w / h;
   if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
-  else { cam.fov = 26; const d = Math.max(6.2, 6.2 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.7, d); cam.lookAt(0, 1.18, 0); }
+  else { cam.fov = 26; const d = Math.max(7, 7 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.8, d); cam.lookAt(0, 1.3, 0); }
   cam.updateProjectionMatrix();
 }
 
@@ -127,8 +127,7 @@ function buildOptions() {
   row('Top', chips('topStyle', OPTIONS.topStyle, { hoodie: 'Hoodie', tee: 'T-shirt' }));
   row('Top color', swatches('top', PALETTE.top));
   row('Pants', swatches('pants', PALETTE.pants));
-  row('Headphones', chips('headphones', [true, false].map(String), { true: 'On', false: 'Off' }));
-  opts.querySelectorAll('.row:last-child .chip').forEach((b, i) => { b.classList.toggle('on', look.headphones === (i === 0)); b.onclick = () => { look.headphones = i === 0; refresh(); }; });
+  // Headphones are built (look.headphones) but hidden from the customizer for now.
 }
 
 // tunable style knobs: [label, key, index (for arrays) or null, min, max, step]
@@ -139,7 +138,7 @@ const KNOBS = [
   ['Eye width', 'eyeW', null, 0.04, 0.14, 0.005], ['Eye height', 'eyeH', null, 0.06, 0.24, 0.005], ['Eye spacing', 'eyeGap', null, 0.1, 0.3, 0.005], ['Eye height on face', 'eyeY', null, -0.2, 0.12, 0.005],
   ['Brow thickness', 'browH', null, 0.02, 0.1, 0.005], ['Brow lift', 'browY', null, 0.04, 0.2, 0.005],
   ['Curl count', 'curlCount', null, 6, 40, 1], ['Curl size', 'curlSize', null, 0.1, 0.32, 0.005], ['Curl variety', 'curlJitter', null, 0, 0.6, 0.01], ['Hair coverage', 'hairCover', null, 0.8, 1.7, 0.01], ['Fringe curls', 'fringe', null, 0, 7, 1],
-  ['Sleeve stripes', 'sleeveStripes', null, 0, 3, 1], ['Headphone size', 'cupSize', null, 0.12, 0.28, 0.005], ['Glossiness', 'gloss', null, 0.15, 0.9, 0.01, true],
+  ['Neck length', 'neck', null, 0, 0.2, 0.005], ['Collar drop', 'collarDrop', null, -0.04, 0.14, 0.005], ['Sleeve stripes', 'sleeveStripes', null, 0, 3, 1], ['Glossiness', 'gloss', null, 0.15, 0.9, 0.01, true],
 ];
 const sliders = document.getElementById('sliders');
 function buildSliders() {
@@ -175,7 +174,7 @@ document.getElementById('copy').onclick = async () => {
 document.getElementById('tuneBtn').onclick = () => { document.getElementById('tune').classList.toggle('open'); if (document.getElementById('tune').classList.contains('open')) document.getElementById('panel').scrollTo({ top: 9999, behavior: 'smooth' }); };
 document.getElementById('surprise').onclick = () => {
   const r = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  look = { ...look, hairStyle: r(OPTIONS.hairStyle.filter((h) => h !== 'bald' || Math.random() < 0.3)), hair: r(Object.keys(PALETTE.hair)), skin: r(Object.keys(PALETTE.skin)), top: r(Object.keys(PALETTE.top)), topStyle: r(OPTIONS.topStyle), pants: r(Object.keys(PALETTE.pants)), headphones: Math.random() < 0.6 };
+  look = { ...look, hairStyle: r(OPTIONS.hairStyle.filter((h) => h !== 'bald' || Math.random() < 0.3)), hair: r(Object.keys(PALETTE.hair)), skin: r(Object.keys(PALETTE.skin)), top: r(Object.keys(PALETTE.top)), topStyle: r(OPTIONS.topStyle), pants: r(Object.keys(PALETTE.pants)), headphones: false };
   refresh();
 };
 
