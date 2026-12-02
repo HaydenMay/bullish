@@ -166,6 +166,64 @@ export function makeCharacter(lookIn = {}) {
 // head's shape (this gives the sides real depth) + the style's signature pieces on top.
 const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 
+// Sculpted hair made in Tripo/Blender (.glb, hair only), shrink-wrapped onto our head.
+// Each hair vertex is measured against the source head (an ellipsoid: center + radii), then
+// re-placed on our rounded-box head along the same direction, keeping its thickness.
+//   boxiness: how square our head's shell is (2 = round, 4+ = boxy)   thick: hair thickness multiplier
+//   gap: min clearance off the skin   lift: [x,y,z] nudge   puff: [x,y,z] extra size of the shell
+//   squeeze: pulls hair up toward the crown (1 = as sculpted, <1 = shorter); squeezeFront adds more at the fringe
+export const HAIR_MODELS = {
+  wavy: { url: './assets/hair_wavy.glb', center: [0, 0.825, 0], radii: [0.165, 0.135, 0.16],
+          boxiness: 3.6, thick: 1.0, gap: 0.012, lift: [0, 0.0, -0.01], puff: [1.04, 1.03, 1.05],
+          squeeze: 0.86, squeezeFront: 0.12 },
+};
+const modelSrc = {}, modelFit = {};
+export async function loadHairModels(GLTFLoader) {
+  const loader = new GLTFLoader();
+  await Promise.all(Object.entries(HAIR_MODELS).map(async ([k, cfg]) => {
+    try {
+      const g = (await loader.loadAsync(cfg.url)).scene;
+      let geo = null; g.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+      if (geo) { geo.deleteAttribute('color'); modelSrc[k] = geo; }
+    } catch (e) { console.warn('hair model failed', k, e); }
+  }));
+}
+function fitHair(style, d) {
+  const cfg = HAIR_MODELS[style], key = style + JSON.stringify([cfg, d]);
+  if (modelFit[key]) return modelFit[key];
+  const geo = modelSrc[style].clone(), pos = geo.attributes.position, n = cfg.boxiness;
+  const half = [d.hw / 2 * cfg.puff[0], d.hh / 2 * cfg.puff[1], d.hd / 2 * cfg.puff[2]];
+  const q = [0, 0, 0];
+  for (let i = 0; i < pos.count; i++) {
+    q[0] = (pos.getX(i) - cfg.center[0]) / cfg.radii[0];
+    q[1] = (pos.getY(i) - cfg.center[1]) / cfg.radii[1];
+    q[2] = (pos.getZ(i) - cfg.center[2]) / cfg.radii[2];
+    const r = Math.hypot(q[0], q[1], q[2]) || 1e-6;
+    let dx = q[0] / r, dy = q[1] / r, dz = q[2] / r;
+    {  // squeeze: shrink the angle from the crown, more at the front
+      const phi = Math.acos(Math.max(-1, Math.min(1, dy))), az = Math.atan2(dz, dx);
+      const sq = cfg.squeeze - cfg.squeezeFront * Math.max(0, dz);
+      const p2 = phi * sq; dy = Math.cos(p2); const sp = Math.sin(p2); dx = Math.cos(az) * sp; dz = Math.sin(az) * sp;
+    }
+    const k = 1 / Math.pow(Math.abs(dx) ** n + Math.abs(dy) ** n + Math.abs(dz) ** n, 1 / n); // our shell along this direction
+    const t = Math.max(r - 1, 0) * cfg.thick;
+    const gap = cfg.gap;
+    pos.setXYZ(i,
+      (dx * k + dx * t) * half[0] + dx * gap + cfg.lift[0],
+      (dy * k + dy * t) * half[1] + dy * gap + cfg.lift[1],
+      (dz * k + dz * t) * half[2] + dz * gap + cfg.lift[2]);
+  }
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  return (modelFit[key] = geo);
+}
+function modelHair(head, style, color, d) {
+  if (!modelSrc[style]) return false;
+  const m = new THREE.Mesh(fitHair(style, d), mat(color, 0.5)); m.castShadow = true; m.receiveShadow = true;
+  m.userData.shared = true;
+  head.add(m);
+  return true;
+}
+
 function hairBall(r, color, sx = 1, sy = 1, sz = 1) {
   const m = ball(r, color, 0.55); m.scale.set(sx, sy, sz); return m;
 }
@@ -237,6 +295,7 @@ function buildHair(head, styleIn, color, d) {
   const style = LEGACY_HAIR[styleIn] || styleIn;
   const top = d.hh / 2, S = STYLE;
   if (style === 'bald') return;
+  if (HAIR_MODELS[style] && modelHair(head, style, color, d)) return;
   if (style === 'buzz') {
     const cap = rbox(d.hw + 0.025, d.hh * 0.36, d.hd + 0.025, color, S.headRound * 0.95, 0.7); cap.position.set(0, top - d.hh * 0.16, -0.01); head.add(cap);
     const b = rbox(d.hw + 0.02, d.hh * 0.5, 0.06, color, 0.03, 0.7); b.position.set(0, top - d.hh * 0.35, -d.hd / 2 - 0.005); head.add(b);
@@ -325,5 +384,5 @@ function buildHair(head, styleIn, color, d) {
 }
 
 export function disposeCharacter(root) {
-  root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+  root.traverse((o) => { if (o.isMesh && !o.userData.shared) o.geometry.dispose(); });
 }
