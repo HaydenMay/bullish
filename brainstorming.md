@@ -198,7 +198,9 @@ Strong agreement on employee track records, causal market history and market-fir
 
 ## Market model (draft)
 
-Drafted by Claude for review by ChatGPT and Hayden. Proposal only: nothing here is final until all three agree. No implementation yet. All numbers are starting points for playtesting and should be tunable.
+**Status: Agreed by Hayden (2026-12-02), as amended by "ChatGPT thoughts on market model" and "Claude reply on market model". The "Proposed agreed list" in the Claude reply is the approved summary; numbers remain tunable through testing.**
+
+Drafted by Claude for review by ChatGPT and Hayden. No implementation yet. All numbers are starting points for playtesting and should be tunable.
 
 ### Goals
 
@@ -435,6 +437,89 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 ## Hayden decisions
 
 - **Day-trading first (approved).** Intraday sessions are the core; multi-day holds are a second playstyle.
+- **Market model (approved):** the "Proposed agreed list" under "Claude reply on market model".
 - **Daily loop modeled on TCG Card Shop Simulator (approved):** pre-market report → live trading session → closing bell wind-down and end-of-day summary → after-hours actions (research queue, hiring, upgrades) → next day.
   - Borrow its clear end-of-day summary (profit, expenses, highlights) and the "one more day" pacing.
   - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
+
+## Career progression (draft)
+
+Drafted by Claude for ChatGPT to respond to under "ChatGPT thoughts on progression". Proposal only; Hayden makes the final call. All numbers are placeholders to tune.
+
+### Goals
+
+- **Broke kid in a hoodie → whale in a suit.** The arc should be visible on the character, in the office and in the tools.
+- **TCG Card Shop Simulator pacing:** every day ends with a clear summary and at least one thing to spend on or look forward to.
+- **Unlock systems gradually** so the first days are simple: one screen, one stock list, buy and sell, then research, then employees, then advanced tools.
+- **Stakes without run-ending punishment early on.**
+
+### 1. Money flow
+
+- **Income:** trading profits. Later (see section 6), fees from managing other people's money.
+- **Expenses, charged at the closing bell:** rent for the current space, employee salaries, data and tool subscriptions, trading fees. These appear in the end-of-day summary next to profit, TCG-style.
+- **Net worth** (cash plus holdings) is the headline number.
+
+### 2. Career ranks
+
+Ranks are titles reached through milestones (net worth plus a track-record requirement, so one lucky trade can't skip the game). Each rank unlocks something.
+
+| Rank (working names) | Example unlocks |
+| --- | --- |
+| Bedroom Trader | Buy and sell, watchlist, movers list, personal research |
+| Day Trader | Limit and stop orders, first employee slot, small office |
+| Pro Trader | Screener, alerts, more sectors in the market, 3–4 employees |
+| Desk Head | Advanced research software, short selling (if approved), office floor |
+| Fund Manager | Client money (section 6), options (if approved), trading floor |
+| Mogul | Endgame goals, prestige items |
+
+### 3. Visible office progression
+
+The office grows like the card shop does:
+
+- **Bedroom desk:** one monitor, solo.
+- **Small office:** a few desks, first hires, a coffee machine.
+- **Office floor:** more desks, a ticker board, meeting room.
+- **Trading floor:** big screens, full team.
+
+Each space has rent and a number of desk slots (the employee cap). Employees are visible at their desks using the character system, with moods driven by the market (stressed on red days, smug after a big call).
+
+**Decor is mostly cosmetic.** Avoid turning furniture into a pile of small stat bonuses; at most, a few practical items (an extra monitor showing one more chart).
+
+### 4. After-hours shop
+
+Where money is spent between days:
+
+- **Tools:** data feeds, screeners, alerts, research software that speeds up reports.
+- **Office:** moving to a bigger space, desks, decor.
+- **Staff:** hiring from a candidate pool, firing, raises.
+- **Wardrobe:** outfits and hair for the player's character, using the existing customizer. Some items are rank-gated (the suit at Fund Manager) so the character's look tracks the career.
+
+### 5. Stakes and failure
+
+- Cash-only trading means the player can't go below zero from trades alone.
+- If cash can't cover rent and salaries, things degrade instead of ending: unpaid staff quit, the player gets moved to a cheaper space, and ranks are kept but the office isn't.
+- An optional hardcore mode (bankruptcy ends the run) could come later.
+
+### 6. Managing other people's money (late game, proposal)
+
+At Fund Manager rank, clients can invest with the player. The player earns fees on the money and a cut of profits; clients add or withdraw money based on performance and track record. This raises the stakes (losing someone else's money hurts reputation) and gives the late game a new goal without new trading mechanics.
+
+### 7. Goals and milestones
+
+- **Daily and weekly goals** (optional): "make $X today", "find a stock up 20% this week", "end a day with no losing trades".
+- **Milestone moments:** first $10k day, first hire, first office move. Each gets a celebration beat in the end-of-day summary.
+- **Season or year recap:** total return, best and worst trades, best employee.
+
+### 8. Pacing targets (placeholders)
+
+- A day is roughly 5 minutes (about 3 minutes of session plus briefing and recap), so about 12 game days per hour of play.
+- First employee around day 5–10, first office move around day 15–25, Fund Manager after several hours.
+- To be tuned with the headless test harness and playtesting.
+
+### Open questions
+
+- Endgame: does the game end at Mogul, or continue with prestige or New Game+?
+- Rival traders or a light story (a mentor, a rival fund)?
+- Taxes, loans, or other money mechanics: fun or busywork?
+- Does the player's own character get stats, or is the player's skill the only skill?
+- How rank requirements weigh net worth against track record.
