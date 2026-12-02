@@ -225,7 +225,9 @@ export function makeCharacter(lookIn = {}) {
     const pocket = rbox(tw * 0.56, th * 0.3, 0.03, shade(topC, 0.9), 0.05); pocket.position.set(0, torsoY - th * 0.2, td / 2 + 0.005); root.add(pocket);
     const hem = rbox(tw + 0.008, 0.07, td + 0.008, shade(topC, 0.9), 0.035); hem.position.y = torsoY - th / 2 + 0.035; root.add(hem);
   } else {
-    const collar = rbox(0.3, 0.04, 0.05, shade(topC, 0.85), 0.02); collar.position.set(0, torsoY + th / 2 - 0.02, td / 2 - 0.02); root.add(collar);
+    // crew neck: a soft ring around the neck
+    const crew = new THREE.Mesh(new THREE.TorusGeometry(S.neckWidth + 0.035, 0.032, 12, 40), mat(shade(topC, 0.9), 0.6));
+    crew.rotation.x = Math.PI / 2; crew.position.set(0, torsoY + th / 2 - 0.005, -0.02); crew.castShadow = true; root.add(crew);
   }
 
   // --- LAYER: hair ---
@@ -290,7 +292,7 @@ export async function loadHairModels(GLTFLoader) {
   }));
 }
 function fitHair(style, d) {
-  const cfg = HAIR_MODELS[style], key = style + JSON.stringify([cfg, d, STYLE.headRound]);
+  const cfg = HAIR_MODELS[style], S = STYLE, key = style + JSON.stringify([cfg, d, S.headTop, S.headJaw, S.headBlend, S.jawTaper, S.chinFlat, S.chinDrop]);
   if (modelFit[key]) return modelFit[key];
   const geo = modelSrc[style].clone(), pos = geo.attributes.position;
   const hx = d.hw / 2, hy = d.hh / 2, hz = d.hd / 2, rr = 0, lift = cfg.lift || [0, 0, 0];
