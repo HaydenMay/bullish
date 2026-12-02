@@ -441,7 +441,8 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 - **Daily loop modeled on TCG Card Shop Simulator (approved):** pre-market report → live trading session → closing bell wind-down and end-of-day summary → after-hours actions (research queue, hiring, upgrades) → next day.
   - Borrow its clear end-of-day summary (profit, expenses, highlights) and the "one more day" pacing.
 - **Cosmetics are invited, never forced (approved).** Unlocking an outfit, hairstyle or decor item makes it available; it is never auto-equipped or required. A rich player can keep wearing a hoodie. The career shows through what the player chooses to use.
-- **Functional items and decoration, like TCG (approved).** Some purchases have gameplay effects (for example, a better monitor improves an employee's Discovery); others are purely for looks.
+- **Functional items and decoration, like TCG (approved).** Some purchases have gameplay effects (for example, a monitor that boosts Discovery for all employees); decoration is mainly for looks.
+- **Slot-based items, no stacking (approved).** Each office space has limited slots; each slot holds one item. Upgrading replaces the old item (Discovery +5% → +10% is +10%, not +15%). Decor can have tiny bonuses, limited by decor slots, and item bonuses are capped overall.
   - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
 
 ## Career progression (draft)
@@ -485,15 +486,15 @@ The office grows like the card shop does:
 
 Each space has rent and a number of desk slots (the employee cap). Employees are visible at their desks using the character system, with moods driven by the market (stressed on red days, smug after a big call).
 
-**Two kinds of office items (Hayden decision):**
+**Office items use slots (Hayden decision):**
 
-- **Functional equipment** with clear gameplay effects. Proposal to keep it readable:
-  - Equipment goes in **limited slots per desk** (for example: monitor, computer, chair or headset), so upgrades are choices about where to invest, not a growing pile of bonuses.
-  - Each item affects **one or two named attributes** with a visible effect: a multi-monitor setup boosts Discovery and Technical Analysis, faster research software raises Research Speed, a news terminal boosts Market Awareness.
-  - Shared office items can help everyone a little: a coffee machine slightly speeds research, a big ticker board improves Market Awareness alerts.
-  - The player's own desk can be upgraded too, which helps personal research early in the game.
-  - Proposal for ChatGPT: gear boosts how well an employee performs right now but does not raise their potential caps, so good equipment never replaces hiring good people.
-- **Decoration**: purely cosmetic (plants, posters, rugs, desk toys, lighting, wall colors). Lets players make the space theirs with no wrong choice.
+- **Every space has a fixed number of slots**, for example wall spots, floor spots and equipment spots. Each slot holds one item.
+- **Upgrading means replacing, not stacking.** Swapping a Discovery +5% monitor for a Discovery +10% monitor gives +10%, not +15%. The old item comes out of the slot.
+- **Bigger spaces add slots.** That's part of what moving offices buys you.
+- **Functional equipment** has clear gameplay effects and applies to the whole team. Examples: a monitor wall (Discovery), a news terminal (Market Awareness), research software (Research Speed), a coffee machine (small research speed boost).
+- **Decoration** is mainly for looks: a poster on the wall can be replaced by a framed picture, a plant, a neon sign. Decor can carry **tiny bonuses**, but they stay small and are naturally limited by the number of decor slots.
+- **Bonus caps:** even with every slot filled, each attribute's total bonus from items has a ceiling (number to tune), so items help but never replace hiring good people.
+- Open for ChatGPT: whether items also have per-desk slots (one employee's gear) in addition to office-wide slots, and whether item bonuses can push current ability above an employee's potential cap.
 
 ### 4. After-hours shop
 
