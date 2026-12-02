@@ -92,7 +92,8 @@ function rebuild() {
   chars = [];
   if (view === 'fit') {
     const h = params.get('hair') || 'wavy';
-    [0, -0.6, -Math.PI / 2, Math.PI].forEach((ry, i) => { const c = makeCharacter({ ...look, hairStyle: h }); c.position.x = (i - 1.5) * 1.2; c.rotation.y = ry; scene.add(c); chars.push(c); });
+    const angles = params.get('angles') ? params.get('angles').split(',').map((a) => +a * Math.PI / 180) : [0, -0.6, -Math.PI / 2, Math.PI];
+    angles.forEach((ry, i) => { const c = makeCharacter({ ...look, hairStyle: h }); c.position.x = (i - (angles.length - 1) / 2) * 1.2; c.rotation.y = ry; scene.add(c); chars.push(c); });
   } else if (view === 'hair') {
     const turn = +(params.get('turn') || 0);
     OPTIONS.hairStyle.filter((h) => h !== 'bald' && h !== 'buzz').forEach((h, i, arr) => { const c = makeCharacter({ ...look, hairStyle: h }); c.position.x = (i - (arr.length - 1) / 2) * 1.2; c.rotation.y = turn; scene.add(c); chars.push(c); });
