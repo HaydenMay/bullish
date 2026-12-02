@@ -92,6 +92,44 @@ function headGeometry(hw, hh, hd) {
   g.computeVertexNormals(); headGeoCache.set(key, g);
   return g;
 }
+// ---------- buzz cut ----------
+// hairline per direction: how far down the hair comes (unit head coords, −1 chin … 1 crown)
+export const BUZZ = {
+  thick: 0.022, fuzz: 0.25,          // cap thickness; random stubble variation (0 = smooth)
+  front: 0.42, side: -0.1, back: -0.5, // hairline height at the forehead, above the ears, at the nape
+  fade: 0.1,                          // soft fade at the hairline
+  skinMix: 0.22, rough: 0.9,          // let some scalp tone through; matte
+};
+const buzzCache = new Map();
+function buzzGeometry(hw, hh, hd) {
+  const S = STYLE, key = JSON.stringify([hw, hh, hd, BUZZ, S.headTop, S.headJaw, S.headBlend, S.jawTaper, S.chinFlat, S.chinDrop]);
+  if (buzzCache.has(key)) return buzzCache.get(key);
+  let g = new THREE.SphereGeometry(1, 96, 72); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g);
+  const pos = g.attributes.position, n = pos.count, dirs = new Float32Array(n * 3), v = new THREE.Vector3(), o = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i).normalize(); dirs.set([v.x, v.y, v.z], i * 3); headUnit(v.x, v.y, v.z, o);
+    pos.setXYZ(i, o.x * hw / 2, o.y * hh / 2 * (o.y < 0 ? 1 + S.chinDrop : 1), o.z * hd / 2);
+  }
+  g.computeVertexNormals();
+  const nor = g.attributes.normal, w = new Float32Array(n);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < n; i++) {
+    const dz = dirs[i * 3 + 2], dy = dirs[i * 3 + 1];
+    const thr = dz > 0 ? BUZZ.side + (BUZZ.front - BUZZ.side) * ss(0, 0.7, dz) : BUZZ.side + (BUZZ.back - BUZZ.side) * ss(0, 0.7, -dz);
+    w[i] = ss(thr, thr + BUZZ.fade, dy);
+    const h = Math.sin(i * 12.9898 + 78.233) * 43758.5453, r = h - Math.floor(h);
+    const t = 0.002 + BUZZ.thick * w[i] * (1 - BUZZ.fuzz / 2 + BUZZ.fuzz * r);
+    pos.setXYZ(i, pos.getX(i) + nor.getX(i) * t, pos.getY(i) + nor.getY(i) * t, pos.getZ(i) + nor.getZ(i) * t);
+  }
+  const idx = g.index.array, keep = [];
+  for (let f = 0; f < idx.length; f += 3) if (w[idx[f]] > 0.5 || w[idx[f + 1]] > 0.5 || w[idx[f + 2]] > 0.5) keep.push(idx[f], idx[f + 1], idx[f + 2]);
+  g.setIndex(keep); g.computeVertexNormals();
+  // per-vertex alpha = hairline weight; alphaTest cuts a smooth hairline through the faces
+  const col = new Float32Array(n * 4); for (let i = 0; i < n; i++) col.set([1, 1, 1, w[i]], i * 4);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  buzzCache.set(key, g); return g;
+}
+
 // approx signed distance to the head (negative = inside), head-local
 function headSDF(x, y, z, hx, hy, hz) {
   let qy = y / hy; if (qy < 0) qy /= 1 + STYLE.chinDrop; const t = taperAt(qy); const qx = x / (hx * t), qz = z / (hz * (0.5 + 0.5 * t));
@@ -156,7 +194,7 @@ export function makeCharacter(lookIn = {}) {
     root.add(arm);
   }
 
-  const head = new THREE.Group(); head.name = 'head';
+  const head = new THREE.Group(); head.name = 'head'; head.userData.skin = skin;
   head.position.y = torsoY + th / 2 + hh / 2 * (1 + S.chinDrop) + S.neck;
   root.add(head);
   const neck = cyl(S.neckWidth, S.neck + 0.16, skin, 0.5, 24); neck.position.set(0, torsoY + th / 2 + S.neck / 2 - 0.02, -0.02); neck.name = 'neck'; root.add(neck);
@@ -388,8 +426,10 @@ function buildHair(head, styleIn, color, d) {
   if (style === 'bald') return;
   if (HAIR_MODELS[style] && modelHair(head, style, color, d)) return;
   if (style === 'buzz') {
-    const cap = rbox(d.hw + 0.025, d.hh * 0.36, d.hd + 0.025, color, S.headRound * 0.95, 0.7); cap.position.set(0, top - d.hh * 0.16, -0.01); head.add(cap);
-    const b = rbox(d.hw + 0.02, d.hh * 0.5, 0.06, color, 0.03, 0.7); b.position.set(0, top - d.hh * 0.35, -d.hd / 2 - 0.005); head.add(b);
+    // thin cap built from the head's own surface, so it hugs any head shape
+    const c = new THREE.Color(color).lerp(new THREE.Color(head.userData.skin || '#f2ab74'), BUZZ.skinMix);
+    const m = new THREE.MeshStandardMaterial({ color: c, roughness: BUZZ.rough, vertexColors: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+    const mesh = new THREE.Mesh(buzzGeometry(d.hw, d.hh, d.hd), m); mesh.castShadow = true; mesh.userData.shared = true; head.add(mesh);
     return;
   }
   if (style === 'curls') {                          // the hero's big curl mop (from the turnaround)
