@@ -180,7 +180,11 @@ export function makeCharacter(lookIn = {}) {
   const torsoY = hipY + th / 2 - 0.03;
   const torso = rbox(tw, th, td, topC, S.torsoRound); torso.position.y = torsoY; torso.name = 'torso'; root.add(torso);
   const slim = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.limbSlim : 1;
-  if (sculpted) { torso.scale.set(0.8, 0.96, 0.72); torso.material = mat(topC, 0.62); }   // shrunk filler inside the sculpted top: gaps show fabric, never background
+  const fillers = sculpted && { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.fillers;
+  if (sculpted) {   // body under a sculpted top: a thin fabric-colored core that only shows through armholes (or a fuller filler for sculpts with holes)
+    const core = fillers ? [0.8, 0.96, 0.72] : { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.core;
+    torso.scale.set(...core); torso.position.y = torsoY - th * (1 - core[1]) / 2; torso.material = mat(shade(topC, 0.85), 0.62);
+  }
 
   for (const sx of [-1, 1]) {
     const arm = new THREE.Group(); arm.name = sx < 0 ? 'arm_l' : 'arm_r';
@@ -188,7 +192,7 @@ export function makeCharacter(lookIn = {}) {
     arm.rotation.z = sx * 0.06;
     const fa = sculpted ? { ...OUTFIT_DEF, ...OUTFITS[look.topStyle] }.forearm : 1;
     const a = rbox(aw, ah * fa, ad, sculpted ? skin : topC, S.armRound); a.position.y = -ah + 0.05 + ah * fa / 2; a.scale.set(slim, 1, slim); arm.add(a);   // under sculpted sleeves: skin forearm…
-    if (sculpted) { const u = rbox(aw, ah * (1 - fa) - 0.04, ad, topC, S.armRound, 0.62); u.position.y = -0.03 - (ah * (1 - fa) - 0.04) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
+    if (fillers) { const u = rbox(aw, ah * (1 - fa) - 0.04, ad, topC, S.armRound, 0.62); u.position.y = -0.03 - (ah * (1 - fa) - 0.04) / 2; u.scale.set(slim, 1, slim); arm.add(u); }   // …and a fabric-colored upper arm as filler
     const [qw, qh, qd] = S.hand;
     const hand = rbox(qw, qh, qd, skin, 0.1, 0.5); hand.position.y = -ah - qh / 2 + 0.1; arm.add(hand);
     const thumb = rbox(0.08, 0.12, 0.09, skin, 0.04, 0.5); thumb.position.set(-sx * 0.0, -ah - 0.02, qd / 2 - 0.01); arm.add(thumb);
@@ -286,7 +290,7 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 //   pad: [x, y, z] how much bigger than the body block the piece is (cloth sits over the body)
 //   armPad / legPad: [x, z] for sleeves / pant legs; armTop: where the sleeve starts above the arm pivot
 export const TOP_NAMES = { hoodie: 'Hoodie', sweatshirt: 'Sweatshirt', buttonup: 'Button-up', quarterzip: 'Quarter-zip', suit: 'Suit', tee: 'T-shirt' };
-const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, limbSlim: 0.7, forearm: 0.5 };   // forearm: share of the arm kept as a skin block under sleeves   // limbSlim: arm/leg blocks shrink under sculpted sleeves/pants
+const OUTFIT_DEF = { pad: [1.04, 1.0, 1.08], armPad: [1.14, 1.14], legPad: [1.12, 1.12], armTop: 0.12, limbSlim: 0.7, forearm: 0.5, fillers: false, core: [0.86, 1.0, 0.5] };   // core: [x,y,z] size of the thin inner panel   // fillers: keep shrunk body blocks inside (only for sculpts with holes)   // forearm: share of the arm kept as a skin block under sleeves   // limbSlim: arm/leg blocks shrink under sculpted sleeves/pants
 export const OUTFITS = {
   hoodie: { url: './assets/clothes/top_hoodie.glb' },
   sweatshirt: { url: './assets/clothes/top_sweatshirt.glb' },
