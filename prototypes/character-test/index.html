@@ -26,7 +26,11 @@
   .slider input { width: 100%; }
   .slider b { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; color: var(--muted); }
   #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
-  body.sheet #panel, body.sheet .bar { display: none; }
+  body.sheet #panel, body.sheet .bar, body.lineup #panel, body.lineup .bar { display: none; }
+  body.lineup #stage { height: 100%; }
+  #shuffle { display: none; position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 14px 30px; border-radius: 999px; border: 0; background: #2f9e57; color: #fff; font: 700 16px system-ui; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  body.lineup #shuffle { display: block; }
   body.sheet #stage { height: 100%; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
@@ -46,15 +50,19 @@
   <button class="btn green" id="copy">Copy link</button>
 </div>
 <div id="toast"></div>
+<button id="shuffle">Shuffle</button>
 <script type="module">
 import * as THREE from 'three';
 import { makeCharacter, disposeCharacter, STYLE, PALETTE, OPTIONS, DEFAULT_LOOK, HAIR_NAMES, HAIR_MODELS, loadHairModels, TOP_NAMES, EYE_NAMES, EXPRESSION_NAMES, setExpression } from './character.js';
 import { GLTFLoader } from './lib/jsm/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from './lib/jsm/geometries/RoundedBoxGeometry.js';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view');
 const sheet = view === 'turnaround' || view === 'hair' || view === 'fit' || view === 'faces' || view === 'outfits';
 if (sheet) document.body.classList.add('sheet');
+const lineup = view === 'lineup';
+if (lineup) document.body.classList.add('lineup');
 
 // ---------- state (look + style tweaks), restored from the link ----------
 const BASE_STYLE = JSON.parse(JSON.stringify(STYLE));
@@ -79,6 +87,7 @@ scene.add(new THREE.HemisphereLight('#ffffff', '#c9c4ba', 1.5));
 const key = new THREE.DirectionalLight('#fff4e6', 2.2); key.position.set(2.5, 5, 4); key.castShadow = true;
 key.shadow.mapSize.set(sheet ? 4096 : 2048, sheet ? 4096 : 2048); key.shadow.radius = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.035;
 Object.assign(key.shadow.camera, { left: -5, right: 5, top: 4, bottom: -2 });
+if (view === 'lineup') Object.assign(key.shadow.camera, { top: 9, bottom: -2 });
 scene.add(key);
 const fill = new THREE.DirectionalLight('#e6f0ff', 0.9); fill.position.set(-4, 2.5, 3); scene.add(fill);
 const back = new THREE.DirectionalLight('#ffffff', 0.7); back.position.set(0, 3, -5); scene.add(back);
@@ -87,9 +96,34 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 
 let chars = [];
+const pickN = (arr, n) => { const a = [...arr].sort(() => Math.random() - 0.5); return Array.from({ length: n }, (_, i) => a[i % a.length]); };
+let lineupLooks = [], shelfMesh = null, shelfLayout = 1;
+const SHELF_H = 3.75;
+const shelfRows = () => (lineupLooks.length > 2 && canvas.clientWidth / canvas.clientHeight < 0.8 ? 2 : 1);   // portrait phones: two shelves
+function shuffleLineup() {
+  const n = Math.max(2, Math.min(8, +(params.get('n') || 4)));
+  const hairs = pickN(OPTIONS.hairStyle.filter((h) => h !== 'bald'), n), tops = pickN(OPTIONS.topStyle, n), skins = pickN(Object.keys(PALETTE.skin), n);
+  const r = (o) => { const k = Object.keys(o); return k[Math.floor(Math.random() * k.length)]; };
+  lineupLooks = hairs.map((h, i) => ({ ...DEFAULT_LOOK, hairStyle: h, topStyle: tops[i], skin: skins[i], hair: r(PALETTE.hair), top: r(PALETTE.top), pants: r(PALETTE.pants), eyes: r(Object.fromEntries(OPTIONS.eyes.map((e) => [e, 1]))) }));
+}
 function rebuild() {
   chars.forEach((c) => { scene.remove(c); disposeCharacter(c); });
   chars = [];
+  if (lineup) {
+    if (!lineupLooks.length) shuffleLineup();
+    if (shelfMesh) { scene.remove(shelfMesh); shelfMesh = null; }
+    const n = lineupLooks.length, rows = shelfRows(), per = Math.ceil(n / rows);
+    lineupLooks.forEach((lk, i) => {
+      const r = Math.floor(i / per), k = i % per, inRow = Math.min(per, n - r * per);
+      const c = makeCharacter(lk); c.position.set((k - (inRow - 1) / 2) * 1.35, (rows - 1 - r) * SHELF_H, 0);
+      c.userData.look = lk; c.userData.phase = i * 1.7; scene.add(c); chars.push(c);
+    });
+    if (rows > 1) {   // a toy-display shelf for the top row
+      shelfMesh = new THREE.Mesh(new RoundedBoxGeometry(per * 1.35 + 0.5, 0.14, 1.3, 4, 0.05), new THREE.MeshStandardMaterial({ color: 0xe6dbc6, roughness: 0.8 }));
+      shelfMesh.position.set(0, SHELF_H - 0.07, 0); shelfMesh.castShadow = shelfMesh.receiveShadow = true; scene.add(shelfMesh);
+    }
+    return;
+  }
   if (view === 'outfits') {
     const list = (params.get('tops') || 'hoodie,sweatshirt,buttonup,quarterzip,suit').split(','), rys = (params.get('ry') || '0').split(',').map(Number);
     list.forEach((t, i) => { const c = makeCharacter({ ...look, topStyle: t, top: params.get('color') || look.top }); c.position.x = (i - (list.length - 1) / 2) * 1.6; c.rotation.y = rys[i % rys.length]; const sw = +(params.get('swing') || 0); if (sw) { c.getObjectByName('arm_l').rotation.x = sw; c.getObjectByName('arm_r').rotation.x = -sw; } scene.add(c); chars.push(c); });
@@ -110,7 +144,12 @@ function rebuild() {
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false); cam.aspect = w / h;
-  if (view === 'hair' || view === 'fit' || view === 'faces') { cam.fov = 8; cam.position.set(0, 2.0, 14); cam.lookAt(0, 1.86, 0); }
+  if (lineup) {   // fit the whole group, whatever the screen shape
+    const rows = shelfRows(); if (rows !== shelfLayout) { shelfLayout = rows; rebuild(); }
+    const per = Math.ceil(lineupLooks.length / rows);
+    cam.fov = 22; const W = per * 1.35 + 0.6, H = 3.6 + (rows - 1) * SHELF_H, tv = Math.tan(cam.fov * Math.PI / 360), cy = 1.55 + (rows - 1) * SHELF_H / 2;
+    const d = Math.max((H + 1.1) / 2 / tv, W / 2 / (tv * cam.aspect)) + 1; cam.position.set(0, cy + d * 0.04, d); cam.lookAt(0, cy - 0.45, 0);   // extra room at the bottom for the Shuffle button
+  } else if (view === 'hair' || view === 'fit' || view === 'faces') { cam.fov = 8; cam.position.set(0, 2.0, 14); cam.lookAt(0, 1.86, 0); }
   else if (sheet) { cam.fov = 15; cam.position.set(0, 1.5, 17); cam.lookAt(0, 1.2, 0); }
   else { cam.fov = 26; const d = Math.max(7, 7 / Math.min(1, cam.aspect * 1.25)); cam.position.set(0, 1.8, d); cam.lookAt(0, 1.3, 0); }
   cam.updateProjectionMatrix();
@@ -196,26 +235,28 @@ document.getElementById('surprise').onclick = () => {
   refresh();
 };
 
+document.getElementById('shuffle').onclick = () => { shuffleLineup(); rebuild(); resize(); };
+
 // ---------- go ----------
 await loadHairModels(GLTFLoader);
 buildOptions(); buildSliders(); rebuild(); resize();
 addEventListener('resize', resize);
 const clock = new THREE.Clock();
-let nextBlink = 2, blinkEnd = 0;
 function loop() {
   const t = clock.getElapsedTime();
   if (!sheet) {
     if (!dragging) { vel *= 0.92; rotY += vel; }
-    const c = chars[0];
-    if (c) {
-      c.rotation.y = rotY;
-      const breathe = Math.sin(t * 2) * 0.012;
+    for (const [i, c] of (lineup ? chars : chars.slice(0, 1)).entries()) {
+      const ph = c.userData.phase || 0, ud = c.userData, mood = (ud.look || look).mood || 'neutral';
+      if (ud.nextBlink == null) ud.nextBlink = t + 1 + Math.random() * 3;
+      c.rotation.y = lineup ? rotY - 0.35 + (i - (chars.length - 1) / 2) * -0.08 : rotY;
+      const breathe = Math.sin(t * 2 + ph) * 0.012;
       c.getObjectByName('torso').scale.y = 1 + breathe;
-      c.getObjectByName('head').position.y += Math.sin(t * 2) * 0.0006;
+      c.getObjectByName('head').position.y += Math.sin(t * 2 + ph) * 0.0006;
       // blink every few seconds
-      if (t > nextBlink) { setExpression(c, 'blink'); blinkEnd = t + 0.12; nextBlink = t + 2.5 + Math.random() * 3; }
-      if (blinkEnd && t > blinkEnd) { setExpression(c, look.mood || 'neutral'); blinkEnd = 0; }
-      c.getObjectByName('arm_l').rotation.x = Math.sin(t * 2) * 0.03; c.getObjectByName('arm_r').rotation.x = -Math.sin(t * 2) * 0.03;
+      if (t > ud.nextBlink) { setExpression(c, 'blink'); ud.blinkEnd = t + 0.12; ud.nextBlink = t + 2.5 + Math.random() * 3; }
+      if (ud.blinkEnd && t > ud.blinkEnd) { setExpression(c, mood); ud.blinkEnd = 0; }
+      c.getObjectByName('arm_l').rotation.x = Math.sin(t * 2 + ph) * 0.03; c.getObjectByName('arm_r').rotation.x = -Math.sin(t * 2 + ph) * 0.03;
     }
   }
   renderer.render(scene, cam);
