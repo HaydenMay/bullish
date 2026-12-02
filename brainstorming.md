@@ -440,6 +440,8 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 - **Market model (approved):** the "Proposed agreed list" under "Claude reply on market model".
 - **Daily loop modeled on TCG Card Shop Simulator (approved):** pre-market report → live trading session → closing bell wind-down and end-of-day summary → after-hours actions (research queue, hiring, upgrades) → next day.
   - Borrow its clear end-of-day summary (profit, expenses, highlights) and the "one more day" pacing.
+- **Cosmetics are invited, never forced (approved).** Unlocking an outfit, hairstyle or decor item makes it available; it is never auto-equipped or required. A rich player can keep wearing a hoodie. The career shows through what the player chooses to use.
+- **Functional items and decoration, like TCG (approved).** Some purchases have gameplay effects (for example, a better monitor improves an employee's Discovery); others are purely for looks.
   - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
 
 ## Career progression (draft)
@@ -448,7 +450,7 @@ Drafted by Claude for ChatGPT to respond to under "ChatGPT thoughts on progressi
 
 ### Goals
 
-- **Broke kid in a hoodie → whale in a suit.** The arc should be visible on the character, in the office and in the tools.
+- **Broke kid in a hoodie → whale in a suit, if the player wants.** The arc shows in the office and tools, and in the character only through what the player chooses to equip. Cosmetics are invited, never forced.
 - **TCG Card Shop Simulator pacing:** every day ends with a clear summary and at least one thing to spend on or look forward to.
 - **Unlock systems gradually** so the first days are simple: one screen, one stock list, buy and sell, then research, then employees, then advanced tools.
 - **Stakes without run-ending punishment early on.**
@@ -483,7 +485,15 @@ The office grows like the card shop does:
 
 Each space has rent and a number of desk slots (the employee cap). Employees are visible at their desks using the character system, with moods driven by the market (stressed on red days, smug after a big call).
 
-**Decor is mostly cosmetic.** Avoid turning furniture into a pile of small stat bonuses; at most, a few practical items (an extra monitor showing one more chart).
+**Two kinds of office items (Hayden decision):**
+
+- **Functional equipment** with clear gameplay effects. Proposal to keep it readable:
+  - Equipment goes in **limited slots per desk** (for example: monitor, computer, chair or headset), so upgrades are choices about where to invest, not a growing pile of bonuses.
+  - Each item affects **one or two named attributes** with a visible effect: a multi-monitor setup boosts Discovery and Technical Analysis, faster research software raises Research Speed, a news terminal boosts Market Awareness.
+  - Shared office items can help everyone a little: a coffee machine slightly speeds research, a big ticker board improves Market Awareness alerts.
+  - The player's own desk can be upgraded too, which helps personal research early in the game.
+  - Proposal for ChatGPT: gear boosts how well an employee performs right now but does not raise their potential caps, so good equipment never replaces hiring good people.
+- **Decoration**: purely cosmetic (plants, posters, rugs, desk toys, lighting, wall colors). Lets players make the space theirs with no wrong choice.
 
 ### 4. After-hours shop
 
@@ -492,7 +502,8 @@ Where money is spent between days:
 - **Tools:** data feeds, screeners, alerts, research software that speeds up reports.
 - **Office:** moving to a bigger space, desks, decor.
 - **Staff:** hiring from a candidate pool, firing, raises.
-- **Wardrobe:** outfits and hair for the player's character, using the existing customizer. Some items are rank-gated (the suit at Fund Manager) so the character's look tracks the career.
+- **Equipment and decor:** functional gear for desks and the office, and decoration (see section 3).
+- **Wardrobe:** outfits and hair for the player's character, using the existing customizer. Some items unlock with rank or money, but unlocking only makes them available. Nothing is ever auto-equipped or required; the player can wear anything they've unlocked at any time.
 
 ### 5. Stakes and failure
 
