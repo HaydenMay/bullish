@@ -178,6 +178,14 @@ const LEGACY_HAIR = { short: 'wavy', swept: 'swoop' };
 export const HAIR_MODELS = {
   wavy: { url: './assets/hair_wavy.glb', fit: 'direct', center: [0, 0.6913, 0.0406], scale: [2.2, 1.95, 2.15],
           lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
+  spiked: { url: './assets/hair_spiked.glb', fit: 'direct', center: [0, 0.5574, 0.0533], scale: [1.692, 1.499, 1.653],
+          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
+  afro: { url: './assets/hair_afro.glb', fit: 'direct', center: [0, 0.5412, 0.0558], scale: [1.742, 1.544, 1.702],
+          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
+  swoop: { url: './assets/hair_swoop.glb', fit: 'direct', center: [0, 0.5448, 0.0402], scale: [1.683, 1.492, 1.645],
+          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
+  textured: { url: './assets/hair_textured.glb', fit: 'direct', center: [0, 0.5428, 0.0577], scale: [1.72, 1.524, 1.68],
+          lift: [0, 0, 0], gap: 0.012, tuck: 0.004, tuckMax: 0.08 },
 };
 const modelSrc = {}, modelFit = {};
 export async function loadHairModels(GLTFLoader) {
