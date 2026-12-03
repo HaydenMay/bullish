@@ -1,6 +1,6 @@
 # First playable slice
 
-**Status: 🟡 Draft for Hayden's approval.** Nothing gets built until Hayden approves this. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md); where it needs a 🟡 item, that's marked.
+**Status: 🟡 Draft for Hayden's approval.** Nothing gets built until Hayden approves this. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
 
 ## Question this slice answers
 
@@ -30,29 +30,29 @@
 4. **Portfolio:** cash, holdings, realized and unrealized profit and loss.
 5. **Company page:** public info and any research results.
 6. **Closing bell summary:** profit and loss, what moved and why, highlights.
-7. **After hours:** queue research and a placeholder shop with a few test items (🟡 shop opens after the first closing bell).
+7. **After hours:** queue research and a placeholder shop with a few test items. Shopping happens after hours only.
 
 ### Research
 
 - **Personal research** from day one: pick a company, it takes time, and returns an estimate with uncertainty plus warning signs.
-- **One analyst** (single type) who writes reports with upside, downside, confidence, horizon and evidence, so we can test whether employees add value. No hiring screen, salaries or skill growth yet.
+- **One analyst** (single type) who writes hedged, opinion-style reports (upside, downside, how confident they sound, rough horizon, evidence), so we can test whether employees add value. Uses the approved skill-grid card. No hiring screen, salaries or skill growth yet.
 
 ### Starting state
 
 - $2,500 cash, home bedroom, $0 rent.
 - The player's character in the existing customizer style. No 3D office yet; the character can appear in the summary and briefing as a reaction face using moods.
 
-### Test harness v1 (🟡 scope)
+### Test harness v1
 
 - Runs the real simulation headless across many seeds and account sizes.
 - Player types: random baseline, beginner, day trader, investor, and research-informed.
 - Checks: accounting and availability rules never break; returns and drawdown by player type and account size; how often the buy limit is hit; small-account jackpot rate; time to first affordable upgrade; progression gaps.
-- Output: `config.json`, `summary.json`, `events.jsonl`, plus a plain-English `report.md`.
+- Output: `config.json`, `summary.json`, `events.jsonl`, plus a `report.md` for Claude and ChatGPT. Hayden gets the takeaways as bullet points.
 
 ## Out of scope (later)
 
-- Hiring, multiple employees, salaries, skill growth, track records UI.
-- Offices, rent, office tiers, equipment and decor slots (beyond test items).
+- Hiring, multiple employees, salaries, skill growth, the employee journal.
+- Offices, rent, office tiers, desk equipment and decor (beyond test items), passive income.
 - Career ranks, passive income, client money, endgame.
 - Limit and stop orders, shorting, options, margin.
 - The intro cinematic, the 3D office scene, walk cycle, new art.
