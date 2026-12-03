@@ -113,7 +113,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   Values are placeholders. Offices differ in desks, decor slots and which decor they unlock, never in equipment slots.
 - ✅ **The office grows visibly,** like the card shop: childhood bedroom → small office → office floor → trading floor, with employees at their desks reacting to the market. Important and art-heavy: planned after the first playable slice proves trading is fun. How to build it (art approach, layouts, animation) is decided then.
 - ✅ **Anything the player buys is theirs forever.** No repossession, forced downsizing or Monopoly-style mortgaging. Going broke is a setback to climb out of, not lost progress. (An optional hardcore mode could come later.)
-- 🟡 Penny-stock dangers: dilution, delisting and bankruptcy, and hype spikes that collapse, with foreseeable warning signs where realistic.
+- ✅ **Penny-stock dangers:** dilution (new shares lower the price), delisting and bankruptcy, and hype spikes that collapse. Where realistic they leave warning signs first (for example, cash running low before a dilution) that careful players and Risk Assessment employees can catch; some are just bad luck.
 - ⬜ Career ranks, titles and unlocks.
 - ⬜ What happens when the player can't cover costs. Direction: unpaid employees work at reduced effort and eventually quit; owned items stay; recovery comes from trading (including small penny-stock plays) and passive income.
 - ✅ **Passive income is the safety net.** Owning businesses brings in a small steady income so a broke player always has something to trade with. It stays well below what trading earns. ⬜ How businesses are bought, what they pay and how they unlock is still open.
