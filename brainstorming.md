@@ -678,3 +678,23 @@ Three companies, as Hayden walked through it:
 - **New availability is at the new price.** If A climbs to $1.40, the next batch costs $1.40 per share. Building a big position over time means buying at different prices along the way.
 - **Availability varies.** It follows trading activity and attention: a penny stock that goes viral frees up more shares, a quiet day fewer. Large, heavily traded companies effectively never run out.
 - **Refill trickles back during the session** rather than resetting once a day, so a day trader can buy more later the same day. Total availability per day is still bounded. Refill rates are tuning values.
+
+## Trading order controls (approved by Hayden)
+
+The player approved the incremental percentage order-entry mockup. Basic trading convenience is available from day one, not gated behind equipment or software upgrades.
+
+- Buy and Sell modes, with an editable numeric share-quantity field.
+- Four incremental buttons in this order: `-25% | -10% | +10% | +25%`.
+- In Buy mode, 100% means the maximum shares currently affordable with available trading cash (including applicable fees), limited by the stock's available shares at the listed price.
+- In Sell mode, 100% means all shares the player owns in that stock. Selling remains unlimited at the listed price under the agreed liquidity model.
+- Each percentage button adjusts the selected quantity by that percentage of the full buy/sell limit, not a percentage of the currently selected quantity or the remaining amount. For example, starting at zero, +10% followed by +25% selects 35% of the limit.
+- Buy All and Sell All select the maximum quantity in their respective modes; they do not immediately execute the trade.
+- Quantities are whole shares, clamped between zero and the applicable maximum. Use consistent rounding; exact percentage selection may differ slightly for small quantities.
+- Show the current quote, available shares, owned shares, available cash, selected quantity/percentage, and total estimated cost or proceeds. Confirm Buy or Confirm Sell explicitly executes the selected order.
+- Revalidate affordability, price and availability at confirmation so live market updates cannot cause an invalid order. If the selection becomes invalid, show the updated limit and let the player confirm a revised order rather than unexpectedly executing a different quantity. Exact live-quote update UX remains to be tested.
+
+### Illustrative example
+
+At $2.50 per share, with $5,000 available cash and 8,000 shares available on the market, the maximum buy is 2,000 shares before fees. Starting at zero, +10% selects 200 shares; +25% adds 500, for a total of 700 shares (35%, $1,750 before fees). If the player owns 800 shares, the same sequence in Sell mode selects 280 shares (35%, $700 before fees). Buy All selects 2,000 shares and Sell All selects 800 shares in their respective modes, subject to the applicable limits.
+
+Design intent: fast, flexible, beginner-friendly mobile order entry without requiring players to calculate quantities manually or risk accidental large trades. The exact layout and live-price behavior are implementation details to validate through playtesting; the incremental controls and explicit confirmation are the approved direction.
