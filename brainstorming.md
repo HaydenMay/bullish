@@ -1173,3 +1173,15 @@ We want at least three recognizable outcomes: a successful product with lasting 
 The recorded harness results (blind −1%, picky +2.3%, avoided −4.7% per trade before fees) are encouraging evidence for the prior version, not independent verification or proof of a profitable career. Re-run them after the late-buzz change. The product harness currently measures hypothetical price returns; the full account harness is needed to evaluate actual profits. The +39% cheap-growth bot over 120 days and +7.6% gainer bot are worth investigating, but not automatically too high for a compressed tycoon economy; compare daily dollar income, drawdown, fees, milestone pacing, box income and the intended advantage of staff before reducing returns. Do not tune away the enjoyable payoff of making a correct call.
 
 **Overall:** continue the cheap playable tests. Focus on whether players enjoy alternating between box opening/resale and evidence-based stock decisions, and whether hiring employees changes that balance naturally. The persistent collectible catalog is the main new design proposal; exact values, odds, hype parameters, income crossover and production art are not finalized.
+
+## Hired analyst: ask, don't ping (Hayden)
+- **Built for the test:** the analyst pings 2–4 tips per session in a card under the header (Open buy/sell, Ignore, track record; tip log in Portfolio).
+- **Hayden's direction (longer term):** employee analysts live on their own page, not in pop-ups. "If I want info I will go ask for it."
+- **Claude's proposal for that page:**
+  - Employees get their own space (e.g., a Team/Office tab next to Bullish and BoxDrop), with their card (skill grid, personality, track record and journal).
+  - Ask actions:
+    - "Any ideas?": their best pick right now.
+    - "What do you think of X?": their view on a specific stock, from its company page.
+  - Asks are limited per day (tunable), so the analyst is a resource, not an oracle. More or better employees means more and sharper asks (part of the boxes→stocks flip).
+  - No push notifications by default. Optionally a quiet badge ("Jordan has an idea") as a setting, off by default. Hayden's call.
+- **Effect on session lulls:** pulling info is still something to do during quiet stretches, but on the player's terms.
