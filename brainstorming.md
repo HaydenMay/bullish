@@ -899,3 +899,7 @@ Later design note (not a first-build task): per-desk equipment and office-wide d
 - The order screen always shows the buy limit and the fee before Confirm, so nothing is hidden (ChatGPT's quote/fee note).
 - A company news feed is on the company page from the start, so the first playtest tests informed decisions, not line-watching.
 - Thought for later: the closing bell "why it moved" should use the cause log's public layer only. It must never reveal hidden value or mention a hidden cause the player couldn't have seen. Partial and surprise events can say "no clear news" honestly.
+
+### Later idea: social feed (Hayden)
+- A Twitter-style social feed as its own screen later on, where hype and buzz show up as posts. Not part of the slice; for now, hype is just a headline.
+- Source of truth for buzz already exists in the engine (sentiment, hype events, move headlines), so the feed can be built on top without new market rules.
