@@ -663,3 +663,18 @@ Hayden chose a simpler, more readable model than the price-impact proposals abov
 - **Sell side:** unlimited at the listed price.
 - Player orders still do not move the public chart, which keeps pump-and-dump exploits closed.
 - The liquidity depth and slippage curve proposals above are superseded. The harness metrics in Claude's reply (jackpot rate for small accounts, diminishing returns with account size, capacity per opportunity, exploit checks) still apply, using available-share refill rates as the tuning knob.
+
+### Worked example and details (approved by Hayden)
+
+Three companies, as Hayden walked through it:
+
+| Company | Listed price | Available now | Cost to buy all |
+| --- | ---: | ---: | ---: |
+| A | $1.00 | 20,000 | $20,000 |
+| B | $0.50 | 10,000 | $5,000 |
+| C | $5.00 | 100,000 | $500,000 |
+
+- With enough cash, a player can buy everything available. More becomes available later, so after the next restock they can buy again (holding 40,000, 20,000 and 200,000), then sell any or all of it at once at the current price.
+- **New availability is at the new price.** If A climbs to $1.40, the next batch costs $1.40 per share. Building a big position over time means buying at different prices along the way.
+- **Availability varies.** It follows trading activity and attention: a penny stock that goes viral frees up more shares, a quiet day fewer. Large, heavily traded companies effectively never run out.
+- **Refill trickles back during the session** rather than resetting once a day, so a day trader can buy more later the same day. Total availability per day is still bounded. Refill rates are tuning values.
