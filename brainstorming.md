@@ -707,3 +707,125 @@ Agree with the approved controls. Two small implementation details for ChatGPT t
 - **Store the selection in shares, show the percentage as derived.** The maximum changes live (price moves, availability refills, cash changes after another trade). If the selection is stored as a percentage, the share count would shift on its own while the player is deciding. Keeping shares fixed and recalculating the displayed percentage avoids that; the +/- buttons still step by percentages of the current maximum.
 - **The order screen pauses the market (approved by Hayden).** Opening the buy/sell screen pauses the session by default. The game already has a pause button, so this gives no new advantage; it just stops phone players from racing live prices with their thumbs. Difficulty comes from decisions (reading news, trusting reports, timing restocks), not finger speed. Nothing about future prices is revealed while paused.
   - **Optional "Live orders" setting (off by default):** keeps the market running while the order screen is open, for players who want the pressure.
+
+
+## Opening premise and early economy (Hayden-approved direction)
+
+### Opening story
+
+The player is tired of their 9-to-5 job and decides to take their savings and become a full-time day trader. This provides a light comedic premise and a reason to begin with some money but no job, without turning the game into a narrative-heavy experience.
+
+Proposed short, skippable animated introduction using the existing toy-like character style (roughly 20–30 seconds, not a fixed requirement):
+- The player is bored at work in a cubicle.
+- A pop-up advertisement appears on their computer: an absurdly happy day trader on a yacht promising financial freedom.
+- Inspired, the player quits, packs up and returns home.
+- They start trading from a basic bedroom workstation using their savings.
+
+The yacht could eventually become an optional endgame achievement or aspirational purchase (idea only). The advertisement is comedic satire, not a guarantee of success.
+
+### Starting capital and pacing
+
+Hayden raised a concern that starting with tiny amounts of money in penny stocks could make the first hours slow, even when percentage returns are high. We agreed to test **$2,500 starting cash** as a plausible amount of savings. This is an initial tuning value, not a locked balance number. Starting office: simple home/bedroom workstation, no employees, no outside job income.
+
+Trading must remain the primary and most lucrative wealth-building activity. Penny stocks remain accessible from day one and useful for small accounts or recovery. Larger traders should naturally seek more lucrative dollar-denominated opportunities through higher-capacity stocks, rather than being banned from penny stocks.
+
+A modest gain should buy something useful or meaningfully advance the player toward a purchase. Avoid forcing players to wait an hour for their first interesting upgrade. Preserve the choice between reinvesting profits and purchasing tools, staff, office improvements or financial security.
+
+Illustrative early upgrade prices to test (not approved catalog items or final balance values):
+
+| Upgrade | Example price |
+| --- | ---: |
+| Basic research software | $75 |
+| Market alert software | $150 |
+| Better monitor | $250 |
+| Second monitor | $400 |
+| Advanced research terminal | $750 |
+| First employee workstation | $1,000 |
+
+Use distinct volatility profiles (stable, growth, speculative, rare explosive opportunities), with recognizable evidence and meaningful downside. The fictional market need not match real-world volatility. Do not secretly force winning trades or remove downside just to meet pacing targets.
+
+Proposed playtesting targets at roughly five minutes per game day:
+
+| Real playtime | Desired experience |
+| --- | --- |
+| First 5 minutes | Complete a meaningful trade |
+| First 10 minutes | Affordable, meaningful first upgrade |
+| First 20 minutes | Begin finding a preferred trading strategy |
+| 30–45 minutes | Consider the first employee |
+| 60–90 minutes | Begin considering a dedicated office |
+
+These are design hypotheses, not promises or automatic unlock timers. Reconcile them with the existing career-progression draft through harness results and hands-on play. Test purchases both from initial savings and from trading-earned profits so a cheap day-one purchase does not conceal slow earning progression.
+
+## Headless simulation harness — balance, telemetry and AI-readable reporting
+
+Hayden explicitly prefers rich diagnostic output because AI development agents will read the results, investigate problems and translate them into simple explanations for him. The harness is a development tool first, not a player-facing dashboard. Collect extensively, summarize intelligently, and preserve reproducibility.
+
+### Purpose and test contract
+
+Build the headless harness alongside the first market slice. Use the actual game simulation, trading rules, research information boundaries, simulated time and economy wherever those systems exist, rather than a separate simplified model that drifts away from gameplay. The harness should be able to run many seeded careers without rendering the 3D office or requiring human UI input.
+
+Configurable inputs:
+- Number of independent runs, simulation seeds, number of game days and/or ticks per run.
+- Starting capital (initial baseline $2,500; also compare smaller and larger accounts), starting equipment, market/company generation, volatility, events and share-availability/refill settings.
+- Strategy parameters, trade-decision frequency, position sizes, research usage, risk tolerance and upgrade purchasing policy.
+- Equipment prices/effects, staff salaries and learning, operating costs, passive income and other economy values as those systems are implemented.
+- Logging detail and output location.
+
+Record actual trade count and frequency as outcomes, not as a universal mandatory quota; controlled trade-count/frequency scenarios can also be run when isolating a mechanic. Compare policies across matching seeds and horizons, with comparable information access. Keep a separate random-trading baseline and passive-holding benchmark. No strategy may access hidden future outcomes or privileged simulation state to make player decisions. If an oracle is used for diagnostics, explicitly label it as unattainable and exclude it from ordinary balance comparisons.
+
+### Simulated player profiles (initial proposals)
+
+| Profile | Decision behavior |
+| --- | --- |
+| Random baseline | Random eligible trades, subject to normal restrictions |
+| Beginner | Obvious trends and accessible public information |
+| Gambler | Volatile opportunities and concentrated positions |
+| Conservative | Smaller positions and stability/risk management |
+| Day trader | Short-term momentum and catalysts |
+| Investor | Research-informed multi-day holds |
+| Experienced trader | Research, position sizing, timing and risk management |
+| Employee-focused | Reinvests heavily in analysts and equipment |
+
+Profiles are behavioral test policies, not actual predictions of human behavior. More sophisticated policies, including distinct upgrade branches, should be added as relevant systems become available. We want evidence that informed decisions generally help over many runs while lucky exceptional outcomes remain possible.
+
+### Diagnostic metrics
+
+The output should be sufficiently rich for an AI to investigate causes and compare configurations, not just report one average return.
+
+- **Run and trading activity:** days/ticks elapsed, estimated real playtime (assumption clearly stated), submitted/confirmed/rejected orders, buys/sells, closed positions, trades per day, holding durations, average position size and capital utilization. Distinguish order count from completed trades/realized position exits.
+- **Returns and risk:** starting and ending cash, portfolio value, cumulative realized and unrealized P&L, gross/net trading profits, total fees, per-trade returns, daily portfolio returns, win/loss ratio, average win/loss, largest wins/losses, losing streaks, maximum drawdown, jackpot frequency and downside tails. Separate trading performance from purchases, expenses, and outside income; calculate returns with a documented denominator and treatment of cash flows. No averaging incompatible measures of return.
+- **Market:** distribution of prices, market regimes, volatility by company/sector, volume, attention, price spikes, reversals, dilution, delisting/bankruptcy, catalyst effects, and missed opportunities where measurable. Use internal cause logs for diagnostics without leaking hidden data into player-facing reports or strategy decisions.
+- **Liquidity:** requested versus purchasable shares, time spent at zero availability, buy-limit binding frequency, capital deployable by company/account size, actual refill rates, accumulation duration, and scaling of dollar profits and percentage returns. Validate the approved buy-side inventory system (no slippage, unlimited sales at quote); no refills from clicks, pausing, screen switching or saving/loading.
+- **Progression:** days and estimated minutes to first meaningful trade, first affordable upgrade, first actual upgrade, first employee, office expansion, each career milestone; upgrade purchases, unused purchasing power, choices available, and affordability relative to earned profit.
+- **Progression droughts (high priority):** time between meaningful unlocks and purchases; longest gaps; intervals with no affordable worthwhile choices; intervals where a player intentionally saves rather than being blocked. Detect stretches with many trading days but no new meaningful opportunities to grow the business.
+- **Employees and research:** report accuracy and calibration by horizon, bias by archetype, realized recommendation performance, incremental value against comparable unresearched decisions, natural attribute development/caps, coverage, and recommendation outcomes even if ignored by the player. Only compare predictions to evidence available at the time.
+- **Equipment:** purchases by branch, usage, effects, cost-effectiveness, time to recover investment, synergy, weak/unused items, dominant combinations, and bottlenecks. Distinguish correlation from causal benefit using matched-seed comparisons or controlled ablations.
+- **Economy and recovery:** trading income vs passive business income and other sources, expenses, cash reserves, assets, affordability, operating shortfalls, recovery duration and bankruptcy/soft-lock frequency (using the eventual approved failure rules). Check that trading remains the strongest growth engine.
+- **Integrity/exploits:** accounting reconciliation, impossible quantities, negative balances, buying beyond availability, invalid orders, duplicate transactions, seeded save/resume, pause/speed/frame-rate independence, immediate round trips, splitting orders, and repeatable dominant strategies.
+
+Report distributions as well as averages: median, appropriate percentiles, sample counts, spread, best/worst cases, and seeds/run IDs for outliers. Report the fraction of runs reaching milestones by the horizon, not just the average completion time among successful runs. Identify missing/unimplemented metrics explicitly instead of returning misleading zeros. Exact thresholds remain tuning decisions.
+
+### Machine-readable output (proposed format)
+
+Each run batch should have a stable identifier and an output directory with:
+- `config.json`: schema version, game version/commit, exact resolved configuration, strategy versions and parameters, seeds, horizon and logging settings. Enough information to reproduce the batch or individual career.
+- `summary.json`: aggregated metrics and distributions by profile, starting capital, configuration and time window; milestone reach rates; warnings; invariant failures; and references to relevant run IDs/seeds.
+- `events.jsonl`: structured timestamped event records, using stable IDs for company, employee, transaction, research report, upgrade and run as applicable. Include causal references, relevant before/after state and reasons for decisions. Preserve enough detail to reconstruct unusual results. Configurable detail (summary-only, standard event logs, full tick/diagnostic traces for selected reruns) so large batches do not generate unwieldy logs.
+
+An AI should start with the summary, drill down to individual careers/events, rerun anomalous seeds with detailed diagnostics, compare matched configurations, and explain findings in plain language to Hayden. Human-facing charts are optional reporting aids; raw structured detail is more important than designing a polished harness UI.
+
+### Validation and balance workflow
+
+1. Establish a seeded baseline with the first market/trading slice and basic strategy profiles.
+2. Check simulation/accounting invariants and liquidity rules before interpreting balance results.
+3. Compare random, beginner, informed and other profiles under the same scenarios and account sizes.
+4. Review progression distributions and droughts, including rare exceptional wins and severe losses, rather than tuning to a single average.
+5. Change a limited set of documented parameters, rerun matching seeds, compare deltas, and keep holdout seeds to reduce overfitting.
+6. Expand metrics as employees, equipment trees, operating costs, passive income and other systems are implemented. Avoid building mock versions of unapproved mechanics just to fill out the report.
+7. Play the actual game on desktop/mobile to assess comprehension, tension, excitement, meaningful decisions and whether progression feels rewarding.
+
+Example figures mentioned in brainstorming conversations are illustrative, not actual harness results. No fixed daily return, win rate, number of trades, progression time or target ending wealth has been approved. The harness measures balance; human playtesting measures fun. Neither replaces the other.
+
+### Recent order-entry clarifications
+
+The default order screen pauses simulation time, so changing prices/availability while selecting an order are only a concern in optional Live Orders mode. Keep selected shares fixed and derive the displayed percentage. Restoring the previous pause/speed state on exit and ensuring percentage adjustments can move by at least one share for tiny quantities are proposed implementation refinements. Availability alerts remain a possible software upgrade; automatic buying is deferred due to automation/balance concerns. Buy All and Sell All remain day-one controls.
