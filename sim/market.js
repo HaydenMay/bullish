@@ -328,7 +328,7 @@ export class Market {
         const P = E.product, ok = r.chance(this.hitChance(c));
         const j = P.jump * r.range(0.5, 1.6) * (ok ? 1 : -1) * this.jumpScale(c);
         // "sell the news": the hype that was priced in comes out, then the real result lands
-        if (c.sentiment > 0) this.moveSent(c, -Math.min(c.sentiment, p.antic) * P.sellNews, 'events');
+        if (c.sentiment > 0) this.moveSent(c, -Math.min(c.sentiment, p.antic || 0) * P.sellNews, 'events');
         c.products = c.products || { hits: 0, flops: 0 }; c.products[ok ? 'hits' : 'flops']++;
         const id = this.event({ type: 'product', c, headline: ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, foresee: 'partial',
           signals: [{ what: 'announcement', firstVisibleDay: p.announced, public: true }, { what: 'company quality', research: true }], ok });

@@ -429,7 +429,7 @@ function renderCompany() {
       <span class="dim">Cash runway</span><span>${rep && rep.runway != null ? `<span class="${rep.runway < 6 ? 'warn' : ''}">${rep.runway} months</span>` : 'profitable'}</span>
       <span class="dim">Business health</span><span>${healthTag(i)}</span>
       <span class="dim">Past products</span><span>${i.products.hits + i.products.flops ? `${i.products.hits} hit${i.products.hits === 1 ? '' : 's'}, ${i.products.flops} flop${i.products.flops === 1 ? '' : 's'}` : 'none yet'}</span>
-      ${i.upcomingProduct ? `<span class="dim">New product coming</span><span>${(() => { const ch = i.price / i.upcomingProduct.priceAtAnnounce - 1; return `announced ${dayLabel(i.upcomingProduct.announcedDay)} · <span class="${cls(ch)}">${pct(ch)} since</span>`; })()}</span>` : ''}
+      ${i.upcomingProduct && i.upcomingProduct.priceAtAnnounce ? `<span class="dim">New product coming</span><span>${(() => { const ch = i.price / i.upcomingProduct.priceAtAnnounce - 1; return `announced ${dayLabel(i.upcomingProduct.announcedDay)} · <span class="${cls(ch)}">${pct(ch)} since</span>`; })()}</span>` : ''}
       <span class="dim">Next earnings</span><span>${i.nextEarningsDay != null ? (i.nextEarningsDay - day <= 0 ? 'today' : `in ${i.nextEarningsDay - day} days`) : '—'}</span>
       <span class="dim">Volume today</span><span>${nfmt(i.volume)} shares</span>
       <span class="dim">You can buy right now</span><span>${nfmt(G.avail.available(i.id))} shares</span>
