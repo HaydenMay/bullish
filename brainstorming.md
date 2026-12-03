@@ -969,3 +969,46 @@ Later design note (not a first-build task): per-desk equipment and office-wide d
 - **Cash:** do boxes share cash with trading? (Claude leans yes: one wallet makes "spend vs. invest" a real choice.)
 - **Ordering:** should there be a daily cap on box orders?
 - **Slice:** is it part of the current slice or the next one? (Claude leans: next slice, after the trading test settles.)
+
+
+## ChatGPT and Hayden — mystery box rewards and unboxing presentation
+
+Follow-up to Claude's mystery-box proposal. Hayden wants the collectible side hustle to capture the enjoyable pack-opening feeling from TCG Card Shop Simulator, while fitting This Is Bullish!'s desk-based gameplay and existing art style. This is an evolving brainstorm, not a finalized implementation spec.
+
+### Reward distribution and naming
+
+- Hayden clarified that a negative result means the contents of an individual box sell for less than the price of that box. Cheap boxes generally contain inexpensive collectibles with occasional valuable hits, like opening cheap card packs in TCG. Do not confuse a frequent losing pull with an approved negative expected return for the whole activity.
+- The exact long-run profitability, odds, selling costs and relative returns versus trading remain tuning questions. The side hustle should be viable and fun without replacing trading as the primary wealth engine. Test the distribution of losses, ordinary hits, exceptional pulls, and actual realized resale profits, rather than just estimated item values.
+- **Do not use "grail" as player-facing terminology.** Hayden dislikes that word. Use rare pull, big hit or exceptionally valuable collectible descriptively for now.
+- Common / Uncommon / Rare / Epic / Legendary is acceptable as a temporary rarity ladder, but Hayden also finds it generic. Explore more distinctive collector/resale-themed naming later; do not lock these names or box tier labels.
+
+### Multiple collectibles in a box
+
+- **Boxes can contain more than one collectible (Hayden direction).** A box is not restricted to one item. Several reveals create anticipation, make ordinary boxes more interesting, and allow occasional boxes with multiple valuable finds.
+- Proposed starting experiments: inexpensive boxes with 2–3 items, mid-tier boxes with 3–5, and higher-end boxes with fewer premium items or 3–4 items with different odds. These counts and tier structures are examples only, not approved rules.
+- Balance the total contents of the box against its cost; item rarity and value should not be treated as the same thing. Box category, item count, rarity distributions and purchase prices remain open.
+
+### Unboxing should be fun in its own right
+
+Hayden specifically wants the animated unboxing sequence to be satisfying and match the game's existing art style. It should feel like opening a physical package at the player's desk, not a generic loot-box menu or a static list of rewards.
+
+Proposed animation sequence:
+1. The package lands on the desk with a soft, chunky bounce.
+2. The player initiates opening it; the cardboard flaps/lid open with satisfying motion.
+3. Packing material or tissue moves aside.
+4. Collectibles are revealed individually with a clear readable presentation.
+5. More valuable pulls receive enhanced but tasteful lighting, VFX, sound and possibly a character reaction.
+6. A compact results view shows the actual contents, estimated values and relevant choices.
+
+Art direction: the existing Balanced Hybrid / toy-like corporate style, with rounded vinyl-toy objects, clean materials, controlled colors, soft lighting and playful motion. Avoid realistic clutter, overly flashy casino-style effects or unrelated visual styles. A short in-engine animation using reusable box and item assets is a candidate approach, not a locked technical implementation. Explore visual concepts before investing in final assets. Test pacing and repeatability; consider an optional faster reveal after the novelty wears off so frequent opening does not become a chore.
+
+### What makes this a gameplay system rather than just an opening animation
+
+ChatGPT's proposed three layers of fun:
+- The reveal: anticipation and the occasional exceptional find.
+- Ownership: collecting, keeping, displaying in the office, or wearing eligible items as optional cosmetics.
+- Resale decisions: sell immediately for a discounted guaranteed price, list on a marketplace, or hold for demand to rise. Player-selected listing prices and shared trading cash are candidate mechanics, not yet locked.
+
+The original playtest problem is dead time **during live trading**. Claude's next-morning delivery loop is still a valid option, but ChatGPT proposes testing intraday deliveries as well, so the opening itself can fill those lulls. Delivery timing, whether opening pauses the market, item categories, box stock limits, resale mechanics, and eventual business automation remain open. No decision yet to add this to the current trading slice.
+
+**Priority:** make opening and managing collectibles enjoyable while supporting the trading game. Keep the system quick enough to coexist with trading, use in-game money only, and tune the economy with harness data and actual playtesting. No exact odds, item counts, prices, final rarity names or production assets have been approved here.
