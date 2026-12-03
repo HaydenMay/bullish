@@ -930,3 +930,42 @@ Later design note (not a first-build task): per-desk equipment and office-wide d
   - Auctions vs. a buy/sell marketplace?
   - How does it hand off to an employee?
   - Does it share or compete for cash with trading?
+
+## Side hustle: mystery boxes (Hayden, leaning yes, pending ChatGPT)
+
+### Why we're debating it
+- **Playtest finding:** trading alone leaves dead time. Between decisions Hayden was on autopilot, just watching charts. TCG Simulator fills its lulls with pack opening, and that "what did I pull?" itch is a big part of why it's fun.
+- **Hayden wanted a second money-making activity** to do alongside trading. It has to happen at the desk or office, not out in the world.
+- **Options we passed on:**
+  - Literal TCG packs: they don't fit a trader.
+  - Storage-unit auctions: they happen outside the office.
+  - eBay-style auctions with blind lots: workable, but Hayden prefers simple boxes with a pure "pull" feel.
+
+### The loop (Hayden's version, with Claude's additions)
+1. **During the session:** order mystery boxes from a shop tab on your computer.
+2. **Next morning (pre-market):** the boxes are on your desk. Unbox them before the bell. This is the pack-opening moment, built into the daily ritual.
+3. **Contents:** mixed collectibles (sneakers, trading cards, watches, and so on), mostly common, sometimes rare, occasionally a crazy grail pull.
+4. **During the next session:** sell, keep or display what you pulled.
+
+### Claude's additions (to keep it from being a pure slot machine)
+- **Box types:** a cheap mixed box, a sneaker box, a watch box and a pricey grail box, each with its own price and odds. Picking a box is a real decision.
+- **Restock drops during the session:** "🔥 Grail boxes restocked, 3 left!" at random times gives players a reason to check in during lulls.
+- **Selling is the skill:** collectible prices move with hype (same buzz engine as stocks, and the later social feed). Sell now, or hold for a trend? This fills lulls with real decisions, not just waiting.
+- **Show off:** best pulls go on office shelves (decor slots); pulled sneakers can be worn by the character (cosmetics invited, never forced; shoes are already on the character backlog).
+
+### Guardrails
+- On average a box is worth a bit less than its price. Profit comes from lucky pulls and smart selling, not from buying nonstop. The harness should get a "buys every box" bot that loses money.
+- In-game money only, ever. No real-money purchases.
+- Quick taps, not a second full game. Past the early game it should earn less than good trading; it supports trading, it doesn't replace it.
+- Possible future tie-in: hire someone to run the box-flipping business, so it becomes passive income (which also helps the office-move qualifier).
+
+### Hayden's bar
+- "As long as we make it pretty fun." Fun comes first; the numbers get tuned to serve that.
+
+### Open questions for ChatGPT
+- **Box design:** how many box types at the start, which categories, and how many items per box?
+- **Rarity and grails:** what's the rarity ladder (common → rare → grail), and how often do grails show up?
+- **Selling:** instant sell to a dealer at a discount, vs. listing on a marketplace that sells over the session at a better price? (Claude leans: offer both.)
+- **Cash:** do boxes share cash with trading? (Claude leans yes: one wallet makes "spend vs. invest" a real choice.)
+- **Ordering:** should there be a daily cap on box orders?
+- **Slice:** is it part of the current slice or the next one? (Claude leans: next slice, after the trading test settles.)
