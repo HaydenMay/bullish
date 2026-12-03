@@ -69,7 +69,8 @@
   <!-- PRE-MARKET -->
   <section id="vPre" class="hidden">
     <div class="panel"><h2>☀️ Pre-market report</h2><div class="dim small">Overnight news, before the bell.</div>
-      <h3>Headlines</h3><div class="news" id="preNews"></div>
+      <h3>Overnight headlines</h3><div class="news" id="preNews"></div>
+      <h3>Yesterday's big moves</h3><div class="news small" id="preMoves"></div>
       <h3>Earnings today</h3><div id="preEarnToday" class="small"></div>
       <h3>Earnings later this week</h3><div id="preEarnWeek" class="small"></div>
       <h3>Analyst rating changes</h3><div id="preRatings" class="small"></div>
@@ -246,7 +247,7 @@ function stepTick() {
   if (m.sessionOver()) { closeMarket(); return; }
   m.step(); G.avail.refill();
   const fresh = m.s.todayEvents.slice(G.news.length);
-  if (fresh.length) { G.news.push(...fresh); for (const e of fresh) toast('📰 ' + e.headline); }
+  if (fresh.length) { G.news.push(...fresh); const mine = fresh.filter((e) => e.type !== 'move' || G.acct.positions[e.company] || e.company === G.selected); if (mine.length) toast('📰 ' + mine[mine.length - 1].headline); }
   if (m.sessionOver()) { closeMarket(); return; }
   renderLive();
 }
@@ -293,15 +294,16 @@ function dayChange(i) { return i.prevClose ? i.price / i.prevClose - 1 : 0; }
 
 function renderPre() {
   const m = G.market, day = m.s.day;
-  const news = G.news.filter((e) => e.type !== 'productAnnounced' || true);
+  const news = G.news.filter((e) => e.type !== 'analyst');
+  const yest = (m.s.eventLog || []).filter((e) => e.day === day - 1 && (e.type === 'move' || e.type === 'hype')).slice(-6);
+  $('preMoves').innerHTML = yest.length ? yest.map((e) => `<div>${e.headline}</div>`).join('') : '<div class="dim">Nothing wild.</div>';
   $('preNews').innerHTML = news.length ? news.map((e) => `<div>${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">Quiet night. No big news.</div>';
   const L = m.listed().map((c) => m.publicInfo(c));
   const today = L.filter((i) => i.nextEarningsDay === day), week = L.filter((i) => i.nextEarningsDay > day && i.nextEarningsDay <= day + 5).sort((a, b) => a.nextEarningsDay - b.nextEarningsDay);
   $('preEarnToday').innerHTML = today.length ? today.map((i) => `<b>${i.ticker}</b>`).join(', ') + ' <span class="dim">(results come out during the session)</span>' : '<span class="dim">None today.</span>';
   $('preEarnWeek').innerHTML = week.length ? week.map((i) => `<b>${i.ticker}</b> in ${i.nextEarningsDay - day}d`).join(' · ') : '<span class="dim">None.</span>';
-  const prev = G.ratingsPrevForPre || {}, cur = G.ratingsPrev || {};
-  const changes = Object.keys(cur).filter((id) => prev[id] != null && Math.abs(cur[id] - prev[id]) >= 10).map((id) => ({ i: info(+id), d: cur[id] - prev[id], v: cur[id] }));
-  $('preRatings').innerHTML = changes.length ? changes.map((x) => `<div><b>${x.i.ticker}</b> now ${x.v}% Buy <span class="${cls(x.d)}">(${x.d > 0 ? '+' : ''}${x.d})</span></div>`).join('') : '<span class="dim">No big changes.</span>';
+  const changes = G.news.filter((e) => e.type === 'analyst' && info(e.company)).map((e) => ({ i: info(e.company), e, v: Math.round((info(e.company).analysts.buyShare || 0) * 100) }));
+  $('preRatings').innerHTML = changes.length ? changes.map((x) => `<div>${x.e.headline} <span class="dim">· now ${x.v}% Buy</span></div>`).join('') : '<span class="dim">No big changes.</span>';
   const H = Object.entries(G.acct.positions);
   $('preHoldings').innerHTML = H.length ? H.map(([id, n]) => { const i = info(+id); return `<div><b>${i.ticker}</b> ${nfmt(n)} shares · last ${px(i.price)}</div>`; }).join('') : '<span class="dim">You don\'t own anything yet.</span>';
 }
@@ -393,10 +395,7 @@ function renderCompany() {
     ${analystsHtml(i)}
     <h3>News</h3><div class="news small">${news.length ? news.map((e) => `<div><span class="dim">day ${e.day}</span> ${e.headline}</div>`).join('') : '<div class="dim">No recent news.</div>'}</div>`;
 }
-function companyNews(id) {
-  G.newsLog ||= [];
-  return G.newsLog.concat(G.news).filter((e) => e.company === id);
-}
+function companyNews(id) { return (G.market.s.eventLog || []).filter((e) => e.company === id); }
 
 function renderTab() {
   const m = G.market, L = m.listed().map((c) => m.publicInfo(c));
@@ -417,7 +416,7 @@ function renderTab() {
       (H.length ? `<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Now</th><th>P&L</th></tr></thead><tbody>${H.map(([id, n]) => { const i = info(+id), avg = A.cost[id] / n, pl = n * (i.price - avg);
         return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>');
   } else {
-    const all = [...(G.newsLog || []), ...G.news].slice(-25).reverse();
+    const all = (G.market.s.eventLog || []).slice(-40).reverse();
     html = `<div class="news small">${all.length ? all.map((e) => `<div><span class="dim">day ${e.day}</span> ${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">No news yet.</div>'}</div>`;
   }
   $('tabBody').innerHTML = html;

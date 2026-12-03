@@ -35,6 +35,7 @@ export class Market {
 
   static fromJSON(obj) {
     const o = structuredClone(obj);
+    o.state.cfg = makeConfig(o.state.cfg);   // older saves pick up settings added since (their own values win)
     const m = new Market(o.state);
     for (const [k, st] of Object.entries(o.rng)) m.r[k] = new Rng(st);
     if (!m.r.analysts) m.r.analysts = new Rng(m.s.seed, hashKey('analysts'));
@@ -94,6 +95,7 @@ export class Market {
     S.day += 1; S.tick = 0; S.sessionOpen = true; S.todayEvents = [];
     this.updateRegime();
     this.dailyShocks();
+    for (const c of S.companies) if (c.listed) this.updateAnalysts(c);   // overnight: views based on yesterday's close
     if (cfg.replaceDelisted) {
       const listed = S.companies.filter((c) => c.listed).length;
       for (let i = listed; i < cfg.companies; i++) {
@@ -122,7 +124,7 @@ export class Market {
     c.volState = clamp(c.volState, ...P.volStateRange);
     // day stats
     const prevClose = this.price(c);
-    const day = { open: 0, high: 0, low: Infinity, close: 0, volume: 0, prevClose, cause: Object.fromEntries(CAUSES.map((k) => [k, 0])), eventIds: [] };
+    const day = { open: 0, high: 0, low: Infinity, close: 0, volume: 0, prevClose, cause: Object.fromEntries(CAUSES.map((k) => [k, 0])), eventIds: [], moveUp: 0, moveDown: 0 };
     c.day = day; c.ticks = [];
     // overnight gap (noise) + scheduled earnings, released before the open
     const gap = r.normal() * P.overnightVol * c.vol * Math.exp(c.volState);
@@ -165,6 +167,7 @@ export class Market {
       const p = this.price(c), d = c.day;
       d.volume += v; d.high = Math.max(d.high, p); d.low = Math.min(d.low, p);
       c.ticks.push(round(p, 5));
+      this.moveChatter(c, p);
     }
     S.tick += 1;
   }
@@ -184,7 +187,6 @@ export class Market {
       c.attention = c.baseAttention + (c.attention - c.baseAttention) * k;
       if (!c.listed && c.delistedDay == null) c.delistedDay = S.day;
     }
-    for (const c of S.companies) if (c.listed) this.updateAnalysts(c);
     for (const s of S.sectors) if (s.shock && --s.shock.days <= 0) s.shock = null;
     if (S.marketShock && --S.marketShock.days <= 0) S.marketShock = null;
     S.sessionOpen = false;
@@ -246,6 +248,18 @@ export class Market {
 
   companyEvents(c) {
     const E = this.cfg.events, r = this.r.events, day = this.s.day;
+    // small everyday news: real but modest effects; better companies get good news more often
+    if (r.chance(E.minor.chance)) {
+      const good = r.chance(clamp(0.5 + (c.quality - 0.5) * 0.6 + (c.trend === 'improving' ? 0.1 : c.trend === 'declining' ? -0.1 : 0), 0.15, 0.85));
+      const list = good ? E.minor.good : E.minor.bad;
+      const headline = list[r.int(0, list.length - 1)].replace('{name}', c.name).replace('{ticker}', c.ticker);
+      const j = r.range(...E.minor.jump) * (good ? 1 : -1) * this.jumpScale(c);
+      const id = this.event({ type: 'minor', c, headline, foresee: 'surprise', good });
+      c.day.eventIds.push(id);
+      c.value *= Math.exp(j * E.minor.valueShare);
+      this.moveF(c, j, 'events');
+      c.attention = clamp(c.attention + 0.05, 0, 1);
+    }
     // product launches: announced first (public), outcome later (quality matters, research can judge it)
     if (r.chance(E.product.chance)) {
       const at = day + r.int(...E.product.announceDays);
@@ -313,6 +327,8 @@ export class Market {
     if (e.c) { rec.company = e.c.id; rec.ticker = e.c.ticker; }
     for (const [k, v] of Object.entries(e)) if (!['c', 'type', 'headline', 'foresee'].includes(k)) rec[k] = v;
     S.todayEvents.push(rec);
+    (S.eventLog ||= []).push(rec);
+    if (S.eventLog.length > this.cfg.events.logKeep) S.eventLog.splice(0, S.eventLog.length - this.cfg.events.logKeep);
     return rec.id;
   }
 
@@ -348,12 +364,39 @@ export class Market {
     const p = this.price(c), gap = Math.log(c.value / p);
     const h = c.history, back = h[Math.max(0, h.length - 1 - A.trendDays)];
     const trend = back ? Math.log(p / back.c) : 0;
-    const earningsToday = c.lastReport && c.lastReport.day === S.day;
+    const earningsToday = c.lastReport && c.lastReport.day === S.day - 1;   // results came out yesterday
     for (const a of c.analysts) {
       if (a.est != null && !r.chance(earningsToday ? A.earningsUpdateChance : A.updateChancePerDay)) continue;
       a.est = a.skill * gap + A.hypeWeight * c.sentiment + A.trendWeight * trend + a.bias + r.normal() * A.noise;
       a.price = p; a.day = S.day;
     }
+    const sum = this.analystSummary(c);
+    if (c.analystBuyShare != null && sum.count >= A.newsMinCount) {
+      const d = sum.buyShare - c.analystBuyShare;
+      if (Math.abs(d) >= A.newsChange) this.event({ type: 'analyst', c, headline: d > 0 ? `Analysts warm up to ${c.name}` : `Analysts turn cautious on ${c.name}`, foresee: 'public' });
+    }
+    c.analystBuyShare = sum.count ? sum.buyShare : null;
+  }
+
+  moveChatter(c, p) {
+    const E = this.cfg.events.chatter, d = c.day;
+    if (!d || this.s.tick < E.minTick) return;
+    const th = Math.max(E.minMove, E.volMultiple * c.vol), mv = Math.log(p / d.open);
+    const level = Math.floor(Math.abs(mv) / th);
+    if (level < 1) return;
+    const key = mv > 0 ? 'moveUp' : 'moveDown';
+    if (level <= d[key] || d[key] >= E.maxPerDay) return;
+    d[key] = level;
+    const pctTxt = `${Math.round((Math.exp(Math.abs(mv)) - 1) * 100)}%`, up = mv > 0;
+    const cause = d.cause, pick = ['sentiment', 'sector', 'market']
+      .filter((k) => Math.sign(cause[k]) === Math.sign(mv) && Math.abs(cause[k]) > Math.abs(mv) * 0.35)
+      .sort((a, b) => Math.abs(cause[b]) - Math.abs(cause[a]))[0];
+    const why = d.eventIds.length && Math.sign(cause.events) === Math.sign(mv) && Math.abs(cause.events) > Math.abs(mv) * 0.35 ? 'after the news'
+      : pick === 'sentiment' ? (up ? 'as buzz builds' : 'as the buzz fades')
+      : pick === 'sector' ? (up ? `with other ${c.sector} stocks` : `along with other ${c.sector} stocks`)
+      : pick === 'market' ? (up ? 'with the broader market' : 'as the whole market slips')
+      : 'with no news from the company';
+    this.event({ type: 'move', c, headline: `${c.ticker} ${up ? 'jumps' : 'slides'} ${pctTxt} ${why}`, foresee: 'public' });
   }
   analystSummary(c) {
     const A = this.cfg.analysts, list = (c.analysts || []).filter((a) => a.est != null);

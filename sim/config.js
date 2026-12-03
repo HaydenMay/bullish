@@ -74,16 +74,23 @@ export const DEFAULT_CONFIG = {
   // ---- events: chance per company per day unless noted ----
   events: {
     earningsEveryDays: 63,         // ~ quarterly
+    logKeep: 400,                  // public event history kept in the save
+    minor: {                       // everyday company news (real, modest effects)
+      chance: 0.02, jump: [0.02, 0.06], valueShare: 0.7,
+      good: ['{name} lands a big new contract', '{name} raises its outlook', '{name} signs a partnership deal', '{name} hires a respected new CEO', '{ticker} expands into new markets'],
+      bad: ['{name} loses a key customer', '{name} cuts its outlook', '{name} recalls a product', '{ticker} CFO resigns unexpectedly', '{name} faces a lawsuit'],
+    },
+    chatter: { minMove: 0.05, volMultiple: 3, minTick: 3, maxPerDay: 2 },   // "XYZ jumps 9%..." headlines (no price effect)
     jumpScaleRefVol: 0.03,         // event price jumps scale with the company's own vol relative to this
     jumpScaleRange: [0.35, 2],
     earningsSurpriseSens: 0.9,     // price jump per unit of growth surprise
     earningsExpectationNoise: 0.08,
     earningsHypeBias: 0.25,        // hype inflates expectations
-    product: { chance: 0.004, jump: 0.10, valueShare: 0.6, announceDays: [3, 8] },
+    product: { chance: 0.008, jump: 0.10, valueShare: 0.6, announceDays: [3, 8] },
     scandal: { chance: 0.0015, jump: -0.18, valueHit: -0.06 },
     dilution: { runwayBelowMonths: 4, chancePerDay: 0.12, shares: [0.15, 0.5], runwayAdded: [10, 24], extraDrop: 0.06, raiseSuccess: [0.35, 0.95] },   // raiseSuccess: chance a raise works, low → high quality
     bankruptcy: { chancePerDayAtZero: 0.08 },
-    hype: { chance: 0.003, minAppeal: 0.6, kick: [0.4, 1.1], attentionKick: 0.7 },
+    hype: { chance: 0.006, minAppeal: 0.6, kick: [0.4, 1.1], attentionKick: 0.7 },
     sector: { chance: 0.01, shock: 0.035, durationDays: [2, 6] },   // per sector per day
     marketShock: { chance: 0.004, shock: -0.05, durationDays: [1, 3] },
   },
@@ -91,7 +98,7 @@ export const DEFAULT_CONFIG = {
   // ---- trading ----
   analysts: {                      // public "What analysts are saying" (imperfect on purpose)
     coverage: { penny: [0, 0], small: [1, 4], mid: [5, 12], large: [12, 28] },
-    signal: [0.0, 0.2],             // share of the true hidden value gap each analyst actually sees
+    signal: [0.0, 0.15],            // share of the true hidden value gap each analyst actually sees
     noise: 0.12,                   // personal error in each view (log units)
     optimism: 0.05,                // average lean toward Buy
     biasSpread: 0.05,
@@ -101,6 +108,7 @@ export const DEFAULT_CONFIG = {
     updateChancePerDay: 0.06,      // views are stale most days
     earningsUpdateChance: 0.7,     // most refresh after earnings
     buyAbove: 0.06, sellBelow: -0.12, targetCap: 0.6,
+    newsChange: 0.2, newsMinCount: 3,   // headline when the Buy share moves this much
   },
   trading: {
     feePerTrade: 1.0,              // flat $ per confirmed order
