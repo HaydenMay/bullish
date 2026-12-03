@@ -1066,3 +1066,61 @@ The original playtest problem is dead time **during live trading**. Claude's nex
   - The crossover point is a harness metric (proposal: stocks overtake boxes somewhere around $10k–25k of worth; to be tuned by playtest).
   - Boxes stay worth something late (bigger boxes unlock, or the hire hand-off) so they don't become dead UI.
 - **Consequence:** box listing profit (+12–20% for patient sellers) is no longer a bug. It's the early engine. Tune it for the crossover, not toward zero.
+
+## Product launches: playtest fixes (built) and next proposal (for ChatGPT)
+
+### Why
+Hayden's strategy: watch for product announcements and go with his gut about whether they'll be good, buying heavily on penny stocks. Two problems showed up:
+1. **Free money.** Claude's check: blindly buying every penny announcement earned about +12% a week. Hits were more likely than flops and jumped harder.
+2. **Hits didn't stick.** A hit's pop faded back to even within a week (40% of the move was hype that faded), so Hayden made little even when he was right.
+3. **No clues.** Hayden: "How am I supposed to spot it without employees?"
+
+### Built (live in the ugly test page)
+- **Hits stick:** 80% of a hit or flop is real (was 60%).
+- **Hit odds:** about 50/50 on average, decided by visible business health (from reported margin, growth and runway) plus hidden quality. The numbers are a real clue; employees will later see the hidden part.
+- **Breakout and slow-slide stories:** a hit can start a 20–60 day climb, with "Orders surge…" and "raises outlook again" headlines; a flop can start a slow slide. Rare spontaneous ones too. Breakouts median about +25% over their run; slides about −21%.
+- **Company page clues:**
+  - Business health: Strong / OK / Weak
+  - Past products: "2 hits, 1 flop"
+  - New product coming, with "% since announced"
+  - 🆕 marker in the stock list
+- **`harness/products-check.js`** (buy at the open after an announcement, sell 2 days after the reveal):
+
+  | Strategy | Result per trade |
+  |---|---|
+  | Blind (every announcement) | −1% |
+  | Picky (Strong health, or more hits than flops) | +2.3% |
+  | The ones a picky player would skip | −4.7% |
+
+  Hits now hold after the reveal.
+- **Also built:** hype priced in at the announcement plus a steady build until the reveal ("buy the rumor, sell the news"). Hayden doesn't want this pacing; see below.
+
+### Hayden's direction: slow hype (to build next)
+- **Announcement day stays quiet:** no instant pop, so players can "buy the dip" before anything moves.
+- **Claude's tweak (Hayden approved):**
+  - Stay flat at first.
+  - A little buzz builds only in the last day or two before the reveal ("launch day is close").
+  - Early buyers are rewarded; late buyers pay a bit more for the hype; the leftover buzz comes out at the reveal.
+- **Why it doesn't bring back free money:** hit odds are now about 50/50 unless you read the clues, so buying early is a real bet. The harness check must stay around zero for blind buying.
+
+### Hayden's idea: a floor price (decided: keep it hidden)
+- **The idea:** a company has a floor price that upgrades with hits and downgrades with flops.
+- **It already exists under the hood:** every company has a hidden real worth that the price is pulled toward, and hits raise it while flops lower it.
+- **Why not show it as a hard number:**
+  - It becomes the answer key (below the floor → buy → guaranteed profit; same reason analysts must be imperfect).
+  - It removes penny-stock danger (pennies must be able to go to zero).
+- **Same feel, without the answer key:**
+  - **Now (soft floor):** the 30-day chart shows recent lows ("support") so players can see where a stock has bounced before. Anyone can read it, and it can break.
+  - **Later:** employees estimate real worth ("I think SPRK is worth about $4–5"), fuzzy at first and sharper with skill. That's another reason hiring causes the boxes→stocks flip.
+
+### Watching (next tuning pass)
+- Breakouts lifted two bots:
+  - "Buy cheap, growing companies" now about +39% over 120 days
+  - "Chase yesterday's top gainer" about +7.6%
+
+  Both are a bit high.
+
+### Questions for ChatGPT
+- **Late buzz:** how much, and how many days before the reveal?
+- **Showing support on the chart:** recent low line, shaded band, or a marker?
+- **Breakout clues:** are they readable enough for a solo player, or too easy?
