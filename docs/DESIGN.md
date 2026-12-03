@@ -119,6 +119,13 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ **Penny-stock dangers:** dilution (new shares lower the price), delisting and bankruptcy, and hype spikes that collapse. Where realistic they leave warning signs first (for example, cash running low before a dilution) that careful players and Risk Assessment employees can catch; some are just bad luck.
 - ⬜ Career ranks, titles and unlocks.
 - ⬜ What happens when the player can't cover costs. Direction: unpaid employees work at reduced effort and eventually quit; owned items stay; recovery comes from trading (including small penny-stock plays) and passive income.
+- ✅ **Two money engines: mystery boxes early, stocks late (Hayden).** Early on, buying and flipping mystery boxes (BoxDrop) is the better money. Later, stock trading is.
+  - **What causes the flip: employees (Hayden).** Hiring staff is what makes stocks overtake boxes. Employees add tips, research and more trades, which grow with your money; box profit is capped by stock limits and fixed prices. The flip is a progression moment, not just a dollar amount.
+  - **Guardrails:**
+    - Trading is open from day 1 with small stakes, so players learn it before it becomes the main engine.
+    - Reading hype carries over between boxes and stocks.
+    - Boxes stay meaningful late: bigger boxes unlock, or an employee runs the box business so it becomes passive income.
+  - The harness tracks the crossover (solo vs. with employees). ⬜ Exact numbers, box details and the employee hand-off are open (see brainstorming.md).
 - ✅ **Passive income is the safety net.** Owning businesses brings in a small steady income so a broke player always has something to trade with. It stays well below what trading earns. ⬜ How businesses are bought, what they pay and how they unlock is still open.
 - ⬜ Branching equipment upgrade trees and assigning employees to specialized equipment (Hayden supports; details open).
 - ⬜ Whether item bonuses can push an employee above their potential cap.
