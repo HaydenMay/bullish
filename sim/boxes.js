@@ -1,14 +1,19 @@
 // Mystery-box side hustle (prototype). Seeded, serializable, no UI. Cash lives in the player's Account;
 // methods return amounts and the caller moves the money (account.adjustCash).
 //
-// Economy shape (all tunable): box price = expected market value of its contents × priceFactor.
+// Economy shape (all tunable). Stars are RELATIVE to the box: an item's value is its share of the box price
+// (price ÷ average item count) × tierMultiple[stars] × a small random spread. So ★★★ roughly pays back its share,
+// ★★★★ wins, ★★★★★ is a huge pull, whatever box it came from. Each box's multiples are scaled so the expected
+// contents are worth targetValue × price.
 //   Instant dealer sale pays dealerRate × value → loses on average (dumping every box can't print money).
-//   Marketplace sale pays value × (1 − fee) but takes time → modest profit; hype timing and lucky hits on top.
+//   Marketplace sale pays value × (1 − fee) but takes time → about break-even; hype timing and lucky hits on top.
 import { Rng, hashStr } from './rng.js';
 
 export const BOX_CONFIG = {
   stars: 5,                                   // rarity ladder shown as ★ (names not decided yet)
-  rarityValue: [[4, 15], [15, 50], [50, 180], [180, 700], [700, 4000]],   // base $ range per rarity (log-uniform)
+  tierMultiple: [0.5, 0.9, 1.5, 3, 14],   // item value ÷ its fair share of the box, by stars (shape; rescaled per box)
+  tierSpread: [0.75, 1.3],               // random spread within a star level (log-uniform)
+  targetValue: 1.1,                      // expected contents value ÷ box price
   categories: {
     sneakers: { emoji: '👟', label: 'Sneakers', scale: 1.0 },
     cards:    { emoji: '🃏', label: 'Cards',    scale: 0.8 },
@@ -16,12 +21,11 @@ export const BOX_CONFIG = {
     toys:     { emoji: '🧸', label: 'Toys & retro tech', scale: 0.6 },
   },
   boxes: [
-    { id: 'thrift',    name: 'Thrift Box',    emoji: '📦', items: [2, 3], cats: ['sneakers', 'cards', 'toys'],            odds: [0.62, 0.27, 0.09, 0.018, 0.002], stock: 4, restock: [2, 4] },
-    { id: 'sneaker',   name: 'Sneaker Box',   emoji: '👟', items: [3, 3], cats: ['sneakers'],                              odds: [0.45, 0.33, 0.16, 0.05, 0.01],   stock: 2, restock: [1, 3] },
-    { id: 'estate',    name: 'Estate Box',    emoji: '🗝️', items: [3, 5], cats: ['watches', 'cards', 'toys', 'sneakers'], odds: [0.38, 0.34, 0.19, 0.07, 0.02],   stock: 1, restock: [1, 2] },
-    { id: 'collector', name: 'Collector Box', emoji: '💎', items: [3, 4], cats: ['watches', 'sneakers', 'cards'],          odds: [0.18, 0.34, 0.29, 0.14, 0.05],   stock: 1, restock: [1, 1] },
+    { id: 'thrift',    name: 'Thrift Box',    emoji: '📦', price: 40,  items: [2, 3], cats: ['sneakers', 'cards', 'toys'],            odds: [0.62, 0.27, 0.09, 0.018, 0.002], stock: 4, restock: [2, 4] },
+    { id: 'sneaker',   name: 'Sneaker Box',   emoji: '👟', price: 120, items: [3, 3], cats: ['sneakers'],                              odds: [0.45, 0.33, 0.16, 0.05, 0.01],   stock: 2, restock: [1, 3] },
+    { id: 'estate',    name: 'Estate Box',    emoji: '🗝️', price: 300, items: [3, 5], cats: ['watches', 'cards', 'toys', 'sneakers'], odds: [0.38, 0.34, 0.19, 0.07, 0.02],   stock: 1, restock: [1, 2] },
+    { id: 'collector', name: 'Collector Box', emoji: '💎', price: 750, items: [3, 4], cats: ['watches', 'sneakers', 'cards'],          odds: [0.18, 0.34, 0.29, 0.14, 0.05],   stock: 1, restock: [1, 1] },
   ],
-  priceFactor: 0.88,             // box price ÷ expected market value of contents
   dealerRate: 0.7,               // instant sale pays this share of current value
   marketFee: 0.1,                // marketplace takes this cut
   listSellChancePerTick: 0.05,   // at asking = value: usually sells within ~20 ticks (¼ of a session)
@@ -41,13 +45,15 @@ const RARE_TAGS = ['', '', 'Limited', 'Signed', '1 of 100'];
 
 const logUni = (r, [a, b]) => Math.exp(r.range(Math.log(a), Math.log(b)));
 
-export function expectedBoxValue(cfg, box) {
-  // expected market value at neutral hype (mean of log-uniform on [a,b] = (b-a)/ln(b/a))
-  const m = cfg.rarityValue.map(([a, b]) => (b - a) / Math.log(b / a));
-  const catScale = box.cats.reduce((s, c) => s + cfg.categories[c].scale, 0) / box.cats.length;
-  const perItem = box.odds.reduce((s, p, i) => s + p * m[i], 0) * catScale;
-  return perItem * (box.items[0] + box.items[1]) / 2;
+const spreadMean = ([a, b]) => (b - a) / Math.log(b / a);   // mean of log-uniform on [a, b]
+// per-box value of one item at each star level (before the random spread), scaled so contents average targetValue × price
+export function tierValues(cfg, box) {
+  const share = box.price / ((box.items[0] + box.items[1]) / 2);
+  const raw = box.odds.reduce((s, p, i) => s + p * cfg.tierMultiple[i], 0) * spreadMean(cfg.tierSpread);
+  const k = cfg.targetValue / raw;
+  return cfg.tierMultiple.map((m) => share * m * k);
 }
+export function expectedBoxValue(cfg, box) { return box.price * cfg.targetValue; }
 
 export class BoxShop {
   constructor(seed, cfg = BOX_CONFIG) {
@@ -62,7 +68,7 @@ export class BoxShop {
   toJSON() { return { ...this, cfg: undefined, r: this.r.state() }; }
   static fromJSON(o, cfg = BOX_CONFIG) { const b = new BoxShop(0, cfg); Object.assign(b, structuredClone({ ...o, r: undefined })); b.r = new Rng(o.r); return b; }
 
-  price(boxId) { const b = this.box(boxId); return Math.round(expectedBoxValue(this.cfg, b) * this.cfg.priceFactor); }
+  price(boxId) { return this.box(boxId).price; }
   box(id) { return this.cfg.boxes.find((b) => b.id === id); }
   value(item) { return item.base * Math.exp(this.hype[item.cat]); }
   dealerOffer(item) { return Math.round(this.value(item) * this.cfg.dealerRate * 100) / 100; }
@@ -119,7 +125,7 @@ export class BoxShop {
     for (let i = 0; i < n; i++) {
       let u = r.next(), stars = 0; while (stars < b.odds.length - 1 && u > b.odds[stars]) { u -= b.odds[stars]; stars++; }
       const cat = r.pick(b.cats), N = NAMES[cat];
-      const base = Math.round(logUni(r, this.cfg.rarityValue[stars]) * this.cfg.categories[cat].scale * 100) / 100;
+      const base = Math.round(tierValues(this.cfg, b)[stars] * logUni(r, this.cfg.tierSpread) * 100) / 100;
       const name = [RARE_TAGS[stars], r.pick(N.a), r.pick(N.b), `"${r.pick(N.c)}"`].filter(Boolean).join(' ');
       const it = { id: this.nextId++, cat, name, stars: stars + 1, base, day, status: 'owned', from: p.box };
       this.items.push(it); got.push(it);

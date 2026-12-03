@@ -538,7 +538,7 @@ function boxesHtml() {
   const eta = (p) => p.arriveDay > m.s.day ? 'tomorrow morning' : `~${Math.max(0, Math.round((p.arriveTick - m.s.tick) * 5))} min`;
   return `
     <div class="sitehead"><b>📦 BoxDrop</b><span class="small dim">mystery boxes · fast shipping</span></div>
-    <div class="small dim">Mystery boxes: 2–5 random collectibles each. Most boxes are worth less than you paid; sometimes you pull something huge. Ordered during the day → arrives later today. After hours → tomorrow morning.</div>
+    <div class="small dim">Mystery boxes: 2–5 random collectibles each. Stars are relative to the box: ★★★ about pays its share, ★★★★ is a win, ★★★★★ is huge. About half of boxes lose a little. Ordered during the day → arrives later today. After hours → tomorrow morning.</div>
     <h3>Shop</h3>
     ${B.cfg.boxes.map((b) => { const pr = B.price(b.id), st = B.stock[b.id];
       return `<div class="row spread" style="margin:6px 0"><div>${b.emoji} <b>${b.name}</b> <span class="dim small">${b.items[0] === b.items[1] ? b.items[0] : b.items.join('–')} items · ${b.cats.map((c) => B.cfg.categories[c].emoji).join('')}</span><div class="small ${st ? 'dim' : 'down'}">${st ? st + ' left' : 'Sold out — restocks during the day'}</div></div>
@@ -576,18 +576,19 @@ function startReveal(pkgId) {
   $('rvBox').onclick = () => {
     const got = B.open(pkgId, G.market.s.day); save();
     const price = B.price(p.box), total = got.reduce((s, x) => s + B.value(x), 0);
-    el.innerHTML = `<div class="dim small" style="margin-bottom:6px">${box.name} · paid ${money(price)}</div><div id="rvList" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+    el.innerHTML = `<div class="dim small">${box.name} · paid ${money(price)}</div><div id="rvRun" style="margin:4px 0 6px">So far ${money(0)} of ${money(price)}</div><div id="rvList" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
       <div id="rvSum" class="hidden" style="margin-top:10px;text-align:center"></div><div class="row" style="margin-top:12px"><button id="rvSkip">Skip</button><button class="primary hidden" id="rvDone">Done</button></div>`;
-    let i = 0, timer = 0;
+    let i = 0, timer = 0, run = 0;
+    const bump = (it) => { run += B.value(it); const d = run - price; $('rvRun').innerHTML = `So far <b>${money(run)}</b> of ${money(price)} ${d >= 0 ? '<span class="up">✓ paid back</span>' : ''}`; };
     const show = () => {
       if (i >= got.length) { $('rvSkip').classList.add('hidden'); $('rvDone').classList.remove('hidden'); const d = total - price;
         $('rvSum').classList.remove('hidden'); $('rvSum').innerHTML = `Worth about <b>${money(total)}</b> <span class="${cls(d)}">(${d >= 0 ? '+' : ''}${money(d)})</span>${total >= price * 3 ? '<div class="big">🤯 Huge pull!</div>' : ''}`; return; }
-      const it = got[i++], c = B.cfg.categories[it.cat];
+      const it = got[i++], c = B.cfg.categories[it.cat]; bump(it);
       $('rvList').insertAdjacentHTML('beforeend', `<div class="pull s${it.stars}"><div class="row spread"><span style="font-size:24px">${c.emoji}</span><span class="stars">${stars(it.stars)}</span></div><div>${it.name}</div><div class="small dim">${c.label} · worth about ${money(B.value(it))}</div></div>`);
       timer = setTimeout(show, it.stars >= 4 ? 1400 : 750);
     };
     show();
-    $('rvSkip').onclick = () => { clearTimeout(timer); while (i < got.length) { const it = got[i++], c = B.cfg.categories[it.cat]; $('rvList').insertAdjacentHTML('beforeend', `<div class="pull s${it.stars}"><div class="row spread"><span style="font-size:24px">${c.emoji}</span><span class="stars">${stars(it.stars)}</span></div><div>${it.name}</div><div class="small dim">${c.label} · worth about ${money(B.value(it))}</div></div>`); } show(); };
+    $('rvSkip').onclick = () => { clearTimeout(timer); while (i < got.length) { const it = got[i++], c = B.cfg.categories[it.cat]; bump(it); $('rvList').insertAdjacentHTML('beforeend', `<div class="pull s${it.stars}"><div class="row spread"><span style="font-size:24px">${c.emoji}</span><span class="stars">${stars(it.stars)}</span></div><div>${it.name}</div><div class="small dim">${c.label} · worth about ${money(B.value(it))}</div></div>`); } show(); };
     $('rvDone').onclick = () => { el.classList.add('hidden'); G.boxDirty = true; render(); };
   };
 }
