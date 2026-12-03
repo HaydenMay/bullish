@@ -16,17 +16,17 @@
 - Cause log (internal plus a public explanation layer).
 - Buy-side availability that refills during the session; unlimited sells; player orders don't move the chart.
 
-### Daily loop
+### Daily loop (✅ approved)
 
 - Pre-market report → live session → closing bell summary → after hours → next day.
 - Session length to test: 2–4 minutes. Pause and speed controls (1x, 2x, 4x).
 - Save and resume; no offline progression.
 
-**Claude's recommendations for review (not locked):**
+**Details (✅ approved):**
 - Only the live session is timed. Pre-market, the closing bell summary and after hours wait for the player and end with a "Next" button.
 - Start at a 3-minute session (78 ticks ≈ 2.3 s per tick at 1x). The length is a setting, so playtests can try 2–4 minutes.
 - Pausing is free and allowed anytime. Player orders don't move prices, so pausing can't be exploited; it just gives time to think.
-- Add a "Skip to close" button: it fast-forwards the rest of the session (the same simulation, just run instantly), so slow days don't drag.
+- "Skip to close" is a **dev/test setting only** for the slice (off for players). If Hayden keeps reaching for it while playtesting, that tells us sessions drag, and the fix should be the session itself (length, events, pacing) rather than a skip button.
 - Autosave at the start of every phase and when the app is closed. Reloading mid-session resumes at the same tick, already tested in the harness.
 - The game never advances while the app is closed. If offline progression or passive income ever plays out while away, that's a later decision.
 
