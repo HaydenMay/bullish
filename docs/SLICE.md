@@ -8,9 +8,9 @@
 
 ## In scope
 
-### Market
+### Market (✅ approved)
 
-- About 50 fictional companies across about 5 sectors, mixed sizes from penny stocks to large companies.
+- ✅ Start small: about 15–20 fictional companies across 3 sectors for early testing (harness and ugly playable), growing to about 50 across about 5 sectors once research and the analyst are being tested. Mixed sizes from penny stocks to large companies. Company and sector counts are settings.
 - Hidden fundamentals and trajectories, price driven by the approved layers, intraday ticks plus daily updates, regimes, attention and volume.
 - A starter set of events: earnings against expectations, a few company events, sector news and one market-wide shock type.
 - Cause log (internal plus a public explanation layer).
