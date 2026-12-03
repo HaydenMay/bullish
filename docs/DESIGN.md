@@ -1,0 +1,138 @@
+# This Is Bullish! — Design
+
+The single source of truth for what the game **is**. Only decisions live here; discussion and history live in [`brainstorming.md`](../brainstorming.md). Numbers are tuning values unless stated otherwise; every value in the game should be tunable.
+
+**Status tags**
+
+- ✅ **Locked:** Hayden approved it.
+- 🟡 **Needs Hayden:** Claude and ChatGPT agree; waiting on Hayden's confirmation.
+- ⬜ **Open:** still being designed.
+
+Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstorming.md` and bring settled topics here.
+
+---
+
+## 1. Premise
+
+- ✅ The player quits a boring 9-to-5 after a pop-up ad shows a grinning trader on a yacht, moves back into their childhood bedroom, and starts day trading with their savings.
+- ✅ Short (about 20–30 seconds), skippable, comedic intro built with the toy-style character system. Light premise, not a story-heavy game.
+- ⬜ The yacht as an optional endgame purchase or achievement (idea only).
+
+## 2. Game identity and daily loop
+
+- ✅ **Day trading first.** Live intraday sessions are the core; holding stocks for days is a second playstyle on the same market.
+- ✅ **Daily loop modeled on TCG Card Shop Simulator:**
+  1. **Pre-market report:** overnight news, finished research, today's scheduled earnings, watchlist.
+  2. **Live session:** compressed trading day with pause and speed controls.
+  3. **Closing bell wind-down:** end-of-day summary (profit and loss, expenses, what moved and why, highlights).
+  4. **After hours:** queue research, hire, buy upgrades, then next day.
+- ✅ Clear end-of-day summary and "one more day" pacing.
+- 🟡 The shop opens after the first closing bell, so purchases happen in the after-hours phase and the first upgrade comes right after the first session.
+
+## 3. Market
+
+✅ Approved as a whole (the "Proposed agreed list" in brainstorming):
+
+- **Companies:** fictional, procedurally generated, no real tickers. Each has hidden fundamentals (growth, profitability, debt and cash, management, competitive strength, sector sensitivity, volatility, hype appeal) and a hidden trajectory that improves or declines over time. Fair value is an internal anchor, never shown, and not a promised future price.
+- **Price:** moves by returns driven by a pull toward the valuation anchor, sentiment (hype and panic that fade), decaying momentum, sector and market shocks, events, and regime-based noise. Prices never go negative; bankruptcy and delisting are explicit events.
+- **Two clocks:** intraday ticks for price, volume, sentiment and trades; daily updates for fundamentals, regimes, research, employees and expenses. Seeded and deterministic, independent of frame rate and playback speed.
+- **Day structure:** see section 2. Positions can be held overnight; overnight earnings cause opening gaps.
+- **No offline progression.** Save and resume exactly where the player left off.
+- **Events:** earnings judged against expectations (beating or missing what the market expected, not just good or bad); company, sector and market-wide events with eligibility conditions and cooldowns so stories stay coherent; foreseeability graded, not a yes/no tag.
+- **Information layers:** public (price and volume chart, basic stats, headlines, published earnings, upcoming events), research-gated (estimates of hidden health with uncertainty, warning signs), and never visible (true values, the valuation anchor, future events). Some warning signs are visible in public data.
+- **Attention and volume:** each company's attention changes over time and affects how fast it gets repriced and how much it trades. Volume is meaningful, not decorative.
+- **Cause log:** every price move records its causes (multiple allowed), with an internal layer for debugging and learning and a separate public explanation layer, so the UI never leaks hidden state.
+- **Player research from day one.** Employees upgrade a loop that already works.
+- **Size:** about 50 companies across about 5 sectors for the first playable slice; the final size is open.
+
+## 4. Trading
+
+- ✅ **Buying uses visible availability.** Each stock shows "Available now: X shares at $Y." The player can buy up to that amount at exactly the listed price.
+  - Availability refills gradually during the session, not once a day. New shares come at the current price.
+  - Availability follows trading activity and attention: big, busy companies effectively never run out; small penny stocks do. A stock that goes viral frees up more shares.
+  - Refill rates are tuning values.
+- ✅ **Selling is unlimited** at the listed price, so the player can always exit a falling stock.
+- ✅ **Player orders never move the public chart.** This blocks pump-and-dump exploits.
+- ✅ **Penny stocks are open to everyone from day one,** at every wealth level. Big wins for small accounts are part of the fun; the buy-side availability keeps rich players from scaling them infinitely.
+- ✅ **Order controls:**
+  - Buy and Sell modes, with an editable whole-share quantity.
+  - `-25% | -10% | +10% | +25%` buttons that step by percentages of the maximum (Buy: what's affordable, capped by availability; Sell: everything owned).
+  - Buy All and Sell All fill in the maximum but don't trade; Confirm Buy or Confirm Sell executes.
+  - The screen shows quote, availability, shares owned, cash, selected quantity and percentage, and total cost or proceeds. Orders are revalidated at confirmation.
+- ✅ **The order screen pauses the market** by default. An optional "Live orders" setting (off by default) keeps it running for players who want the pressure.
+- ✅ Cash-only buying and selling in the first slice, with a small fee or spread.
+- ⬜ Limit and stop orders (candidate unlock), short selling, options, margin.
+
+## 5. Research and employees
+
+✅ Agreed direction (from the start of brainstorming):
+
+- Employees are procedurally generated people (using the character system) who help the player trade better as the business grows.
+- They find potential risers and fallers, overlooked companies, and high-risk, high-reward bets, both on their own and on assignments.
+- They write **research reports, not buy buttons:** estimated upside and downside, confidence, time horizon, catalysts and evidence. The player makes every decision.
+- Each has strengths, weaknesses, and potential that's partly hidden when hired.
+- They improve by doing relevant work, up to individual caps, and learn from their mistakes.
+- Personality fits their strengths (a strong risk analyst tends to be cautious) but isn't the same as skill.
+- Employees only use evidence available at the time, never hidden or future simulation data.
+
+🟡 Refinements Claude and ChatGPT agree on:
+
+- **Personality skews the numbers,** not just the dialogue (optimists inflate upside, cautious people pad downside), with a different strength for each person. Skill controls accuracy; personality controls bias.
+- **Visible track record** per employee: hit rate, average error, which direction they lean, notable finds and caught risks, plus sample counts so a few lucky calls don't look like genius. Recommendations are graded even when the player doesn't act on them.
+- **Learning is judged against what was knowable** at the time; no penalties for unforeseeable events, which also prevents farming experience from random losses.
+- **Seven attributes kept for now:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector-wide alerts). Merge some if playtesting shows overlap.
+- **Two horizons:** technical types feed intraday alerts; fundamental types feed multi-day theses.
+
+⬜ Open: archetype list, how potential is shown and revealed, research duration and capacity, growth rates, salaries, staff limits, training, extra roles.
+
+## 6. Economy and progression
+
+- ✅ **$2,500 starting cash** (first test value).
+- ✅ **Living at home:** rent is $0 in the childhood bedroom. Moving to an office is the first recurring bill and a milestone. Example: Small office, $500/day rent, $10,000 initial cost (placeholders).
+- ✅ **Trading stays the main and most lucrative way to get rich.**
+- ✅ **Items use slots:** each space has a fixed number of slots, and each slot holds one item.
+  - Upgrading replaces, never stacks (Discovery +5% → +10% is +10%, not +15%).
+  - **Functional equipment** has clear effects and applies to the whole team (for example, a monitor boosting Discovery).
+  - **Decoration** is mainly for looks and can carry tiny bonuses, limited by decor slots.
+  - Item bonuses are capped per attribute overall.
+- 🟡 The office move screen shows what the move unlocks (desks, slots) next to rent and cost.
+- 🟡 Office tiers that grow visibly, like the card shop: bedroom → small office → office floor → trading floor, with employees working in the space.
+- 🟡 Anything the player buys is owned permanently and never repossessed. (Hayden doesn't want Monopoly-style mortgaging that undoes progress.)
+- 🟡 Penny-stock dangers: dilution, delisting and bankruptcy, and hype spikes that collapse, with foreseeable warning signs where realistic.
+- ⬜ Career ranks, titles and unlocks.
+- ⬜ What happens when the player can't cover costs (recovery rules).
+- ⬜ Passive-income businesses as a small safety net (Hayden's idea; must stay well below trading income).
+- ⬜ Branching equipment upgrade trees and assigning employees to specialized equipment (Hayden supports; details open).
+- ⬜ Per-desk gear versus office-wide only; whether item bonuses can exceed an employee's potential cap.
+- ⬜ Managing client money late game, endgame and prestige, taxes and loans, daily and weekly goals.
+- ⬜ Pacing targets to test: meaningful trade in 5 minutes, first upgrade by 10, a strategy forming by 20, first employee at 30–45, first office at 60–90. These are hypotheses, not promises.
+
+## 7. Characters and cosmetics
+
+✅ Built and approved:
+
+- Low-poly vinyl-toy characters in three.js. Body and face are built in code; hair and outfits are sculpted (ChatGPT concept in magenta → Tripo → automatic cut and fit). Everything recolors from palettes.
+- Hair: Curly mop (default), Short wavy, Spiked, Afro, Side part, Curly top, Buzz, Bald.
+- Outfits: Hoodie, Sweatshirt, Button-up, Quarter-zip, Suit with pants, T-shirt.
+- Face: drawn on, three eye styles, moods (neutral, happy, smug, shocked, stressed, angry) and blinking. Moods can be driven by gameplay.
+- Outfits are skinned to the body, so sleeves move with the arms.
+- ✅ **Cosmetics are invited, never forced.** Unlocking makes an item available; nothing auto-equips or is required.
+- ⬜ Art backlog: sculpted T-shirt, shoes, separate tie color, accessories, walk cycle, intro scene props.
+
+## 8. Test harness
+
+- ✅ Built alongside the first slice. It runs the real simulation headless with no 3D or UI, across many seeds, with simulated player types.
+- ✅ Rich, AI-readable output (`config.json`, `summary.json`, `events.jsonl`), so an AI can investigate results and explain them to Hayden in plain language.
+- ✅ Measures balance (returns, risk, liquidity, progression gaps, exploits). Playtesting measures fun; neither replaces the other.
+- 🟡 Keep version 1 small (accounting and liquidity checks, returns and drawdown by player type and account size, how often the buy limit is hit, time to first upgrade, progression droughts) and grow it as systems land. Each batch also writes a plain-English `report.md`.
+
+---
+
+## Superseded ideas (don't revive without a new decision)
+
+- Daily price ticks only (replaced by intraday sessions plus daily updates).
+- A fixed 60–65% research hit-rate target (replaced by seeded strategy comparisons).
+- Slippage and price-impact buying (replaced by visible buy-side availability).
+- Decor as cosmetic only with no bonuses (replaced by the slot system with small capped bonuses).
+- Forced downsizing when broke (rejected by Hayden; recovery rules are open).
+- Rank-gated outfits that track the career (replaced by "invited, never forced").

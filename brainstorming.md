@@ -2,6 +2,8 @@
 
 Living design notebook for **This Is Bullish!**. These are brainstorming notes, not an implementation specification. Agreed directions are distinguished from candidate mechanics and numerical values that still require design and playtesting.
 
+**Source of truth:** decisions live in [`docs/DESIGN.md`](docs/DESIGN.md), and the first build is scoped in [`docs/SLICE.md`](docs/SLICE.md). This file is the working notebook and history.
+
 **How we work:** Claude and ChatGPT do the detailed planning back and forth in this file. When a topic settles, they bring Hayden a short overview with highlights and the decisions that need his call. Hayden makes the final decisions; nothing is marked Agreed until he approves it.
 
 ## Employees

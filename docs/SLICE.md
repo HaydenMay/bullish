@@ -1,0 +1,76 @@
+# First playable slice
+
+**Status: 🟡 Draft for Hayden's approval.** Nothing gets built until Hayden approves this. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md); where it needs a 🟡 item, that's marked.
+
+## Question this slice answers
+
+**Is trading in this market fun on its own, and does research make a real difference?** If the answer is no, we fix the market before building anything bigger.
+
+## In scope
+
+### Market
+
+- About 50 fictional companies across about 5 sectors, mixed sizes from penny stocks to large companies.
+- Hidden fundamentals and trajectories, price driven by the approved layers, intraday ticks plus daily updates, regimes, attention and volume.
+- A starter set of events: earnings against expectations, a few company events, sector news and one market-wide shock type.
+- Cause log (internal plus a public explanation layer).
+- Buy-side availability that refills during the session; unlimited sells; player orders don't move the chart.
+
+### Daily loop
+
+- Pre-market report → live session → closing bell summary → after hours → next day.
+- Session length to test: 2–4 minutes. Pause and speed controls (1x, 2x, 4x).
+- Save and resume; no offline progression.
+
+### Screens (phone first)
+
+1. **Pre-market:** headlines, today's earnings, finished research, watchlist.
+2. **Session:** one focused chart (price and volume candles), watchlist, movers list, search, clock and speed controls.
+3. **Order screen:** the approved controls (Buy and Sell, percentage buttons, Buy All and Sell All, Confirm), paused by default, with a "Live orders" setting.
+4. **Portfolio:** cash, holdings, realized and unrealized profit and loss.
+5. **Company page:** public info and any research results.
+6. **Closing bell summary:** profit and loss, what moved and why, highlights.
+7. **After hours:** queue research and a placeholder shop with a few test items (🟡 shop opens after the first closing bell).
+
+### Research
+
+- **Personal research** from day one: pick a company, it takes time, and returns an estimate with uncertainty plus warning signs.
+- **One analyst** (single type) who writes reports with upside, downside, confidence, horizon and evidence, so we can test whether employees add value. No hiring screen, salaries or skill growth yet.
+
+### Starting state
+
+- $2,500 cash, home bedroom, $0 rent.
+- The player's character in the existing customizer style. No 3D office yet; the character can appear in the summary and briefing as a reaction face using moods.
+
+### Test harness v1 (🟡 scope)
+
+- Runs the real simulation headless across many seeds and account sizes.
+- Player types: random baseline, beginner, day trader, investor, and research-informed.
+- Checks: accounting and availability rules never break; returns and drawdown by player type and account size; how often the buy limit is hit; small-account jackpot rate; time to first affordable upgrade; progression gaps.
+- Output: `config.json`, `summary.json`, `events.jsonl`, plus a plain-English `report.md`.
+
+## Out of scope (later)
+
+- Hiring, multiple employees, salaries, skill growth, track records UI.
+- Offices, rent, office tiers, equipment and decor slots (beyond test items).
+- Career ranks, passive income, client money, endgame.
+- Limit and stop orders, shorting, options, margin.
+- The intro cinematic, the 3D office scene, walk cycle, new art.
+- Final balance numbers.
+
+## Done when
+
+- A new player can make a meaningful trade within about 5 minutes and understand why a stock moved afterward.
+- Across many seeds, random trading roughly matches the market after costs, research-informed play does measurably better on average, and big wins still happen.
+- No exploits found by the harness (splitting orders, round trips, pause or save tricks).
+- It's comfortable to play on a phone at normal speed.
+- Hayden plays it and decides it's fun enough to build on.
+
+## Build order (once approved)
+
+1. Market simulation and cause log (headless).
+2. Harness v1 on top of it, then tune until the market behaves believably.
+3. Trading rules and portfolio.
+4. Screens and the daily loop.
+5. Personal research, then the analyst.
+6. Playtest, tune, repeat.
