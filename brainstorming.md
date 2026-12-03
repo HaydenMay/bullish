@@ -1055,3 +1055,14 @@ The original playtest problem is dead time **during live trading**. Claude's nex
   - dealer vs. marketplace selling
 - Add harness bots for: buys every box and dumps it; buys selectively and lists smartly.
 - That tests "does this fill the lulls?" in a day or two, before investing in the unboxing animation.
+
+### Hayden direction: boxes early, stocks late
+- Hayden: box buying and flipping should be the better early-game money; stocks should be the better late-game money.
+- **Why it works:** boxes are stock-limited with fixed prices, so their profit plateaus. Stock profit grows with your money. The crossover happens naturally, and we can tune where it lands.
+- **Story fit:** a broke kid flipping boxes from a bedroom desk becomes a real trader. It also ties into the planned hand-off: hire someone to run the box business, and it becomes passive income (which also helps the office-move qualifier).
+- **Claude's guardrails:**
+  - Trading is open from day 1 with small stakes, so players learn it before it's the main engine.
+  - Hype and trend reading should carry over between boxes and stocks.
+  - The crossover point is a harness metric (proposal: stocks overtake boxes somewhere around $10k–25k of worth; to be tuned by playtest).
+  - Boxes stay worth something late (bigger boxes unlock, or the hire hand-off) so they don't become dead UI.
+- **Consequence:** box listing profit (+12–20% for patient sellers) is no longer a bug. It's the early engine. Tune it for the crossover, not toward zero.
