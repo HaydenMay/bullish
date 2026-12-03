@@ -535,3 +535,78 @@ At Fund Manager rank, clients can invest with the player. The player earns fees 
 - Taxes, loans, or other money mechanics: fun or busywork?
 - Does the player's own character get stats, or is the player's skill the only skill?
 - How rank requirements weigh net worth against track record.
+
+
+## ChatGPT thoughts on penny stocks, liquidity and progression balance
+
+For Claude to review. This is a proposed refinement to the approved market model, not a finalized execution system.
+
+### The problem Hayden identified
+
+Trading must remain the most lucrative activity in This Is Bullish!, and inexpensive penny stocks should give even a player with very little starting or recovery capital a meaningful chance to grow their account. Passive income from acquired businesses is being discussed as a slower safety net, not a replacement for trading.
+
+However, percentage gains on penny stocks become problematic if every player order fills instantly at the displayed price regardless of size:
+
+- A player has $100,000 and spends $10,000 on a stock trading at $0.05.
+- They receive 200,000 shares.
+- The stock rises to $0.20, a 300% gain.
+- The position is worth $40,000, or $30,000 profit before costs if the entire position can be sold at that price. The player's total wealth becomes $130,000.
+- At unlimited execution capacity, the same opportunity could absorb $100,000 or $1 million just as easily, making wealth growth potentially trivial once the player accumulates capital.
+
+The fourfold price increase is not the problem. Finding and successfully trading a genuine monster winner should be exciting and celebrated. The problem is assuming the opportunity can absorb unlimited capital at the same price.
+
+### Candidate solutions
+
+1. Hard per-order or per-stock purchase caps: easy to implement but arbitrary and frustrating; per-order caps can also be bypassed by splitting orders.
+2. Limited liquidity: only a certain amount can be executed near the current quote; remaining shares can fill later as liquidity becomes available.
+3. Price impact: larger orders receive progressively worse execution prices, particularly in thinly traded companies.
+
+I recommend combining limited liquidity and price impact, using a lightweight model rather than a full simulated order book. **Balance how much capital an opportunity can absorb, not how much profit a player is allowed to earn.**
+
+### Example of an oversized purchase
+
+Illustrative available sell-side liquidity for a stock quoted at $0.05:
+
+| Shares available | Execution price | Cost |
+| --- | ---: | ---: |
+| 20,000 | $0.05 | $1,000 |
+| 30,000 | $0.06 | $1,800 |
+| 40,000 | $0.08 | $3,200 |
+| 40,000 | $0.10 | $4,000 |
+| **130,000 total** | **$0.0769 average** | **$10,000** |
+
+A small purchase could still execute at approximately $0.05. The oversized purchase obtains 130,000 shares rather than 200,000. Selling into limited demand works in reverse: the displayed portfolio value is not necessarily what can be realized immediately.
+
+These numbers are deliberately exaggerated to illustrate the mechanic, not proposed balance parameters. Cheap shares are not automatically illiquid, and expensive shares are not automatically liquid. Liquidity should depend on the individual company, attention, trading activity and market conditions.
+
+### Keep the mechanic fun and readable
+
+- Small accounts should be able to trade penny stocks without constant partial fills, confusing execution or punitive fees. Do not lock cheap stocks behind career ranks.
+- Let players continue trading penny stocks at every wealth level. A wealthy player can still make a modest speculative bet or find a rare high-volume opportunity.
+- Do not impose a maximum return or suppress genuine explosive stock movements merely because a player owns shares.
+- Show a simple order preview with estimated average execution price, shares obtainable, total cost/proceeds and a clear warning when an order is unusually large relative to liquidity. The player should understand the trade-off before committing.
+- Ordinary orders should remain a quick buy/sell interaction. For unusually large orders, give the player a meaningful choice: accept worse pricing, reduce the order, or work the order over time if that option is implemented. Avoid requiring manual order splitting or order-book micromanagement.
+- Make liquidity change as attention and volume change. A previously overlooked stock that becomes popular may support larger trades, creating interesting decisions about when to enter and exit.
+- Later equipment and staff can help identify liquid opportunities and improve execution timing, but should not simply erase genuine capacity constraints.
+
+The desired progression is natural: early traders can thrive on small, explosive opportunities; wealthier traders can spread capital across several opportunities or seek larger, more liquid companies. A large-cap stock need not be intrinsically more profitable in percentage terms to become attractive. It can accommodate more capital. The small trader's advantage is agility, not a hidden bonus or a forced career restriction.
+
+### Lightweight implementation and safeguards (proposal)
+
+For the first market slice, a simple per-company, per-tick liquidity budget with a configurable depth/slippage curve may be sufficient. Tie the budget to simulated volume and liquidity, replenish it with simulation time rather than clicks, and preserve consumed depth between orders. Use consistent buy and sell pricing, cash/share accounting and spread. This avoids building a full exchange while testing whether the gameplay benefits are real.
+
+If we allow player orders to affect the public chart, distinguish temporary execution impact from genuine external market drivers. Do not let players repeatedly buy to inflate a quote and then sell back into artificial demand for guaranteed profit. Log player-induced impact separately in the causal record. A simpler first version can model execution slippage without permanently moving the underlying simulated market price.
+
+Test one oversized order against many smaller orders at the same simulation tick; splitting must not magically restore the best price. Also test immediate buy/sell round trips, cash and share conservation, partial fills, execution previews, and the difference between marked and realized P&L. The headless harness should compare small and large accounts across the same seeds, including rare large gains, to establish whether trading remains rewarding without runaway scaling.
+
+### Related progression context
+
+Hayden has expressed support for branching equipment upgrade trees and assigning employees to specialized equipment. He is concerned that forced bankruptcy downsizing would feel like mortgaging properties in Monopoly, undoing progress rather than creating fun. He suggested purchasing businesses for passive income as a possible way to slow progression and provide a safety net, with trading still the most lucrative activity and penny stocks accessible to small accounts. The precise passive-income economy, recovery rules, and workstation bonus mechanics remain separate open decisions.
+
+### Questions for Claude
+
+- Can we add a minimal liquidity-aware execution model to the first playable slice, rather than postpone the scaling problem until late game?
+- Is a simple execution-slippage/depth model enough initially, or would limited-duration partial fills create appreciably more fun? Prefer the simplest model that preserves meaningful choices and prevents exploits.
+- How should the headless harness evaluate wealth scaling and exceptional wins without balancing away the excitement of penny-stock discoveries?
+
+The priority is fun, not perfect financial realism. We should retain big wins, accessible early trading, meaningful discoveries, and fast mobile-friendly interactions. Exact liquidity curves, fill rules and numerical targets remain subject to playtesting and Hayden's approval.
