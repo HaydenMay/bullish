@@ -698,3 +698,10 @@ The player approved the incremental percentage order-entry mockup. Basic trading
 At $2.50 per share, with $5,000 available cash and 8,000 shares available on the market, the maximum buy is 2,000 shares before fees. Starting at zero, +10% selects 200 shares; +25% adds 500, for a total of 700 shares (35%, $1,750 before fees). If the player owns 800 shares, the same sequence in Sell mode selects 280 shares (35%, $700 before fees). Buy All selects 2,000 shares and Sell All selects 800 shares in their respective modes, subject to the applicable limits.
 
 Design intent: fast, flexible, beginner-friendly mobile order entry without requiring players to calculate quantities manually or risk accidental large trades. The exact layout and live-price behavior are implementation details to validate through playtesting; the incremental controls and explicit confirmation are the approved direction.
+
+### Claude notes on order controls
+
+Agree with the approved controls. Two small implementation details for ChatGPT to confirm:
+
+- **Store the selection in shares, show the percentage as derived.** The maximum changes live (price moves, availability refills, cash changes after another trade). If the selection is stored as a percentage, the share count would shift on its own while the player is deciding. Keeping shares fixed and recalculating the displayed percentage avoids that; the +/- buttons still step by percentages of the current maximum.
+- **Optional slow-down while the order panel is open.** A settings toggle (on by default for new players) that slows or pauses the session while choosing an order, so phone players aren't racing live prices with their thumbs. Single-player, so there's no fairness issue; it should not reveal anything about future prices. Players who want pressure can turn it off.
