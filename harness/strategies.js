@@ -76,6 +76,19 @@ export const PROFILES = {
     },
   },
 
+  // blindly follows the public analysts: holds the 4 most-loved stocks with room to their price target; checks every 2 days
+  followAnalysts: {
+    onTick(ctx) {
+      if (ctx.tick !== 5 || ctx.day % 2 !== 0) return;
+      const score = (c) => c.analysts.buyShare + 0.5 * Math.log(c.analysts.avgTarget / c.price);
+      const ok = ctx.list().filter((c) => c.analysts && c.analysts.count > 0 && c.analysts.buyShare >= 0.6 && c.analysts.avgTarget > c.price * 1.05);
+      const ranked = ok.sort((a, b) => score(b) - score(a)), keep = new Set(ranked.slice(0, 6).map((c) => c.id)), buy = ranked.slice(0, 4);
+      for (const h of holdings(ctx)) if (!keep.has(h.id)) ctx.sell(h.id, h.n);
+      const want = buy.filter((c) => !ctx.positions()[c.id]);
+      want.forEach((c, i) => ctx.buy(c.id, spend(ctx, c.id, 1 / (want.length - i))));
+    },
+  },
+
   // research-informed (an analyst-level skill): uses noisy estimates of value gap, trend and warnings
   researcher: researchProfile({ skill: 60, perDay: 3, label: 'analyst' }),
   // the player's own research early in the game: weaker and slower

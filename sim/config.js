@@ -89,6 +89,19 @@ export const DEFAULT_CONFIG = {
   },
 
   // ---- trading ----
+  analysts: {                      // public "What analysts are saying" (imperfect on purpose)
+    coverage: { penny: [0, 0], small: [1, 4], mid: [5, 12], large: [12, 28] },
+    signal: [0.0, 0.2],             // share of the true hidden value gap each analyst actually sees
+    noise: 0.12,                   // personal error in each view (log units)
+    optimism: 0.05,                // average lean toward Buy
+    biasSpread: 0.05,
+    hypeWeight: 0.7,               // mistakes hype (sentiment) for real value
+    trendWeight: 0.35,             // chases the last trendDays of price action
+    trendDays: 20,
+    updateChancePerDay: 0.06,      // views are stale most days
+    earningsUpdateChance: 0.7,     // most refresh after earnings
+    buyAbove: 0.06, sellBelow: -0.12, targetCap: 0.6,
+  },
   trading: {
     feePerTrade: 1.0,              // flat $ per confirmed order
   },

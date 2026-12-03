@@ -53,6 +53,7 @@ export function writeReport(S, C) {
   const r = (prof, size) => P(prof, size)?.return.median;
   for (const size of sizes) {
     if (P('random', size) && P('researcher', size) && r('random', size) >= r('researcher', size)) flags.push(`At ${money(size)}, random trading matched or beat the researcher (median ${pct(r('random', size))} vs ${pct(r('researcher', size))}). Research may not be worth anything.`);
+    if (P('followAnalysts', size) && P('passive', size) && r('followAnalysts', size) > Math.max(r('passive', size), 0) + 0.05) flags.push(`At ${money(size)}, blindly following public analysts made ${pct(r('followAnalysts', size))} median. It should break even or lose (Hayden's rule).`);
     if (P('random', size) && P('passive', size) && r('random', size) > r('passive', size) + 0.02) flags.push(`At ${money(size)}, random trading beat buy-and-hold (${pct(r('random', size))} vs ${pct(r('passive', size))}). Random clicking shouldn't be rewarded.`);
   }
   const best = S.players.filter((p) => p.profile !== 'passive' && p.profile !== 'random').map((p) => p.return.median);

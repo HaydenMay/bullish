@@ -25,7 +25,7 @@ export class Market {
       todayEvents: [], pending: [],
     });
     const S = m.s;
-    for (const k of ['setup', 'fund', 'price', 'events', 'regime']) m.r[k] = new Rng(S.seed, hashKey(k));
+    for (const k of ['setup', 'fund', 'price', 'events', 'regime', 'analysts']) m.r[k] = new Rng(S.seed, hashKey(k));
     S.sectors = cfg.sectors.slice(0, cfg.sectorCount).map((name) => ({ name, shock: null }));
     const tiers = tierPlan(cfg, cfg.companies, m.r.setup);
     for (const tier of tiers) S.companies.push(m.newCompany(tier, m.r.setup.pick(S.sectors).name));
@@ -37,6 +37,7 @@ export class Market {
     const o = structuredClone(obj);
     const m = new Market(o.state);
     for (const [k, st] of Object.entries(o.rng)) m.r[k] = new Rng(st);
+    if (!m.r.analysts) m.r.analysts = new Rng(m.s.seed, hashKey('analysts'));
     return m;
   }
   toJSON() { const rng = {}; for (const [k, r] of Object.entries(this.r)) rng[k] = r.state(); return structuredClone({ state: this.s, rng }); }
@@ -183,6 +184,7 @@ export class Market {
       c.attention = c.baseAttention + (c.attention - c.baseAttention) * k;
       if (!c.listed && c.delistedDay == null) c.delistedDay = S.day;
     }
+    for (const c of S.companies) if (c.listed) this.updateAnalysts(c);
     for (const s of S.sectors) if (s.shock && --s.shock.days <= 0) s.shock = null;
     if (S.marketShock && --S.marketShock.days <= 0) S.marketShock = null;
     S.sessionOpen = false;
@@ -328,7 +330,40 @@ export class Market {
       pe: rep && rep.eps > 0 ? p / rep.eps : null,
       reported: rep ? { day: rep.day, growth: rep.growth, margin: rep.margin, runway: rep.runway } : null,
       nextEarningsDay: c.nextEarningsDay, ticks: c.ticks, history: c.history,
+      analysts: this.analystSummary(c),
     };
+  }
+
+  // ------------------------------------------------------------ public analysts ("What analysts are saying")
+  // Imperfect on purpose: each analyst sees only part of the hidden value gap, leans optimistic, chases hype
+  // and recent trends, and only refreshes their view now and then (mostly after earnings). Blindly following
+  // them should roughly break even or lose after fees; penny stocks get no coverage.
+  updateAnalysts(c) {
+    const A = this.cfg.analysts, r = this.r.analysts, S = this.s;
+    if (!c.analysts) {
+      const [lo, hi] = A.coverage[c.tier];
+      c.analysts = Array.from({ length: r.int(lo, hi) }, () => ({ bias: A.optimism + r.normal() * A.biasSpread, skill: r.range(...A.signal), est: null, price: null, day: null }));
+    }
+    if (!c.analysts.length) return;
+    const p = this.price(c), gap = Math.log(c.value / p);
+    const h = c.history, back = h[Math.max(0, h.length - 1 - A.trendDays)];
+    const trend = back ? Math.log(p / back.c) : 0;
+    const earningsToday = c.lastReport && c.lastReport.day === S.day;
+    for (const a of c.analysts) {
+      if (a.est != null && !r.chance(earningsToday ? A.earningsUpdateChance : A.updateChancePerDay)) continue;
+      a.est = a.skill * gap + A.hypeWeight * c.sentiment + A.trendWeight * trend + a.bias + r.normal() * A.noise;
+      a.price = p; a.day = S.day;
+    }
+  }
+  analystSummary(c) {
+    const A = this.cfg.analysts, list = (c.analysts || []).filter((a) => a.est != null);
+    if (!list.length) return { count: 0 };
+    let buy = 0, hold = 0, sell = 0, t = 0;
+    for (const a of list) {
+      if (a.est > A.buyAbove) buy++; else if (a.est < A.sellBelow) sell++; else hold++;
+      t += a.price * Math.exp(clamp(a.est, -A.targetCap, A.targetCap));
+    }
+    return { count: list.length, buy, hold, sell, buyShare: buy / list.length, avgTarget: t / list.length, lastUpdateDay: Math.max(...list.map((a) => a.day)) };
   }
 }
 

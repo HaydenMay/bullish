@@ -32,17 +32,18 @@
 
 ### Screens (phone first) (✅ approved)
 
-1. **Pre-market:** headlines, today's earnings, earnings coming up this week, finished research, watchlist.
+1. **Pre-market:** headlines, today's earnings, earnings coming up this week, analyst rating changes, the hired analyst's report, watchlist.
 2. **Session:** one focused chart (price and volume candles), watchlist, movers list, search, clock and speed controls. **Portfolio is a tab on this screen** (cash, holdings, realized and unrealized profit and loss), so checking money never leaves the chart.
 3. **Order screen:** the approved controls (Buy and Sell, percentage buttons, Buy All and Sell All, Confirm), paused by default, with a "Live orders" setting. Always shows "You can buy up to X shares right now" and the $1 fee as its own line before Confirm.
-4. **Company page:** public info, a news feed for that company (headlines and catalysts), and any research results.
+4. **Company page:** public info, a news feed for that company (headlines and catalysts), and "What analysts are saying."
 5. **Closing bell summary:** the day's profit and loss, plain-words "why it moved" for the top movers (from the cause log's public layer), highlights.
-6. **After hours:** queue research and a placeholder shop with a few test items. Shopping happens after hours only.
+6. **After hours:** assign the hired analyst a company and a placeholder shop with a few test items. Shopping happens after hours only.
 
-### Research
+### Research (✅ approved)
 
-- **Personal research** from day one: pick a company, it takes time, and returns an estimate with uncertainty plus warning signs.
-- **One analyst** (single type) who writes hedged, opinion-style reports (upside, downside, how confident they sound, rough horizon, evidence), so we can test whether employees add value. Uses the approved skill-grid card. No hiring screen, salaries or skill growth yet.
+- **"What analysts are saying"** on every company page from day one: Buy/Hold/Sell counts, average price target, a few one-line takes. Free and unlimited. Penny stocks have no coverage. Analysts are imperfect on purpose (built into the market engine and tunable in `sim/config.js` → `analysts`).
+- **One hired analyst** (single type) who writes hedged, opinion-style reports (upside, downside, how confident they sound, rough horizon, evidence), so we can test whether employees beat the public consensus. Uses the approved skill-grid card. No hiring screen, salaries or skill growth yet.
+- Harness check: the "follow the analysts" bot should roughly break even or lose after fees.
 
 ### Starting state
 

@@ -39,10 +39,12 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - **Day structure:** see section 2. Positions can be held overnight; overnight earnings cause opening gaps.
 - **No offline progression.** Save and resume exactly where the player left off.
 - **Events:** earnings judged against expectations (beating or missing what the market expected, not just good or bad); company, sector and market-wide events with eligibility conditions and cooldowns so stories stay coherent; foreseeability graded, not a yes/no tag.
-- **Information layers:** public (price and volume chart, basic stats, headlines, published earnings, upcoming events), research-gated (estimates of hidden health with uncertainty, warning signs), and never visible (true values, the valuation anchor, future events). Some warning signs are visible in public data.
+- **Information layers:** public (price and volume chart, basic stats, headlines, published earnings, upcoming events), public analyst opinions (imperfect), employee reports (private, improve with skill), and never visible (true values, the valuation anchor, future events). Some warning signs are visible in public data.
 - **Attention and volume:** each company's attention changes over time and affects how fast it gets repriced and how much it trades. Volume is meaningful, not decorative.
 - **Cause log:** every price move records its causes (multiple allowed), with an internal layer for debugging and learning and a separate public explanation layer, so the UI never leaks hidden state.
-- **Player research from day one.** Employees upgrade a loop that already works.
+- ✅ **"What analysts are saying" (Hayden).** Every company page shows public analyst opinions, Robinhood-style: how many say Buy, Hold or Sell, an average price target, and short one-line takes. It's free, unlimited and always there; there are no research slots. Coverage depends on size: big companies have many analysts, small ones a few, and penny stocks show "No analyst coverage."
+  - **Analysts can and should be wrong.** They see only part of the truth, lean optimistic, get swayed by hype and recent trends, and are slow to update (mostly after earnings). Hayden's rule: blindly following analysts should roughly break even or lose money. The harness has a "follow the analysts" bot that checks this every run.
+  - The player's own hired analysts (employees) come later: private opinions that can beat the public consensus as their skill grows, especially on companies nobody covers.
 - **Size:** about 50 companies across about 5 sectors for the first playable slice; the final size is open.
 
 ## 4. Trading
@@ -149,6 +151,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 
 - Daily price ticks only (replaced by intraday sessions plus daily updates).
 - A fixed 60–65% research hit-rate target (replaced by seeded strategy comparisons).
+- Player research slots (queue a company at night, get a note in the morning), replaced by public "What analysts are saying" plus hired analysts later.
 - Slippage and price-impact buying (replaced by visible buy-side availability).
 - Decor as cosmetic only with no bonuses (replaced by decor slots with small capped bonuses).
 - Office-wide equipment slots that apply to the whole team (replaced by per-desk equipment; shared items are decor).
