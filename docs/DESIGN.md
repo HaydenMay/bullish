@@ -76,10 +76,15 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - Employees only use evidence available at the time, never hidden or future simulation data.
 - ✅ **Personality tilts the numbers, and the tilt shrinks as skill grows.** Optimists lean high, cautious people lean low, and each person's lean is different. At low skill, personality dominates (a bad optimist: "this will totally skyrocket!"); at high skill, the read is mostly accurate with a slight lean. As an employee improves, their bias naturally fades.
 - ✅ **Each personality also brings a perk,** so it's a trade-off, not a flaw. Starting set to tune: Optimist brings more opportunities, Cautious flags warning signs more often and earlier, Curious digs up more overlooked companies. Strengths and perks are tuning values.
+- ✅ **Each employee has a journal** instead of a stats table: their calls, how each turned out, why (their fault, or bad luck nobody could see), and what they learned. Example: "✗ Recommended ZAPP: lost 18%. Missed a debt warning that was visible. Learned: Risk Assessment ↑" or "⚠ Warned you off KRNK: you bought anyway, it fell 30%."
+  - Keeps the latest ~15 entries (tunable), plus pinned highlights (best find, worst miss) that stay.
+  - Plain-word tags at the top ("usually runs high", "great at finding hidden stocks"), worked out from the whole history.
+  - No numbers on screen; real stats are tracked behind the scenes for the test harness.
+  - Every recommendation is graded, including ones the player ignored. Skills never go down from a bad call.
+  - ⬜ Optional: entries written in the employee's own voice.
 
 🟡 Refinements Claude and ChatGPT agree on:
 
-- **Visible track record** per employee: hit rate, average error, which direction they lean, notable finds and caught risks, plus sample counts so a few lucky calls don't look like genius. Recommendations are graded even when the player doesn't act on them.
 - **Learning is judged against what was knowable** at the time; no penalties for unforeseeable events, which also prevents farming experience from random losses.
 - **Seven attributes kept for now:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector-wide alerts). Merge some if playtesting shows overlap.
 - **Two horizons:** technical types feed intraday alerts; fundamental types feed multi-day theses.
