@@ -1,6 +1,6 @@
 # First playable slice
 
-**Status: 🟡 Draft for Hayden's approval.** Nothing gets built until Hayden approves this. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
+**Status: 🟡 In review with Hayden, part by part.** Sections marked ✅ are approved; build steps 1–2 are done. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
 
 ## Question this slice answers (✅ approved)
 
@@ -30,15 +30,14 @@
 - Autosave at the start of every phase and when the app is closed. Reloading mid-session resumes at the same tick, already tested in the harness.
 - The game never advances while the app is closed. If offline progression or passive income ever plays out while away, that's a later decision.
 
-### Screens (phone first)
+### Screens (phone first) (✅ approved)
 
-1. **Pre-market:** headlines, today's earnings, finished research, watchlist.
-2. **Session:** one focused chart (price and volume candles), watchlist, movers list, search, clock and speed controls.
-3. **Order screen:** the approved controls (Buy and Sell, percentage buttons, Buy All and Sell All, Confirm), paused by default, with a "Live orders" setting.
-4. **Portfolio:** cash, holdings, realized and unrealized profit and loss.
-5. **Company page:** public info and any research results.
-6. **Closing bell summary:** profit and loss, what moved and why, highlights.
-7. **After hours:** queue research and a placeholder shop with a few test items. Shopping happens after hours only.
+1. **Pre-market:** headlines, today's earnings, earnings coming up this week, finished research, watchlist.
+2. **Session:** one focused chart (price and volume candles), watchlist, movers list, search, clock and speed controls. **Portfolio is a tab on this screen** (cash, holdings, realized and unrealized profit and loss), so checking money never leaves the chart.
+3. **Order screen:** the approved controls (Buy and Sell, percentage buttons, Buy All and Sell All, Confirm), paused by default, with a "Live orders" setting. Always shows "You can buy up to X shares right now" and the $1 fee as its own line before Confirm.
+4. **Company page:** public info, a news feed for that company (headlines and catalysts), and any research results.
+5. **Closing bell summary:** the day's profit and loss, plain-words "why it moved" for the top movers (from the cause log's public layer), highlights.
+6. **After hours:** queue research and a placeholder shop with a few test items. Shopping happens after hours only.
 
 ### Research
 

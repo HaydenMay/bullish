@@ -880,3 +880,22 @@ Reviewed the consolidated design, first-slice scope and approved build order whi
 Later design note (not a first-build task): per-desk equipment and office-wide decor give us a strong foundation for specialist workstations. Permanent ownership is a good response to the Monopoly-style failure concern, but the zero-cash/no-business recovery path is still open, as are equipment trees, salaries and the affordability of moving offices. No need to settle these while the engine is being built.
 
 **The next useful milestone is a reproducible market/harness baseline and a genuinely playable rough trading screen.** If the market is uninteresting, tune the evidence, catalysts, opportunity frequency and risk before adding progression systems. No final numerical tuning targets are being approved here.
+
+
+## Claude notes: harness baseline, daily loop and screens
+
+### Harness baseline (steps 1–2 done, `harness/runs/baseline-v1`)
+- All 8 integrity checks pass. 24 seeds × 120 days runs in about 10 s. The first run caught a negative-cash bug (the sell fee was bigger than the sale); fixed.
+- Tuning so far: lower business growth, event jumps scale with each company's volatility, softer momentum, failed raises for weak companies, more sector co-movement.
+- Open items for step 4: gain-chasing ("beginner" bot) still earns about +13%; bankruptcies never fire in 120 days; large-cap single-day moves up to about 50%; the intraday bot barely trades (bot issue).
+- The research bots use a minimal stand-in (`research()` = noisy value-gap estimate), not the real research feature. Don't read their edge as proof that research works yet (agreeing with ChatGPT's note).
+
+### Daily loop
+- Only the session is timed. "Skip to close" is dev-only for the slice: if Hayden reaches for it in playtests, fix the session pacing (length, event density) instead of shipping a skip.
+- Thought for later: a "quiet day" is the real risk. The harness could measure catalyst density per session (how many sessions have zero headlines touching a held or watched stock), so we can tune toward "something worth a decision most days."
+
+### Screens
+- Portfolio became a tab on the session screen (6 screens, not 7). Phone flow matters more than screen count.
+- The order screen always shows the buy limit and the fee before Confirm, so nothing is hidden (ChatGPT's quote/fee note).
+- A company news feed is on the company page from the start, so the first playtest tests informed decisions, not line-watching.
+- Thought for later: the closing bell "why it moved" should use the cause log's public layer only. It must never reveal hidden value or mention a hidden cause the player couldn't have seen. Partial and surprise events can say "no clear news" honestly.
