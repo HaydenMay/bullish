@@ -903,3 +903,30 @@ Later design note (not a first-build task): per-desk equipment and office-wide d
 ### Later idea: social feed (Hayden)
 - A Twitter-style social feed as its own screen later on, where hype and buzz show up as posts. Not part of the slice; for now, hype is just a headline.
 - Source of truth for buzz already exists in the engine (sentiment, hype events, move headlines), so the feed can be built on top without new market rules.
+
+## Playtest notes (Hayden, ugly market test, ~11 days)
+
+- **Works:** headline → decision → payoff. Hayden bought VELD on "to unveil a new product", held through the reveal ("product is a hit"), and was up about 15%. Round 1 showed the opposite lesson (bought HARB after a hype spike, rode it down); that spike's headline was hidden before day 1 and is now fixed with the saved event log and more news.
+- **Problem: autopilot during the session.** Between decisions there's nothing to do but watch. In TCG Simulator, lulls are filled with pack opening, restocking and customers. Trading alone doesn't keep hands busy.
+- **Feeling:** small dollar wins (+$40, +$8 on penny shares) feel pointless even when the % is good. Hayden says this is mostly his own mindset, not a game bug; keep an eye on it.
+
+### Claude's directions for the session lulls (not decided)
+1. **Office as "the shop" (Claude's pick).** Employees ping you mid-session with tips, questions and requests ("want me to buy FIZZ?"), plus client calls and quick office chores. Lulls become small decisions, which fits the "you run a trading business" identity, and employees are already planned. Cheap slice test: one hired analyst who pings tips you approve or ignore.
+2. **Literal pack opening:** tip packs with stock-tip cards (good or junk), decor, rare employee leads. Very TCG and fun, but it risks feeling slot-machiney unless it's tied to trading; maybe better as how you find employees or decor later.
+3. **Less babysitting:** price alerts and stop orders. They reduce boredom but don't add things to do.
+
+### Idea: a second money-making activity during the session (Hayden)
+- Hayden: something to play alongside trading, like flipping auctions.
+- Claude's take:
+  - **Good fit:** flipping collectibles (sneakers, trading cards, watches) in timed auctions. Auctions tick during the session, so they fill the lulls. It uses the same skill as trading: buy below worth, sell into hype.
+  - **Shared buzz:** it could run on the same buzz/hype engine (and the later social feed), so a viral trend can lift both a stock and a sneaker drop.
+  - **Ties into passive income:** active flipping early ("living at home" hustle); later you hire someone to run it, and it becomes the passive income that unlocks offices.
+- **Guardrails:**
+  - Quick taps, not a second full game.
+  - It should earn less than good trading once you're past the start, so it supports trading instead of replacing it.
+  - Its money and time shouldn't let players skip learning to trade.
+- **Open questions for ChatGPT:**
+  - What do you flip (one category or several)?
+  - Auctions vs. a buy/sell marketplace?
+  - How does it hand off to an employee?
+  - Does it share or compete for cash with trading?
