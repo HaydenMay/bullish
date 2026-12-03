@@ -35,6 +35,13 @@ export class Account {
   constructor(cash, name = 'player') {
     this.name = name; this.startCash = cash; this.cash = cash; this.positions = {}; this.cost = {};
     this.fees = 0; this.buyFees = 0; this.realized = 0; this.trades = 0; this.buys = 0; this.sells = 0; this.limitHits = 0; this.rejected = 0;
+    this.otherNet = 0;   // money in/out from outside trading (side hustle, later rent etc.)
+  }
+
+  // cash moved by non-trading systems; refuses to go negative
+  adjustCash(amount) {
+    if (this.cash + amount < -1e-9) return false;
+    this.cash += amount; this.otherNet = (this.otherNet || 0) + amount; return true;
   }
 
   // largest buy right now: cash after the fee, capped by availability
@@ -90,7 +97,7 @@ export class Account {
     if (this.cash < -1e-6) errs.push(`negative cash ${this.cash}`);
     for (const [id, n] of Object.entries(this.positions)) if (n < 0 || !Number.isInteger(n)) errs.push(`bad shares ${id}:${n}`);
     let unreal = 0; for (const [id, n] of Object.entries(this.positions)) unreal += n * market.quote(+id) - this.cost[id];
-    const expected = this.startCash + this.realized + unreal - this.buyFees;   // buy fees aren't in cost basis
+    const expected = this.startCash + this.realized + unreal - this.buyFees + (this.otherNet || 0);   // buy fees aren't in cost basis
     const eq = this.equity(market);
     if (Math.abs(expected - eq) > 1e-6 * Math.max(1, Math.abs(eq)) + 0.01) errs.push(`books don't reconcile: equity ${eq.toFixed(2)} vs ${expected.toFixed(2)}`);
     return errs;

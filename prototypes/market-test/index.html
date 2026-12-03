@@ -8,7 +8,7 @@
   :root {
     /* tunable look (ugly on purpose, but easy to tweak) */
     --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2c313c; --text: #e8eaf0; --dim: #8b93a5;
-    --up: #2ecc71; --down: #ff5c5c; --accent: #4da3ff; --warn: #ffb020; --radius: 10px; --font: 15px;
+    --up: #2ecc71; --down: #ff5c5c; --accent: #4da3ff; --warn: #ffb020; --r3: #4da3ff; --r4: #b366ff; --r5: #ffc83d; --radius: 10px; --font: 15px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: var(--font)/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -44,6 +44,13 @@
   input[type=number] { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 18px; text-align: center; }
   .hidden { display: none !important; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; z-index: 30; }
+  .reveal { position: fixed; inset: 0; z-index: 40; background: #000c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .reveal .boxbig { font-size: 90px; cursor: pointer; animation: wobble 1s infinite; user-select: none; }
+  @keyframes wobble { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) scale(1.03) } 75% { transform: rotate(6deg) scale(1.03) } }
+  @keyframes pop { from { transform: scale(.4); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+  .pull { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 6px 0; width: 100%; max-width: 420px; animation: pop .35s ease-out; }
+  .pull.s3 { border-color: var(--r3); box-shadow: 0 0 14px var(--r3); } .pull.s4 { border-color: var(--r4); box-shadow: 0 0 20px var(--r4); } .pull.s5 { border-color: var(--r5); box-shadow: 0 0 34px var(--r5); }
+  .stars { color: var(--r5); letter-spacing: 1px; }
   .badge { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 11px; background: var(--panel2); color: var(--dim); }
 </style>
 </head>
@@ -69,6 +76,7 @@
   <!-- PRE-MARKET -->
   <section id="vPre" class="hidden">
     <div class="panel"><h2>☀️ Pre-market report</h2><div class="dim small">Overnight news, before the bell.</div>
+      <div id="preDesk"></div>
       <h3>Overnight headlines</h3><div class="news" id="preNews"></div>
       <h3>Yesterday's big moves</h3><div class="news small" id="preMoves"></div>
       <h3>Earnings today</h3><div id="preEarnToday" class="small"></div>
@@ -88,7 +96,7 @@
       <div class="row" style="margin-top:8px"><button class="buy grow" id="btnBuy">Buy</button><button class="sell grow" id="btnSell">Sell</button><button id="btnInfo">Company ▾</button></div>
     </div>
     <div class="panel hidden" id="companyPanel"></div>
-    <div class="row tabs"><button id="tabList" class="on">Stocks</button><button id="tabMovers">Movers</button><button id="tabPort">Portfolio</button><button id="tabNews">News</button></div>
+    <div class="row tabs"><button id="tabList" class="on">Stocks</button><button id="tabMovers">Movers</button><button id="tabPort">Portfolio</button><button id="tabNews">News</button><button id="tabBoxes">📦</button></div>
     <div class="panel" id="tabBody"></div>
   </section>
 
@@ -106,7 +114,7 @@
   <section id="vAfter" class="hidden">
     <div class="panel"><h2>🌙 After hours</h2>
       <div class="dim small">Market's closed. Later this is where you shop, hire and give your analyst tomorrow's assignment.</div>
-      <h3>Shop</h3><div class="dim small">Coming soon (placeholder).</div>
+      <h3>📦 Boxes</h3><div id="afterBoxes"></div>
       <h3>Your holdings overnight</h3><div id="afterHoldings" class="small"></div>
     </div>
     <button class="primary" style="width:100%" id="btnNext">➡️ Next day</button>
@@ -124,6 +132,8 @@
     <div style="margin-top:6px">Ugly test build: market engine + trading rules only. Prices are fake companies. Saves automatically on this device.</div>
   </div>
 </main>
+
+<div class="reveal hidden" id="reveal"></div>
 
 <!-- ORDER SHEET -->
 <div class="sheet hidden" id="sheet">
@@ -154,6 +164,7 @@
 import { Market } from '../../sim/market.js';
 import { Account, Availability } from '../../sim/trading.js';
 import { explainDay } from '../../sim/explain.js';
+import { BoxShop } from '../../sim/boxes.js';
 
 // ---------------------------------------------------------------- tunables
 const T = {
@@ -181,7 +192,7 @@ const nfmt = (n) => Math.floor(n).toLocaleString();
 function newGame(seed = Math.floor(Math.random() * 1e9)) {
   const market = Market.create({}, seed, { warmupDays: 20 });
   G = { seed, market, avail: null, acct: new Account(T.startCash, 'you'), phase: 'after', startEquity: T.startCash,
-        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [] };
+        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [], boxes: new BoxShop(seed) };
   nextDay();
 }
 
@@ -189,7 +200,7 @@ function save() {
   try {
     localStorage.setItem(T.saveKey, JSON.stringify({ v: 1, seed: G.seed, market: G.market.toJSON(), avail: G.avail ? G.avail.toJSON() : null,
       acct: G.acct, phase: G.phase, startEquity: G.startEquity, selected: G.selected, speed: G.speed, live: G.live,
-      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], sessionSeconds: T.sessionSeconds }));
+      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), sessionSeconds: T.sessionSeconds }));
   } catch (e) { console.warn('save failed', e); }
 }
 function load() {
@@ -197,7 +208,7 @@ function load() {
     const o = JSON.parse(localStorage.getItem(T.saveKey) || 'null');
     if (!o || o.v !== 1) return false;
     const market = Market.fromJSON(o.market);
-    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true };
+    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true, boxes: o.boxes ? BoxShop.fromJSON(o.boxes) : new BoxShop(o.seed) };
     T.sessionSeconds = o.sessionSeconds || T.sessionSeconds;
     return true;
   } catch (e) { console.warn('load failed', e); return false; }
@@ -209,7 +220,8 @@ function nextDay() {
   G.avail = G.avail || new Availability(m);
   for (const c of m.listed()) if (G.avail.pool[c.id] == null) G.avail.pool[c.id] = G.avail.max(c);
   G.news = m.s.todayEvents.slice();
-  G.startEquity = G.acct.equity(m);
+  G.boxNotes = G.boxes.startDay(m.s.day);
+  G.startEquity = totalWorth();
   if (G.selected == null || !m.company(G.selected)?.listed) G.selected = pickDefault();
   G.phase = 'pre';
   save(); render();
@@ -221,7 +233,7 @@ function closeMarket() {
   G.acct.writeOffDelisted(m);
   const held = Object.keys(G.acct.positions).map(Number);
   const heldYesterday = (G.lastHeld || []);
-  G.lastDay = { rec, why: explainDay(rec, m, { top: 3, include: [...new Set([...held, ...heldYesterday])] }), pnl: G.acct.equity(m) - G.startEquity, equity: G.acct.equity(m) };
+  G.lastDay = { rec, why: explainDay(rec, m, { top: 3, include: [...new Set([...held, ...heldYesterday])] }), pnl: totalWorth() - G.startEquity, equity: totalWorth() };
   G.ratingsPrevForPre = G.ratingsPrev;
   G.ratingsPrev = snapshotRatings(m);
   G.phase = 'close'; G.paused = true;
@@ -246,12 +258,13 @@ function stepTick() {
   const m = G.market;
   if (m.sessionOver()) { closeMarket(); return; }
   m.step(); G.avail.refill();
+  boxTick();
   const fresh = m.s.todayEvents.slice(G.news.length);
   if (fresh.length) { G.news.push(...fresh); const mine = fresh.filter((e) => e.type !== 'move' || G.acct.positions[e.company] || e.company === G.selected); if (mine.length) toast('📰 ' + mine[mine.length - 1].headline); }
   if (m.sessionOver()) { closeMarket(); return; }
   renderLive();
 }
-function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
+function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); boxTick(true); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
 function clockText() {
   const m = G.market, T0 = 9 * 60 + 30, mins = T0 + Math.round((m.s.tick / m.cfg.ticksPerDay) * 390);
   const h = Math.floor(mins / 60), mm = String(mins % 60).padStart(2, '0');
@@ -261,6 +274,7 @@ function clockText() {
 // ---------------------------------------------------------------- render
 function render() {
   if (!G) return;
+  G.boxDirty = true;
   const ph = G.phase;
   for (const [id, p] of [['vPre', 'pre'], ['vSession', 'session'], ['vClose', 'close'], ['vAfter', 'after']]) $(id).classList.toggle('hidden', ph !== p);
   $('speedRow').classList.toggle('hidden', ph !== 'session');
@@ -270,13 +284,15 @@ function render() {
   $('optLive').checked = !!G.live; $('optLen').value = String(T.sessionSeconds);
   for (const b of document.querySelectorAll('[data-speed]')) b.classList.toggle('on', +b.dataset.speed === G.speed);
   $('btnPause').textContent = G.paused ? '▶ Resume' : '⏸ Pause';
-  if (ph === 'pre') renderPre();
+  if (ph === 'pre') { renderPre(); $('preDesk').innerHTML = deskHtml(); }
   if (ph === 'close') renderClose();
-  if (ph === 'after') renderAfter();
+  if (ph === 'after') { renderAfter(); $('afterBoxes').innerHTML = boxesHtml(); }
   renderLive();
 }
+// worth = cash + stocks + collectibles at current value + unopened boxes at what you paid
+function totalWorth() { const B = G.boxes; return G.acct.equity(G.market) + B.collectionValue() + B.packages.filter((p) => !p.opened).reduce((s, p) => s + B.price(p.box), 0); }
 function renderHeader() {
-  const m = G.market, eq = G.acct.equity(m), today = eq - G.startEquity;
+  const m = G.market, eq = totalWorth(), today = eq - G.startEquity;
   $('hdrDay').textContent = 'Day ' + Math.max(1, m.s.day);
   $('hdrClock').textContent = G.phase === 'session' ? clockText() : '';
   $('hdrCash').textContent = money(G.acct.cash);
@@ -397,9 +413,11 @@ function renderCompany() {
 }
 function companyNews(id) { return (G.market.s.eventLog || []).filter((e) => e.company === id); }
 
-function renderTab() {
+function renderTab(force) {
+  if (view.tab === 'boxes' && !force && !G.boxDirty && $('tabBody').dataset.tab === 'boxes') return;   // don't rebuild buttons under the player's finger every tick
+  G.boxDirty = false; $('tabBody').dataset.tab = view.tab;
   const m = G.market, L = m.listed().map((c) => m.publicInfo(c));
-  for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news']]) $(b).classList.toggle('on', view.tab === t);
+  for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news'], ['tabBoxes', 'boxes']]) $(b).classList.toggle('on', view.tab === t);
   let html = '';
   if (view.tab === 'list' || view.tab === 'movers') {
     const rows = view.tab === 'movers' ? [...L].sort((a, b) => Math.abs(dayChange(b)) - Math.abs(dayChange(a))).slice(0, 8) : [...L].sort((a, b) => a.sector.localeCompare(b.sector) || b.marketCap - a.marketCap);
@@ -412,9 +430,11 @@ function renderTab() {
     let unreal = 0; for (const [id, n] of H) unreal += n * m.quote(+id) - A.cost[id];
     html = `<div class="kv"><span class="dim">Cash</span><span>${money(A.cash)}</span><span class="dim">Stocks</span><span>${money(A.holdingsValue(m))}</span>
       <span class="dim">Unrealized (paper) P&L</span><span class="${cls(unreal)}">${money(unreal)}</span><span class="dim">Realized P&L (after fees)</span><span class="${cls(A.realized - A.buyFees)}">${money(A.realized - A.buyFees)}</span>
-      <span class="dim">Fees paid</span><span>${money(A.fees)}</span></div>` +
+      <span class="dim">Fees paid</span><span>${money(A.fees)}</span><span class="dim">Collectibles (est. value)</span><span>${money(G.boxes.collectionValue())}</span></div>` +
       (H.length ? `<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Now</th><th>P&L</th></tr></thead><tbody>${H.map(([id, n]) => { const i = info(+id), avg = A.cost[id] / n, pl = n * (i.price - avg);
         return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>');
+  } else if (view.tab === 'boxes') {
+    html = boxesHtml();
   } else {
     const all = (G.market.s.eventLog || []).slice(-40).reverse();
     html = `<div class="news small">${all.length ? all.map((e) => `<div><span class="dim">day ${e.day}</span> ${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">No news yet.</div>'}</div>`;
@@ -472,6 +492,82 @@ function confirmOrder() {
   save(); closeOrder();
 }
 
+// ---------------------------------------------------------------- mystery boxes (prototype)
+const stars = (n) => '★'.repeat(n) + '<span class="dim">' + '☆'.repeat(5 - n) + '</span>';
+function boxTick(quiet) {
+  const m = G.market, r = G.boxes.tick(m.s.day, m.s.tick);
+  if (r.income) G.acct.adjustCash(r.income);
+  if (!quiet) for (const e of r.events) toast(e.text);
+  if (r.events.length) G.boxDirty = true;
+}
+function hypeTag(cat) { const h = G.boxes.hype[cat]; return h > 0.12 ? '<span class="up">▲ hot</span>' : h < -0.12 ? '<span class="down">▼ cold</span>' : ''; }
+function deskHtml() {
+  const B = G.boxes, ready = B.packages.filter((p) => p.arrived && !p.opened), notes = (G.boxNotes || []).filter((e) => e.type === 'trend');
+  if (!ready.length && !notes.length) return '';
+  return `<h3>📦 On your desk</h3>${ready.map((p) => `<div class="row spread" style="margin:4px 0"><span>${B.box(p.box).emoji} ${B.box(p.box).name}</span><button class="primary" data-act="open" data-id="${p.id}">Open</button></div>`).join('')}
+    ${notes.map((e) => `<div class="small">🔥 ${e.text}</div>`).join('')}`;
+}
+function boxesHtml() {
+  const B = G.boxes, m = G.market, ph = G.phase, canOrder = ph === 'session' || ph === 'pre' || ph === 'after';
+  const ready = B.packages.filter((p) => p.arrived && !p.opened), coming = B.packages.filter((p) => !p.arrived);
+  const own = B.owned().sort((a, b) => B.value(b) - B.value(a));
+  const eta = (p) => p.arriveDay > m.s.day ? 'tomorrow morning' : `~${Math.max(0, Math.round((p.arriveTick - m.s.tick) * 5))} min`;
+  return `
+    <div class="small dim">Mystery boxes: 2–5 random collectibles each. Most boxes are worth less than you paid; sometimes you pull something huge. Ordered during the day → arrives later today. After hours → tomorrow morning.</div>
+    <h3>Shop</h3>
+    ${B.cfg.boxes.map((b) => { const pr = B.price(b.id), st = B.stock[b.id];
+      return `<div class="row spread" style="margin:6px 0"><div>${b.emoji} <b>${b.name}</b> <span class="dim small">${b.items[0] === b.items[1] ? b.items[0] : b.items.join('–')} items · ${b.cats.map((c) => B.cfg.categories[c].emoji).join('')}</span><div class="small ${st ? 'dim' : 'down'}">${st ? st + ' left' : 'Sold out — restocks during the day'}</div></div>
+      <button data-act="order" data-id="${b.id}" ${!canOrder || !st || G.acct.cash < pr ? 'disabled' : ''}>${money(pr)}</button></div>`; }).join('')}
+    ${ready.length ? `<h3>Ready to open</h3>${ready.map((p) => `<div class="row spread" style="margin:4px 0"><span>${B.box(p.box).emoji} ${B.box(p.box).name}</span><button class="primary" data-act="open" data-id="${p.id}">Open</button></div>`).join('')}` : ''}
+    ${coming.length ? `<h3>On the way</h3>${coming.map((p) => `<div class="small">${B.box(p.box).emoji} ${B.box(p.box).name} · ${eta(p)}</div>`).join('')}` : ''}
+    <h3>Your collectibles</h3>
+    ${own.length ? own.map((it) => { const v = B.value(it), c = B.cfg.categories[it.cat];
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row spread"><span>${c.emoji} <span class="stars">${stars(it.stars)}</span></span><span><b>${money(v)}</b> ${hypeTag(it.cat)}</span></div>
+        <div class="small">${it.name}</div>
+        <div class="row small" style="margin-top:4px">${it.status === 'listed'
+          ? `<span class="dim grow">Listed at ${money(it.ask)} · waiting for a buyer</span><button data-act="unlist" data-id="${it.id}">Unlist</button>`
+          : `<button data-act="dealer" data-id="${it.id}">Dealer now ${money(B.dealerOffer(it))}</button><button data-act="list" data-k="1" data-id="${it.id}">List ${money(v)}</button><button data-act="list" data-k="1.2" data-id="${it.id}">List ${money(v * 1.2)}</button>`}</div></div>`; }).join('')
+      : '<div class="dim small">Nothing yet. Buy a box!</div>'}
+    <div class="small dim" style="margin-top:8px">Marketplace takes ${Math.round(B.cfg.marketFee * 100)}% when an item sells. Prices move with what's hot. · Spent ${money(B.stats.spent)} · earned ${money(B.stats.dealer + B.stats.market)}</div>`;
+}
+function boxAction(el) {
+  const B = G.boxes, m = G.market, id = el.dataset.id, act = el.dataset.act;
+  if (act === 'order') {
+    const live = G.phase === 'session' || G.phase === 'pre';
+    const o = B.order(id, m.s.day, G.phase === 'session' ? m.s.tick : 0, live, G.acct.cash);
+    if (!o.ok) { toast(o.why); return; }
+    G.acct.adjustCash(-o.cost);
+    toast(`Ordered ${B.box(id).name} — ${o.pkg.arriveDay > m.s.day ? 'arrives tomorrow morning' : 'arrives later today'}`);
+  } else if (act === 'open') { startReveal(+id); return; }
+  else if (act === 'dealer') { const r = B.sellDealer(+id); if (r.ok) { G.acct.adjustCash(r.income); toast(`Sold to the dealer for ${money(r.income)}`); } }
+  else if (act === 'list') { const it = B.items.find((x) => x.id === +id); B.list(+id, B.value(it) * +el.dataset.k); toast('Listed on the marketplace'); }
+  else if (act === 'unlist') B.unlist(+id);
+  G.boxDirty = true; save(); render();
+}
+function startReveal(pkgId) {
+  const B = G.boxes, p = B.packages.find((x) => x.id === pkgId), box = B.box(p.box), el = $('reveal');
+  el.classList.remove('hidden');
+  el.innerHTML = `<div class="dim small">${box.name}</div><div class="boxbig" id="rvBox">${box.emoji}</div><div class="dim">Tap the box to open</div>`;
+  $('rvBox').onclick = () => {
+    const got = B.open(pkgId, G.market.s.day); save();
+    const price = B.price(p.box), total = got.reduce((s, x) => s + B.value(x), 0);
+    el.innerHTML = `<div class="dim small" style="margin-bottom:6px">${box.name} · paid ${money(price)}</div><div id="rvList" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+      <div id="rvSum" class="hidden" style="margin-top:10px;text-align:center"></div><div class="row" style="margin-top:12px"><button id="rvSkip">Skip</button><button class="primary hidden" id="rvDone">Done</button></div>`;
+    let i = 0, timer = 0;
+    const show = () => {
+      if (i >= got.length) { $('rvSkip').classList.add('hidden'); $('rvDone').classList.remove('hidden'); const d = total - price;
+        $('rvSum').classList.remove('hidden'); $('rvSum').innerHTML = `Worth about <b>${money(total)}</b> <span class="${cls(d)}">(${d >= 0 ? '+' : ''}${money(d)})</span>${total >= price * 3 ? '<div class="big">🤯 Huge pull!</div>' : ''}`; return; }
+      const it = got[i++], c = B.cfg.categories[it.cat];
+      $('rvList').insertAdjacentHTML('beforeend', `<div class="pull s${it.stars}"><div class="row spread"><span style="font-size:24px">${c.emoji}</span><span class="stars">${stars(it.stars)}</span></div><div>${it.name}</div><div class="small dim">${c.label} · worth about ${money(B.value(it))}</div></div>`);
+      timer = setTimeout(show, it.stars >= 4 ? 1400 : 750);
+    };
+    show();
+    $('rvSkip').onclick = () => { clearTimeout(timer); while (i < got.length) { const it = got[i++], c = B.cfg.categories[it.cat]; $('rvList').insertAdjacentHTML('beforeend', `<div class="pull s${it.stars}"><div class="row spread"><span style="font-size:24px">${c.emoji}</span><span class="stars">${stars(it.stars)}</span></div><div>${it.name}</div><div class="small dim">${c.label} · worth about ${money(B.value(it))}</div></div>`); } show(); };
+    $('rvDone').onclick = () => { el.classList.add('hidden'); G.boxDirty = true; render(); };
+  };
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && G) boxAction(b); });
+
 // ---------------------------------------------------------------- misc
 let toastT = 0;
 function toast(msg) {
@@ -491,7 +587,7 @@ $('btnSell').onclick = () => openOrder('sell');
 $('btnInfo').onclick = () => { view.showCompany = !view.showCompany; $('companyPanel').classList.toggle('hidden', !view.showCompany); renderLive(); };
 $('chDay').onclick = () => { view.chart = 'day'; renderLive(); };
 $('chHist').onclick = () => { view.chart = 'hist'; renderLive(); };
-for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news']]) $(b).onclick = () => { view.tab = t; renderLive(); };
+for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news'], ['tabBoxes', 'boxes']]) $(b).onclick = () => { view.tab = t; renderLive(); };
 $('tabBody').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; G.selected = +tr.dataset.id; renderLive(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('oClose').onclick = closeOrder;
 $('oModeBuy').onclick = () => { view.order.mode = 'buy'; view.order.qty = 0; renderOrder(); };

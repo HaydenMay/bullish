@@ -7,3 +7,5 @@ Headless, seeded, no dependencies. Node 18+.
 - Tune with `--config overrides.json` (deep-merged over `sim/config.js`). Other flags: `--profiles`, `--sizes`, `--companies`, `--sectors`, `--detail summary|standard|full`, `--id`.
 
 Code: `sim/` (rng, config, names, market, trading) and `harness/` (strategies, sim-run, checks, report, run).
+
+Mystery boxes (prototype): `node harness/boxes-check.js [days] [seeds]` checks the box economy (dump-to-dealer should lose; listing smartly should earn a little). Settings live in `sim/boxes.js` → `BOX_CONFIG`.
