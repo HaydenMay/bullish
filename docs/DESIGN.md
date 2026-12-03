@@ -86,11 +86,10 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ **Seven skills:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector and economy alerts). Each has its own visible job; merge some only if playtesting shows overlap.
 - ✅ **Employee card is a 2×4 grid** (Hayden's layout): seven skill tiles plus a name tile (3D face, name, personality, archetype). Each tile shows a bar (dark = current, light = possible potential, which narrows as you learn about them), a plain word (Poor, Weak, Okay, Good, Great) instead of a number, and a small ↑ when the skill grew recently.
 
-🟡 Refinements Claude and ChatGPT agree on:
+- ✅ **Employees help both play styles.** Chart-reading types (Technical Analysis) give shorter-term tips; company-research types (Fundamentals, Discovery) give longer reports for holding over days.
+- ✅ **Employees talk like people with opinions, not a live feed.** Tips are hedged and forward-looking ("FIZZ is probably gonna be pretty lucrative in the coming days. Good one to watch, and probably sell into the run."), never precise, certain or instant ("FIZZ is breaking out right now"). How sure they sound comes from personality and skill (a cocky rookie can sound certain and be wrong), and nobody gets exact timing or guarantees.
 
-- **Two horizons:** technical types feed intraday alerts; fundamental types feed multi-day theses.
-
-⬜ Open: archetype list, how potential is shown and revealed, research duration and capacity, growth rates, salaries, staff limits, training, extra roles.
+⬜ Open: archetype list, how fast potential is revealed, research duration and capacity, growth rates, salaries, staff limits, training, extra roles.
 
 ## 6. Economy and progression
 
