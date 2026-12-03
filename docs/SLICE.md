@@ -1,6 +1,6 @@
 # First playable slice
 
-**Status: 🟡 In review with Hayden, part by part.** Sections marked ✅ are approved; build steps 1–2 are done. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
+**Status: ✅ Approved by Hayden.** Build steps 1–2 are done; step 3 (ugly playable test page) is in progress. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
 
 ## Question this slice answers (✅ approved)
 
@@ -57,19 +57,20 @@
 - Checks: accounting and availability rules never break; returns and drawdown by player type and account size; how often the buy limit is hit; small-account jackpot rate; time to first affordable upgrade; progression gaps.
 - Output: `config.json`, `summary.json`, `events.jsonl`, plus a `report.md` for Claude and ChatGPT. Hayden gets the takeaways as bullet points.
 
-## Out of scope (later)
+## Out of scope (later) (✅ approved)
 
 - Hiring, multiple employees, salaries, skill growth, the employee journal.
-- Offices, rent, office tiers, desk equipment and decor (beyond test items), passive income.
-- Career ranks, passive income, client money, endgame.
+- Offices, rent, office tiers, the office move qualifier, desk equipment and decor (beyond test items), passive income.
+- Career ranks, client money, endgame.
 - Limit and stop orders, shorting, options, margin.
 - The intro cinematic, the 3D office scene, walk cycle, new art.
 - Final balance numbers.
 
-## Done when
+## Done when (✅ approved)
 
 - A new player can make a meaningful trade within about 5 minutes and understand why a stock moved afterward.
-- Across many seeds, random trading roughly matches the market after costs, research-informed play does measurably better on average, and big wins still happen.
+- Across many seeds: random trading loses a little after fees; blindly following public analysts breaks even or loses; reading public company numbers beats random; big wins still happen.
+- The hired analyst does measurably better than the public analyst consensus.
 - No exploits found by the harness (splitting orders, round trips, pause or save tricks).
 - It's comfortable to play on a phone at normal speed.
 - Hayden plays it and decides it's fun enough to build on.
