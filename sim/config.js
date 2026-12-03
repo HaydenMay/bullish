@@ -89,10 +89,14 @@ export const DEFAULT_CONFIG = {
     product: {
       chance: 0.008, jump: 0.10, announceDays: [3, 8],
       stick: 0.8,                  // share of a hit/flop that is real (the rest is hype that fades)
-      hitBase: 0.5, hitQualityWeight: 0.6, hitHealthWeight: 0.7,   // hit odds: visible health + hidden quality
-      anticipation: [0.3, 0.9],    // hype priced in before the reveal (× jump size × hype appeal)
-      anticipationNow: 0.4,        // share of that hype that hits the moment it's announced
-      sellNews: 1.0,               // share of leftover pre-reveal hype that comes out at the reveal
+      hitBase: 0.44, hitQualityWeight: 0.6, hitHealthWeight: 0.7,   // hit odds: visible health + hidden quality
+      anticipation: [0.2, 1.0],    // late buzz before the reveal (× jump size × hype appeal); varies a lot
+      noBuzzChance: 0.35,          // some launches get no buzz at all
+      buzzPositiveChance: 0.55,    // otherwise excited (up) vs skeptical (down) buzz
+      anticipationNow: 0,          // announcement day stays quiet (Hayden): no instant pop
+      buzzDays: [1, 2],            // buzz only builds in the last 1–2 days before the reveal
+      sellNews: 1.0,               // share of leftover buzz that comes out at the reveal
+      overhypedBelow: 0.85,        // a hit smaller than this (× normal size) after real buzz reads as "overhyped"
       pastProducts: [0, 3],        // public track record at game start
     },
     story: {                       // breakouts (after hits) and slow slides (after flops); rare spontaneous ones too

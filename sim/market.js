@@ -275,9 +275,10 @@ export class Market {
       const id = this.event({ type: 'productAnnounced', c, headline: `${c.name} to unveil a new product soon`, foresee: 'public' });
       c.day.eventIds.push(id);
       // "buy the rumor": traders price in some of the hoped-for jump, part right away, the rest until the reveal
-      const antic = P.jump * this.jumpScale(c) * r.range(...P.anticipation) * (0.6 + 0.8 * c.hypeAppeal);
-      this.moveSent(c, antic * P.anticipationNow, 'sentiment');
-      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day, antic, anticLeft: antic * (1 - P.anticipationNow), priceAtAnnounce: this.price(c) });
+      // late buzz: excited OR skeptical, size varies a lot; some launches get none
+      const antic = r.chance(P.noBuzzChance) ? 0 : (r.chance(P.buzzPositiveChance) ? 1 : -1) * P.jump * this.jumpScale(c) * r.range(...P.anticipation) * (0.6 + 0.8 * c.hypeAppeal);
+      if (P.anticipationNow) this.moveSent(c, antic * P.anticipationNow, 'sentiment');
+      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day, antic, anticLeft: antic * (1 - P.anticipationNow), buzzFrom: at - r.int(...P.buzzDays), priceAtAnnounce: this.price(c) });
       c.attention = clamp(c.attention + 0.15, 0, 1);
     }
     if (r.chance(E.scandal.chance * (1.5 - c.quality))) {
@@ -321,16 +322,18 @@ export class Market {
       const c = S.companies.find((x) => x.id === p.id);
       if (!c || !c.listed) continue;
       if (p.day > S.day) {
-        if (p.type === 'product' && p.anticLeft > 0) { const step = p.anticLeft / Math.max(1, p.day - S.day); this.moveSent(c, step, 'sentiment'); p.anticLeft -= step; }
+        if (p.type === 'product' && p.anticLeft && S.day >= (p.buzzFrom ?? -Infinity)) { const step = p.anticLeft / Math.max(1, p.day - S.day); this.moveSent(c, step, 'sentiment'); p.anticLeft -= step; }
         keep.push(p); continue;
       }
       if (p.type === 'product') {
-        const P = E.product, ok = r.chance(this.hitChance(c));
-        const j = P.jump * r.range(0.5, 1.6) * (ok ? 1 : -1) * this.jumpScale(c);
+        const P = E.product, ok = r.chance(this.hitChance(c)), size = r.range(0.5, 1.6);
+        const j = P.jump * size * (ok ? 1 : -1) * this.jumpScale(c);
+        const a = p.antic || 0, buzz = Math.sign(c.sentiment) === Math.sign(a) ? Math.sign(a) * Math.min(Math.abs(c.sentiment), Math.abs(a)) : 0;
+        const overhyped = ok && size < P.overhypedBelow && buzz > j * P.stick * 0.5;
         // "sell the news": the hype that was priced in comes out, then the real result lands
-        if (c.sentiment > 0) this.moveSent(c, -Math.min(c.sentiment, p.antic || 0) * P.sellNews, 'events');
+        if (buzz) this.moveSent(c, -buzz * P.sellNews, 'events');
         c.products = c.products || { hits: 0, flops: 0 }; c.products[ok ? 'hits' : 'flops']++;
-        const id = this.event({ type: 'product', c, headline: ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, foresee: 'partial',
+        const id = this.event({ type: 'product', c, headline: overhyped ? `${c.name}'s new product is solid, but not the hit people hoped for` : ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, overhyped, foresee: 'partial',
           signals: [{ what: 'announcement', firstVisibleDay: p.announced, public: true }, { what: 'company quality', research: true }], ok });
         this.moveF(c, j * P.stick, 'events'); this.moveSent(c, j * (1 - P.stick), 'events'); c.value *= Math.exp(j * P.stick);
         const St = E.story;

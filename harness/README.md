@@ -9,3 +9,5 @@ Headless, seeded, no dependencies. Node 18+.
 Code: `sim/` (rng, config, names, market, trading) and `harness/` (strategies, sim-run, checks, report, run).
 
 Mystery boxes (prototype): `node harness/boxes-check.js [days] [seeds]` checks the box economy (dump-to-dealer should lose; listing smartly should earn a little). Settings live in `sim/boxes.js` → `BOX_CONFIG`.
+
+Product launches: `node harness/products-check.js [seeds] [days]` compares buying launches (blind, picky, sell-before-reveal, long hold) against a no-launch control. Blind and buzz-riding should be about equal to the control.

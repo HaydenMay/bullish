@@ -1,30 +1,30 @@
 // Mystery-box side hustle (prototype). Seeded, serializable, no UI. Cash lives in the player's Account;
 // methods return amounts and the caller moves the money (account.adjustCash).
 //
-// Economy shape (all tunable). Stars are RELATIVE to the box: an item's value is its share of the box price
-// (price ÷ average item count) × tierMultiple[stars] × a small random spread. So ★★★ roughly pays back its share,
-// ★★★★ wins, ★★★★★ is a huge pull, whatever box it came from. Each box's multiples are scaled so the expected
-// contents are worth targetValue × price.
+// Economy shape (all tunable). Every collectible is a real CATALOG item with its own value (same item = same
+// value, whichever box it came from). Boxes differ by which categories they draw from and their star odds, so
+// pricier boxes pull pricier items more often. Box price = expected contents value ÷ targetValue, rounded.
 //   Instant dealer sale pays dealerRate × value → loses on average (dumping every box can't print money).
 //   Marketplace sale pays value × (1 − fee) but takes time → about break-even; hype timing and lucky hits on top.
 import { Rng, hashStr } from './rng.js';
 
 export const BOX_CONFIG = {
   stars: 5,                                   // rarity ladder shown as ★ (names not decided yet)
-  tierMultiple: [0.5, 0.9, 1.5, 3, 14],   // item value ÷ its fair share of the box, by stars (shape; rescaled per box)
-  tierSpread: [0.75, 1.3],               // random spread within a star level (log-uniform)
-  targetValue: 1.1,                      // expected contents value ÷ box price
+  starValue: [[8, 18], [22, 48], [60, 130], [170, 380], [550, 1300]],   // base $ by stars before category scale
+  perStar: [5, 4, 3, 2, 1],                  // catalog items per star level per category
+  catalogSeed: 'catalog-v1',                 // same catalog in every game
+  targetValue: 1.1,                          // expected contents value ÷ box price
   categories: {
     sneakers: { emoji: '👟', label: 'Sneakers', scale: 1.0 },
-    cards:    { emoji: '🃏', label: 'Cards',    scale: 0.8 },
-    watches:  { emoji: '⌚', label: 'Watches',  scale: 2.5 },
+    cards:    { emoji: '🃏', label: 'Cards',    scale: 0.9 },
+    watches:  { emoji: '⌚', label: 'Watches',  scale: 2.2 },
     toys:     { emoji: '🧸', label: 'Toys & retro tech', scale: 0.6 },
   },
   boxes: [
-    { id: 'thrift',    name: 'Thrift Box',    emoji: '📦', price: 40,  items: [2, 3], cats: ['sneakers', 'cards', 'toys'],            odds: [0.62, 0.27, 0.09, 0.018, 0.002], stock: 4, restock: [2, 4] },
-    { id: 'sneaker',   name: 'Sneaker Box',   emoji: '👟', price: 120, items: [3, 3], cats: ['sneakers'],                              odds: [0.45, 0.33, 0.16, 0.05, 0.01],   stock: 2, restock: [1, 3] },
-    { id: 'estate',    name: 'Estate Box',    emoji: '🗝️', price: 300, items: [3, 5], cats: ['watches', 'cards', 'toys', 'sneakers'], odds: [0.38, 0.34, 0.19, 0.07, 0.02],   stock: 1, restock: [1, 2] },
-    { id: 'collector', name: 'Collector Box', emoji: '💎', price: 750, items: [3, 4], cats: ['watches', 'sneakers', 'cards'],          odds: [0.18, 0.34, 0.29, 0.14, 0.05],   stock: 1, restock: [1, 1] },
+    { id: 'thrift',    name: 'Thrift Box',    emoji: '📦', items: [2, 3], cats: ['sneakers', 'cards', 'toys'],            odds: [0.66, 0.26, 0.07, 0.009, 0.001], stock: 4, restock: [2, 4] },
+    { id: 'sneaker',   name: 'Sneaker Box',   emoji: '👟', items: [3, 3], cats: ['sneakers'],                              odds: [0.40, 0.35, 0.18, 0.06, 0.01],   stock: 2, restock: [1, 3] },
+    { id: 'estate',    name: 'Estate Box',    emoji: '🗝️', items: [3, 5], cats: ['watches', 'cards', 'toys', 'sneakers'], odds: [0.30, 0.34, 0.24, 0.10, 0.02],   stock: 1, restock: [1, 2] },
+    { id: 'collector', name: 'Collector Box', emoji: '💎', items: [3, 4], cats: ['watches', 'sneakers', 'cards'],          odds: [0.08, 0.30, 0.37, 0.20, 0.05],   stock: 1, restock: [1, 1] },
   ],
   dealerRate: 0.7,               // instant sale pays this share of current value
   marketFee: 0.1,                // marketplace takes this cut
@@ -45,15 +45,33 @@ const RARE_TAGS = ['', '', 'Limited', 'Signed', '1 of 100'];
 
 const logUni = (r, [a, b]) => Math.exp(r.range(Math.log(a), Math.log(b)));
 
-const spreadMean = ([a, b]) => (b - a) / Math.log(b / a);   // mean of log-uniform on [a, b]
-// per-box value of one item at each star level (before the random spread), scaled so contents average targetValue × price
-export function tierValues(cfg, box) {
-  const share = box.price / ((box.items[0] + box.items[1]) / 2);
-  const raw = box.odds.reduce((s, p, i) => s + p * cfg.tierMultiple[i], 0) * spreadMean(cfg.tierSpread);
-  const k = cfg.targetValue / raw;
-  return cfg.tierMultiple.map((m) => share * m * k);
+// The fixed catalog: recognizable fictional items, each with its own base value. Built from a fixed seed.
+const catalogCache = new Map();
+export function getCatalog(cfg = BOX_CONFIG) {
+  if (catalogCache.has(cfg)) return catalogCache.get(cfg);
+  const r = new Rng(hashStr(cfg.catalogSeed), hashStr('catalog')), list = [], used = new Set();
+  for (const [cat, C] of Object.entries(cfg.categories)) {
+    const N = NAMES[cat];
+    cfg.perStar.forEach((n, si) => {
+      for (let k = 0; k < n; k++) {
+        let name; do { name = [RARE_TAGS[si], r.pick(N.a), r.pick(N.b), `"${r.pick(N.c)}"`].filter(Boolean).join(' '); } while (used.has(name));
+        used.add(name);
+        list.push({ def: `${cat}-${si + 1}-${k}`, cat, name, stars: si + 1, base: Math.round(logUni(r, cfg.starValue[si]) * C.scale * 100) / 100 });
+      }
+    });
+  }
+  const cat = { list, byDef: Object.fromEntries(list.map((x) => [x.def, x])) };
+  catalogCache.set(cfg, cat);
+  return cat;
 }
-export function expectedBoxValue(cfg, box) { return box.price * cfg.targetValue; }
+// expected value of one box's contents (neutral hype)
+export function expectedBoxValue(cfg, box) {
+  const { list } = getCatalog(cfg);
+  let perItem = 0;
+  box.odds.forEach((p, si) => { const pool = list.filter((x) => x.stars === si + 1 && box.cats.includes(x.cat)); perItem += p * pool.reduce((s, x) => s + x.base, 0) / pool.length; });
+  return perItem * (box.items[0] + box.items[1]) / 2;
+}
+const nice = (x) => { const step = x < 60 ? 5 : x < 200 ? 10 : x < 600 ? 25 : 50; return Math.round(x / step) * step; };
 
 export class BoxShop {
   constructor(seed, cfg = BOX_CONFIG) {
@@ -68,9 +86,9 @@ export class BoxShop {
   toJSON() { return { ...this, cfg: undefined, r: this.r.state() }; }
   static fromJSON(o, cfg = BOX_CONFIG) { const b = new BoxShop(0, cfg); Object.assign(b, structuredClone({ ...o, r: undefined })); b.r = new Rng(o.r); return b; }
 
-  price(boxId) { return this.box(boxId).price; }
+  price(boxId) { const b = this.box(boxId); return b.price ?? nice(expectedBoxValue(this.cfg, b) / this.cfg.targetValue); }
   box(id) { return this.cfg.boxes.find((b) => b.id === id); }
-  value(item) { return item.base * Math.exp(this.hype[item.cat]); }
+  value(item) { const d = item.def && getCatalog(this.cfg).byDef[item.def]; return (d ? d.base : item.base) * Math.exp(this.hype[item.cat]); }
   dealerOffer(item) { return Math.round(this.value(item) * this.cfg.dealerRate * 100) / 100; }
 
   // ---- clock hooks (call alongside the market)
@@ -122,12 +140,13 @@ export class BoxShop {
     const p = this.packages.find((x) => x.id === pkgId);
     if (!p || !p.arrived || p.opened) return null;
     const b = this.box(p.box), r = this.r, n = r.int(...b.items), got = [];
+    const { list } = getCatalog(this.cfg);
+    this.found ||= {};
     for (let i = 0; i < n; i++) {
       let u = r.next(), stars = 0; while (stars < b.odds.length - 1 && u > b.odds[stars]) { u -= b.odds[stars]; stars++; }
-      const cat = r.pick(b.cats), N = NAMES[cat];
-      const base = Math.round(tierValues(this.cfg, b)[stars] * logUni(r, this.cfg.tierSpread) * 100) / 100;
-      const name = [RARE_TAGS[stars], r.pick(N.a), r.pick(N.b), `"${r.pick(N.c)}"`].filter(Boolean).join(' ');
-      const it = { id: this.nextId++, cat, name, stars: stars + 1, base, day, status: 'owned', from: p.box };
+      const pool = list.filter((x) => x.stars === stars + 1 && b.cats.includes(x.cat)), d = r.pick(pool);
+      const it = { id: this.nextId++, def: d.def, cat: d.cat, name: d.name, stars: d.stars, base: d.base, day, status: 'owned', from: p.box, firstFind: !this.found[d.def] };
+      this.found[d.def] = (this.found[d.def] || 0) + 1;
       this.items.push(it); got.push(it);
     }
     p.opened = true; p.items = got.map((x) => x.id);
@@ -144,6 +163,7 @@ export class BoxShop {
 
   // rough player-facing hint for a listing (same math as tick)
   sellChancePerTick(item, ask = item.ask) { const C = this.cfg; return Math.min(0.5, C.listSellChancePerTick * Math.exp(-C.priceSensitivity * (ask / this.value(item) - 1))); }
+  catalogProgress() { const { list } = getCatalog(this.cfg); return { found: Object.keys(this.found || {}).length, total: list.length }; }
   owned() { return this.items.filter((x) => x.status !== 'sold'); }
   collectionValue() { return this.owned().reduce((s, x) => s + this.value(x), 0); }
   note(day, tick, text, type, ref) { const e = { day, tick, text, type, ref }; this.log.push(e); if (this.log.length > 200) this.log.shift(); return e; }
