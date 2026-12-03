@@ -139,7 +139,8 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ Built alongside the first slice. It runs the real simulation headless with no 3D or UI, across many seeds, with simulated player types.
 - ✅ Rich, AI-readable output (`config.json`, `summary.json`, `events.jsonl`), so an AI can investigate results and explain them to Hayden in plain language.
 - ✅ Measures balance (returns, risk, liquidity, progression gaps, exploits). Playtesting measures fun; neither replaces the other.
-- 🟡 Keep version 1 small (accounting and liquidity checks, returns and drawdown by player type and account size, how often the buy limit is hit, time to first upgrade, progression droughts) and grow it as systems land. Each batch also writes a plain-English `report.md`.
+- ✅ **Version 1 stays small** and only checks what exists in the first playable slice: accounting and share-availability rules, smart versus random players, small-account big-win rate, time to first upgrade, and stretches where nothing new happens. It grows as new systems land.
+- ✅ **Reports are for the AIs.** Each run writes a `report.md` for Claude and ChatGPT to read alongside the raw data. Claude and ChatGPT then give Hayden the takeaways as short bullet points.
 
 ---
 
