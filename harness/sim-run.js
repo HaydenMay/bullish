@@ -6,6 +6,7 @@ import { Market } from '../sim/market.js';
 import { Account, Availability, research } from '../sim/trading.js';
 import { Rng } from '../sim/rng.js';
 import { PROFILES } from './strategies.js';
+import { Analyst } from '../sim/analyst.js';
 
 export const MILESTONES = [75, 150, 250, 400, 750, 1000, 10000];   // illustrative upgrade prices (trading profit needed)
 
@@ -17,6 +18,7 @@ export function runSeed({ seed, days, config, profiles, sizes, detail = 'standar
     const P = PROFILES[prof];
     const acc = { prof, size, P, account: new Account(size, `${prof}@${size}`), avail: new Availability(market), rng: new Rng(`${seed}:${prof}:${size}`), state: {},
       equity: [], researchLeft: 0, errors: [], tradesLog: [] };
+    if (P.analyst) acc.analyst = new Analyst(`${seed}:${prof}:${size}`, P.analyst);
     acc.ctx = makeCtx(market, acc, T);
     P.onInit?.(acc.ctx);
     accounts.push(acc);
@@ -24,14 +26,15 @@ export function runSeed({ seed, days, config, profiles, sizes, detail = 'standar
   const days_ = [], events = [], gapSnap = [];
   for (let d = 0; d < days; d++) {
     market.startDay();
-    for (const a of accounts) { a.researchLeft = a.P.researchPerDay || 0; a.ctx.day = d; a.ctx.tick = 0; a.P.onDayStart?.(a.ctx); }
+    for (const a of accounts) { a.researchLeft = a.P.researchPerDay || 0; a.ctx.day = d; a.ctx.tick = 0; a.analyst?.startDay(); a.P.onDayStart?.(a.ctx); }
     while (!market.sessionOver()) {
       market.step();
-      for (const a of accounts) { a.avail.refill(); a.ctx.tick = market.s.tick; a.P.onTick?.(a.ctx); }
+      for (const a of accounts) { a.avail.refill(); a.ctx.tick = market.s.tick; a.ctx.tip = a.analyst ? a.analyst.tick(market, a.account.positions) : null; a.P.onTick?.(a.ctx); }
     }
     const rec = market.endDay();
     for (const a of accounts) {
       a.account.writeOffDelisted(market);
+      a.analyst?.evaluate(market);
       a.equity.push(a.account.equity(market));
       const errs = a.account.check(market); if (errs.length) a.errors.push({ day: d, errs });
     }

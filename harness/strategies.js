@@ -10,6 +10,19 @@ const pct = (a, b) => (b > 0 ? a / b - 1 : 0);
 const spend = (ctx, id, frac) => { const p = ctx.info(id).price; return Math.floor((ctx.cash() * frac) / p); };
 const holdings = (ctx) => Object.entries(ctx.positions()).map(([id, n]) => ({ id: +id, n }));
 
+function myAnalystProfile(analyst) {
+  return {
+    analyst,
+    onInit(ctx) { ctx.state.boughtDay = {}; },
+    onTick(ctx) {
+      for (const h of holdings(ctx)) if (ctx.day - (ctx.state.boughtDay[h.id] ?? ctx.day) >= 15) ctx.sell(h.id, h.n);
+      const t = ctx.tip; if (!t) return;
+      if (t.dir === 'sell' && ctx.positions()[t.company]) ctx.sell(t.company, ctx.positions()[t.company]);
+      if (t.dir === 'buy' && holdings(ctx).length < 5) { const n = ctx.buy(t.company, spend(ctx, t.company, 0.25)); if (n) ctx.state.boughtDay[t.company] = ctx.day; }
+    },
+  };
+}
+
 export const PROFILES = {
   // baseline: random trades
   random: {
@@ -75,6 +88,10 @@ export const PROFILES = {
       want.forEach((c, i) => ctx.buy(c.id, spend(ctx, c.id, 1 / (want.length - i))));
     },
   },
+
+  // follows the player's own hired analyst (tips arrive as ctx.tip); exits on a sell tip or after 15 days
+  followMyAnalyst: myAnalystProfile({ name: 'Jordan', personality: 'optimist', skill: 40 }),
+  followMyAnalystPro: myAnalystProfile({ name: 'Sam', personality: 'steady', skill: 80 }),
 
   // blindly follows the public analysts: holds the 4 most-loved stocks with room to their price target; checks every 2 days
   followAnalysts: {

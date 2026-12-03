@@ -79,6 +79,7 @@
       <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
       <button id="btnSkip" class="hidden">⏭ Skip to close (dev)</button>
     </div>
+    <div class="panel hidden" id="tipCard" style="margin:6px 0 0;border:1px solid var(--accent)"></div>
     <button class="primary hidden" id="resumeBar" style="width:100%;margin-top:6px">▶ Market paused — tap to continue</button>
   </div>
 
@@ -177,6 +178,7 @@ import { Market, healthScore } from '../../sim/market.js';
 import { Account, Availability } from '../../sim/trading.js';
 import { explainDay } from '../../sim/explain.js';
 import { BoxShop } from '../../sim/boxes.js';
+import { Analyst } from '../../sim/analyst.js';
 
 // ---------------------------------------------------------------- tunables
 const T = {
@@ -205,7 +207,7 @@ const nfmt = (n) => Math.floor(n).toLocaleString();
 function newGame(seed = Math.floor(Math.random() * 1e9)) {
   const market = Market.create({}, seed, { warmupDays: 20 });
   G = { seed, market, avail: null, acct: new Account(T.startCash, 'you'), phase: 'after', startEquity: T.startCash,
-        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [], boxes: new BoxShop(seed) };
+        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [], boxes: new BoxShop(seed), analyst: newAnalyst(seed), tip: null };
   nextDay();
 }
 
@@ -213,7 +215,7 @@ function save() {
   try {
     localStorage.setItem(T.saveKey, JSON.stringify({ v: 1, seed: G.seed, market: G.market.toJSON(), avail: G.avail ? G.avail.toJSON() : null,
       acct: G.acct, phase: G.phase, startEquity: G.startEquity, selected: G.selected, speed: G.speed, live: G.live,
-      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), sessionSeconds: T.sessionSeconds }));
+      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), analyst: G.analyst.toJSON(), tip: G.tip, sessionSeconds: T.sessionSeconds }));
   } catch (e) { console.warn('save failed', e); }
 }
 function load() {
@@ -221,12 +223,16 @@ function load() {
     const o = JSON.parse(localStorage.getItem(T.saveKey) || 'null');
     if (!o || o.v !== 1) return false;
     const market = Market.fromJSON(o.market);
-    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true, boxes: o.boxes ? BoxShop.fromJSON(o.boxes) : new BoxShop(o.seed) };
+    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true, boxes: o.boxes ? BoxShop.fromJSON(o.boxes) : new BoxShop(o.seed), analyst: o.analyst ? Analyst.fromJSON(o.analyst) : newAnalyst(o.seed) };
     T.sessionSeconds = o.sessionSeconds || T.sessionSeconds;
     return true;
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
+function newAnalyst(seed) {
+  const r = (seed * 2654435761) >>> 0, pers = ['optimist', 'skeptic', 'hype', 'steady'][r % 4], name = ['Jordan', 'Riley', 'Casey', 'Morgan', 'Avery'][(r >>> 3) % 5];
+  return new Analyst(seed, { name, personality: pers, skill: 40 });
+}
 function nextDay() {
   const m = G.market;
   m.startDay();                         // overnight news happens here (before the bell)
@@ -234,6 +240,7 @@ function nextDay() {
   for (const c of m.listed()) if (G.avail.pool[c.id] == null) G.avail.pool[c.id] = G.avail.max(c);
   G.news = m.s.todayEvents.slice();
   G.boxNotes = G.boxes.startDay(m.s.day);
+  G.analyst.startDay(); G.tip = null;
   G.startEquity = totalWorth();
   if (G.selected == null || !m.company(G.selected)?.listed) G.selected = pickDefault();
   G.phase = 'pre';
@@ -244,6 +251,7 @@ function closeMarket() {
   const m = G.market;
   const rec = m.endDay();
   G.acct.writeOffDelisted(m);
+  G.analyst.evaluate(m); G.tip = null;
   const held = Object.keys(G.acct.positions).map(Number);
   const heldYesterday = (G.lastHeld || []);
   G.lastDay = { rec, why: explainDay(rec, m, { top: 3, include: [...new Set([...held, ...heldYesterday])] }), pnl: totalWorth() - G.startEquity, equity: totalWorth() };
@@ -272,12 +280,14 @@ function stepTick() {
   if (m.sessionOver()) { closeMarket(); return; }
   m.step(); G.avail.refill();
   boxTick();
+  const tip = G.analyst.tick(m, G.acct.positions);
+  if (tip) { G.tip = tip; toast(`📞 ${G.analyst.name} has a tip on ${tip.ticker}`); renderTip(); }
   const fresh = m.s.todayEvents.slice(G.news.length);
   if (fresh.length) { G.news.push(...fresh); const mine = fresh.filter((e) => e.type !== 'move' || G.acct.positions[e.company] || e.company === G.selected); if (mine.length) toast('📰 ' + mine[mine.length - 1].headline); }
   if (m.sessionOver()) { closeMarket(); return; }
   renderLive();
 }
-function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); boxTick(true); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
+function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); boxTick(true); G.analyst.tick(G.market, G.acct.positions); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
 function clockText() {
   const m = G.market, T0 = 9 * 60 + 30, mins = T0 + Math.round((m.s.tick / m.cfg.ticksPerDay) * 390);
   const h = Math.floor(mins / 60), mm = String(mins % 60).padStart(2, '0');
@@ -307,6 +317,23 @@ function render() {
 }
 // worth = cash + stocks + collectibles at current value + unopened boxes at what you paid
 function totalWorth() { const B = G.boxes; return G.acct.equity(G.market) + B.collectionValue() + B.packages.filter((p) => !p.opened).reduce((s, p) => s + B.price(p.box), 0); }
+function renderTip() {
+  const el = $('tipCard'), t = G.tip, A = G.analyst;
+  if (!t || G.phase !== 'session') { el.classList.add('hidden'); return; }
+  const mins = Math.max(0, Math.round((G.market.s.tick - t.tick) * 5)), rec = A.record();
+  el.classList.remove('hidden');
+  el.innerHTML = `<div class="row spread small dim"><span>📞 <b style="color:var(--text)">${A.name}</b> · ${A.cfg.personalities[A.personality].label} · skill ${A.skill}</span><span>${mins ? mins + ' min ago' : 'just now'}</span></div>
+    <div style="margin:4px 0">${t.text}</div>
+    <div class="row"><button class="${t.dir === 'buy' ? 'buy' : 'sell'} grow" id="tipAct">${t.dir === 'buy' ? 'Open buy' : 'Open sell'} ${t.ticker}</button><button id="tipIgnore">Ignore</button></div>
+    <div class="small dim" style="margin-top:4px">Track record: ${rec.total ? `${rec.right} of ${rec.total} tips right (judged after ${A.cfg.evalDays} days)` : 'no tips judged yet'}</div>`;
+  $('tipAct').onclick = () => {
+    const tp = G.tip; G.selected = tp.company; view.site = 'bullish'; G.tip = null; render();
+    openOrder(tp.dir);
+    const i = info(tp.company), max = orderMax();
+    view.order.qty = tp.dir === 'buy' ? Math.min(max, Math.floor(G.acct.cash * 0.25 / i.price)) : max; renderOrder(); $('oQty').value = view.order.qty;
+  };
+  $('tipIgnore').onclick = () => { G.tip = null; renderTip(); save(); };
+}
 function renderPause() {
   const ord = view.order && !G.live && G.phase === 'session';
   $('btnPause').textContent = G.paused ? '▶ Resume' : ord ? '⏸ Paused (order)' : '⏸ Pause';
@@ -323,6 +350,8 @@ function renderHeader() {
 function renderLive() {
   renderHeader();
   renderSiteTab();
+  if (G.tip && $('tipCard').classList.contains('hidden')) renderTip();
+  if (!G.tip) $('tipCard').classList.add('hidden');
   if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
   else if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
   if (view.order) renderOrder();
@@ -465,7 +494,7 @@ function renderTab(force) {
       <span class="dim">Unrealized (paper) P&L</span><span class="${cls(unreal)}">${money(unreal)}</span><span class="dim">Realized P&L (after fees)</span><span class="${cls(A.realized - A.buyFees)}">${money(A.realized - A.buyFees)}</span>
       <span class="dim">Fees paid</span><span>${money(A.fees)}</span><span class="dim">Collectibles (est. value)</span><span>${money(G.boxes.collectionValue())}</span></div>` +
       (H.length ? `<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Now</th><th>P&L</th></tr></thead><tbody>${H.map(([id, n]) => { const i = info(+id), avg = A.cost[id] / n, pl = n * (i.price - avg);
-        return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>');
+        return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>') + tipLogHtml();
   } else if (view.tab === 'boxes') {
     html = boxesHtml();
   } else {
@@ -475,6 +504,11 @@ function renderTab(force) {
   $('tabBody').innerHTML = html;
 }
 
+function tipLogHtml() {
+  const A = G.analyst, tips = A.tips.slice(-8).reverse();
+  if (!tips.length) return '';
+  return `<h3>📞 ${A.name}'s recent tips</h3>` + tips.map((t) => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${dayLabel(t.day)} · <b>${t.dir === 'buy' ? 'Buy' : 'Sell'} ${t.ticker}</b> at ${px(t.priceAt)} · ${t.outcome ? `<span class="${t.outcome === 'right' ? 'up' : 'down'}">${t.outcome} (${pct(t.ret)})</span>` : '<span class="dim">judged after 10 days</span>'}</div>`).join('');
+}
 function renderClose() {
   const L = G.lastDay; if (!L) return;
   $('closePnl').innerHTML = `<span class="${cls(L.pnl)}">${L.pnl >= 0 ? '+' : ''}${money(L.pnl)}</span>`;

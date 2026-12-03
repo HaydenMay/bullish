@@ -108,7 +108,7 @@ export const DEFAULT_CONFIG = {
       bad: ['{name} loses ground to rivals', '{name} cuts its outlook again', 'Customers drift away from {name}', '{ticker} misses another delivery target', '{name} closes stores'],
     },
     scandal: { chance: 0.0015, jump: -0.18, valueHit: -0.06 },
-    dilution: { runwayBelowMonths: 4, chancePerDay: 0.12, shares: [0.15, 0.5], runwayAdded: [10, 24], extraDrop: 0.06, raiseSuccess: [0.35, 0.95] },   // raiseSuccess: chance a raise works, low → high quality
+    dilution: { runwayBelowMonths: 4, chancePerDay: 0.06, shares: [0.15, 0.5], runwayAdded: [8, 18], extraDrop: 0.06, raiseSuccess: [0.1, 0.9], tierRaiseBonus: { penny: -0.15, small: 0.1, mid: 0.6, large: 0.8 }, maxRaises: 3, failNewsEveryDays: 15, failDrop: 0.06 },   // raiseSuccess: chance a raise attempt works, low → high quality
     bankruptcy: { chancePerDayAtZero: 0.08 },
     hype: { chance: 0.006, minAppeal: 0.6, kick: [0.4, 1.1], attentionKick: 0.7 },
     sector: { chance: 0.01, shock: 0.035, durationDays: [2, 6] },   // per sector per day

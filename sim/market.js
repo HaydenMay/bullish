@@ -289,8 +289,18 @@ export class Market {
     }
     // cash trouble: dilution when the runway gets short (visible in reports), bankruptcy when it runs out
     const D = E.dilution;
-    const raiseOk = D.raiseSuccess[0] + (D.raiseSuccess[1] - D.raiseSuccess[0]) * c.quality;   // weak companies can fail to raise money
-    if (c.margin < 0 && c.runway < D.runwayBelowMonths && c.dilutions < 3 && r.chance(D.chancePerDay * raiseOk)) {
+    const raiseOk = clamp(D.raiseSuccess[0] + (D.raiseSuccess[1] - D.raiseSuccess[0]) * c.quality + (D.tierRaiseBonus[c.tier] || 0), 0, 0.99);   // weak and tiny companies can fail to raise money
+    let raised = false;
+    if (c.margin < 0 && c.runway < D.runwayBelowMonths && r.chance(D.chancePerDay)) {
+      if ((c.dilutions >= D.maxRaises && c.tier !== 'large') || !r.chance(raiseOk)) {
+        // a failed raise is public: a clear warning sign before a possible bankruptcy
+        if (S_day(this) - (c.lastRaiseFail ?? -99) >= D.failNewsEveryDays) {
+          const id = this.event({ type: 'raiseFailed', c, headline: `${c.name} struggles to raise cash`, foresee: 'public' });
+          this.moveSent(c, -D.failDrop * this.jumpScale(c), 'events'); c.day.eventIds.push(id); c.lastRaiseFail = S_day(this);
+        }
+      } else raised = true;
+    }
+    if (raised) {
       const f = r.range(...D.shares);
       const visible = c.lastReport && c.lastReport.runway != null && c.lastReport.runway < D.runwayBelowMonths + 3;
       const id = this.event({ type: 'dilution', c, headline: `${c.ticker} sells new shares to raise cash`, foresee: visible ? 'signaled' : 'partial',
@@ -475,5 +485,6 @@ function hashKey(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt
 export function healthScore(margin, growth, runway) {
   return clamp(0.5 + 1.2 * (margin || 0) + 0.6 * (growth || 0) - (runway != null && runway < 6 ? 0.15 : 0), 0, 1);
 }
+const S_day = (m) => m.s.day;
 export function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 export function round(x, n) { const k = 10 ** n; return Math.round(x * k) / k; }
