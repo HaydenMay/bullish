@@ -83,10 +83,11 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   - Every recommendation is graded, including ones the player ignored. Skills never go down from a bad call.
   - ⬜ Optional: entries written in the employee's own voice.
 - ✅ **Judged only on what they could have known.** A miss is their fault only if a visible sign existed at the time (they learn from it); surprises nobody could see are logged as "no fault" and teach nothing. Fair, honest learning, and no farming experience from random losses.
+- ✅ **Seven skills:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector and economy alerts). Each has its own visible job; merge some only if playtesting shows overlap.
+- ✅ **Employee card is a 2×4 grid** (Hayden's layout): seven skill tiles plus a name tile (3D face, name, personality, archetype). Each tile shows a bar (dark = current, light = possible potential, which narrows as you learn about them), a plain word (Poor, Weak, Okay, Good, Great) instead of a number, and a small ↑ when the skill grew recently.
 
 🟡 Refinements Claude and ChatGPT agree on:
 
-- **Seven attributes kept for now:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector-wide alerts). Merge some if playtesting shows overlap.
 - **Two horizons:** technical types feed intraday alerts; fundamental types feed multi-day theses.
 
 ⬜ Open: archetype list, how potential is shown and revealed, research duration and capacity, growth rates, salaries, staff limits, training, extra roles.
