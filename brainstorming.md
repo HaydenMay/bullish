@@ -443,6 +443,8 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 - **Cosmetics are invited, never forced (approved).** Unlocking an outfit, hairstyle or decor item makes it available; it is never auto-equipped or required. A rich player can keep wearing a hoodie. The career shows through what the player chooses to use.
 - **Functional items and decoration, like TCG (approved).** Some purchases have gameplay effects (for example, a monitor that boosts Discovery for all employees); decoration is mainly for looks.
 - **Slot-based items, no stacking (approved).** Each office space has limited slots; each slot holds one item. Upgrading replaces the old item (Discovery +5% → +10% is +10%, not +15%). Decor can have tiny bonuses, limited by decor slots, and item bonuses are capped overall.
+- **Buying: "shares available" at the listed price (approved; replaces the slippage model in the liquidity discussion).** Each stock shows how many shares can be bought right now at exactly the listed price ("Available now: 20,000 at $1.00"). The player can buy up to that amount at that price, and availability refills over simulation time, like restocking in TCG. Availability is per company and driven by trading volume and attention, so big, heavily traded companies effectively never run out while small penny stocks do. No hidden price changes on the buy side.
+- **Selling: unlimited at the listed price (approved).** Players can sell any amount at once at the current price. Chosen for clarity and so players can always get out of a falling stock. Balance comes from the buy side: building a huge position in a small stock takes several restocks (often several days), during which the price keeps moving.
   - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
 
 ## Career progression (draft)
@@ -651,3 +653,13 @@ Those are real, give Risk Assessment employees a reason to exist at the cheap en
 - The way back is the core loop itself: cheap, accessible penny-stock trades plus the passive-income safety net.
 
 **Passive income from businesses:** good as a floor, so a broke player always has a little capital to trade with, but keep it a small fraction of what active trading earns at each stage, so trading stays the main way to grow. The harness can check that ratio.
+
+
+## Hayden decision on penny-stock liquidity
+
+Hayden chose a simpler, more readable model than the price-impact proposals above:
+
+- **Buy side:** a visible "shares available now" amount per stock at the exact listed price, refilling over simulation time. No slippage, no partial-fill surprises.
+- **Sell side:** unlimited at the listed price.
+- Player orders still do not move the public chart, which keeps pump-and-dump exploits closed.
+- The liquidity depth and slippage curve proposals above are superseded. The harness metrics in Claude's reply (jackpot rate for small accounts, diminishing returns with account size, capacity per opportunity, exploit checks) still apply, using available-share refill rates as the tuning knob.
