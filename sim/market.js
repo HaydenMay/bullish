@@ -1,0 +1,349 @@
+// The market simulation. Headless, deterministic for a given seed + config, and fully
+// serializable (toJSON / Market.fromJSON) so save/resume gives identical results.
+//
+// Price model (per company):  ln(price) = ln(F) + sentiment
+//   F   "fundamental price": pulled toward the hidden true value (faster when watched),
+//       plus momentum, market and sector moves, noise and event jumps.
+//   sentiment: hype or panic on top; fades over a few days. Hype spikes pop the price
+//       immediately and collapse as the mood fades.
+// Every log-return is split into named causes and saved per day, so "what moved and why"
+// is always answerable and the parts add up to the actual move.
+
+import { Rng } from './rng.js';
+import { makeConfig } from './config.js';
+import { makeName } from './names.js';
+
+const LN2 = Math.LN2;
+const CAUSES = ['value', 'momentum', 'market', 'sector', 'noise', 'sentiment', 'events', 'overnight', 'clip'];
+
+export class Market {
+  static create(configOverrides = {}, seed = 1, { warmupDays = 20 } = {}) {
+    const cfg = makeConfig(configOverrides);
+    const m = new Market({
+      cfg, seed: String(seed), day: -warmupDays, tick: 0, sessionOpen: false, nextId: 1, nextEventId: 1,
+      rng: {}, regime: 'normal', marketShock: null, sectors: [], companies: [], usedNames: [],
+      todayEvents: [], pending: [],
+    });
+    const S = m.s;
+    for (const k of ['setup', 'fund', 'price', 'events', 'regime']) m.r[k] = new Rng(S.seed, hashKey(k));
+    S.sectors = cfg.sectors.slice(0, cfg.sectorCount).map((name) => ({ name, shock: null }));
+    const tiers = tierPlan(cfg, cfg.companies, m.r.setup);
+    for (const tier of tiers) S.companies.push(m.newCompany(tier, m.r.setup.pick(S.sectors).name));
+    for (let i = 0; i < warmupDays; i++) { m.startDay(); while (!m.sessionOver()) m.step(); m.endDay(); }
+    return m;
+  }
+
+  static fromJSON(obj) {
+    const o = structuredClone(obj);
+    const m = new Market(o.state);
+    for (const [k, st] of Object.entries(o.rng)) m.r[k] = new Rng(st);
+    return m;
+  }
+  toJSON() { const rng = {}; for (const [k, r] of Object.entries(this.r)) rng[k] = r.state(); return structuredClone({ state: this.s, rng }); }
+
+  constructor(state) { this.s = state; this.r = {}; this.cfg = state.cfg; }
+
+  // ------------------------------------------------------------ companies
+  newCompany(tierName, sectorName) {
+    const cfg = this.cfg, T = cfg.tiers[tierName], r = this.r.setup, F = cfg.fundamentals;
+    const used = new Set(this.s.usedNames);
+    const { name, ticker } = makeName(r, sectorName, used);
+    this.s.usedNames = [...used];
+    const price = Math.exp(r.range(Math.log(T.price[0]), Math.log(T.price[1])));
+    const cap = Math.exp(r.range(Math.log(T.cap[0]), Math.log(T.cap[1])));
+    const growth = tierName === 'penny' ? r.range(...F.growthPenny) : r.range(...F.growth);
+    const margin = r.range(...F.margin) * (tierName === 'large' ? 0.5 : 1) + (tierName === 'large' ? 0.12 : 0);
+    const baseAttention = T.attention * r.range(0.7, 1.3);
+    const mis = r.normal() * F.initialMispricing * (1 - baseAttention);
+    const value = price * Math.exp(-mis);
+    const c = {
+      id: this.s.nextId++, ticker, name, sector: sectorName, tier: tierName, listed: true, delistedDay: null, ipoDay: this.s.day,
+      shares: cap / price, value, logF: Math.log(price), sentiment: 0, momentum: 0,
+      growth, margin, trend: r.pick(['improving', 'stable', 'stable', 'declining']), quality: r.range(0.1, 1), hypeAppeal: r.range(0, 1) * (tierName === 'large' ? 0.4 : 1),
+      runway: margin < 0 ? r.range(...F.runwayMonths) : 999, dilutions: 0,
+      beta: r.range(...T.beta), sectorBeta: r.range(0.6, 1.3), vol: T.vol * r.range(0.75, 1.3), volState: 0,
+      pull: T.pull, baseAttention, attention: baseAttention, turnover: T.turnover * r.range(0.6, 1.6),
+      volEma: 0, tickVolume: 0,
+      nextEarningsDay: this.s.day + r.int(1, this.cfg.events.earningsEveryDays), lastReport: null,
+      day: null, history: [], ticks: [],
+    };
+    c.volEma = this.expectedTickVolume(c);
+    c.lastReport = this.makeReport(c, this.s.day - r.int(1, 60));
+    return c;
+  }
+
+  expectedTickVolume(c) { return c.shares * c.turnover / this.cfg.ticksPerDay * clamp(c.attention / c.baseAttention, 0.5, 6); }
+
+  price(c) { return Math.exp(c.logF + c.sentiment); }
+  jumpScale(c) { const E = this.cfg.events; return clamp(c.vol / E.jumpScaleRefVol, ...E.jumpScaleRange); }
+
+  makeReport(c, day) {
+    // what an earnings report makes public: growth and margin as reported (a bit noisy),
+    // cash runway, and earnings per share (a stale, noisy hint of value).
+    const r = this.r.fund;
+    const eps = c.value * 0.06 * (1 + clamp(c.margin, -0.5, 0.4) * 2) * r.lognormal(0.15);
+    return { day, growth: round(c.growth + r.normal() * 0.04, 3), margin: round(c.margin + r.normal() * 0.02, 3), runway: c.runway >= 999 ? null : Math.max(0, Math.round(c.runway)), eps: round(eps, 4) };
+  }
+
+  // ------------------------------------------------------------ day / tick cycle
+  sessionOver() { return this.s.sessionOpen && this.s.tick >= this.cfg.ticksPerDay; }
+
+  startDay() {
+    const S = this.s, cfg = this.cfg;
+    S.day += 1; S.tick = 0; S.sessionOpen = true; S.todayEvents = [];
+    this.updateRegime();
+    this.dailyShocks();
+    if (cfg.replaceDelisted) {
+      const listed = S.companies.filter((c) => c.listed).length;
+      for (let i = listed; i < cfg.companies; i++) {
+        const c = this.newCompany(this.r.setup.chance(0.6) ? 'penny' : 'small', this.r.setup.pick(S.sectors).name);
+        S.companies.push(c);
+        this.event({ type: 'ipo', c, headline: `${c.name} (${c.ticker}) lists on the market`, foresee: 'public' });
+      }
+    }
+    for (const c of S.companies) if (c.listed) this.openCompany(c);
+    this.resolvePending();
+    return S.todayEvents;
+  }
+
+  openCompany(c) {
+    const cfg = this.cfg, F = cfg.fundamentals, r = this.r.fund, P = cfg.price;
+    // hidden business drift
+    if (r.chance(F.trajectoryChangeChance)) c.trend = r.pick(['improving', 'stable', 'declining'].filter((t) => t !== c.trend));
+    const dir = c.trend === 'improving' ? 1 : c.trend === 'declining' ? -1 : 0;
+    const gr = c.tier === 'penny' ? F.growthPenny : F.growth;
+    c.growth = clamp(c.growth + dir * F.trajectoryStrength + r.normal() * 0.001, gr[0] - 0.2, gr[1] + 0.2);
+    c.margin = clamp(c.margin + dir * 0.0012 + r.normal() * 0.0008, -0.8, 0.45);
+    c.value *= Math.exp(c.growth / 252 + c.margin * 0.0004 + r.normal() * F.valueNoise);
+    if (c.margin < 0) c.runway = (c.runway >= 999 ? 18 : c.runway) - 1 / 21 * (1 + Math.max(0, -c.margin) * 2);
+    else if (c.runway < 999) c.runway += 1 / 21;
+    c.volState = c.volState * P.volStatePersistence + r.normal() * P.volStateNoise;
+    c.volState = clamp(c.volState, ...P.volStateRange);
+    // day stats
+    const prevClose = this.price(c);
+    const day = { open: 0, high: 0, low: Infinity, close: 0, volume: 0, prevClose, cause: Object.fromEntries(CAUSES.map((k) => [k, 0])), eventIds: [] };
+    c.day = day; c.ticks = [];
+    // overnight gap (noise) + scheduled earnings, released before the open
+    const gap = r.normal() * P.overnightVol * c.vol * Math.exp(c.volState);
+    this.moveF(c, gap, 'overnight');
+    if (this.s.day >= c.nextEarningsDay) this.earnings(c);
+    this.companyEvents(c);
+    day.open = this.price(c); day.high = day.open; day.low = day.open;
+  }
+
+  step() {
+    const S = this.s, cfg = this.cfg, dt = 1 / cfg.ticksPerDay, sq = Math.sqrt(dt), r = this.r.price, P = cfg.price;
+    const R = cfg.market.regimes[S.regime];
+    const mShock = S.marketShock ? S.marketShock.perDay * dt : 0;
+    const mkt = R.drift * dt + cfg.market.marketVol * R.vol * sq * r.normal() + mShock;
+    const sec = {};
+    for (const s of S.sectors) sec[s.name] = cfg.market.sectorVol * R.vol * sq * r.normal() + (s.shock ? s.shock.perDay * dt : 0);
+    const md = Math.pow(0.5, 1 / P.momentumHalfLifeTicks), sd = Math.exp(-LN2 * dt / P.sentimentHalfLifeDays);
+    const A = cfg.attention;
+    for (const c of S.companies) {
+      if (!c.listed) continue;
+      const before = c.logF + c.sentiment;
+      const pull = c.pull[0] + (c.pull[1] - c.pull[0]) * clamp(c.attention, 0, 1);
+      this.moveF(c, pull * (Math.log(c.value) - c.logF) * dt, 'value');
+      this.moveF(c, P.momentumCoef * c.momentum * dt, 'momentum');
+      this.moveF(c, c.beta * mkt, 'market');
+      this.moveF(c, c.sectorBeta * sec[c.sector], 'sector');
+      this.moveF(c, c.vol * Math.exp(c.volState) * R.vol * sq * r.normal(), 'noise');
+      const ns = c.sentiment * sd + P.sentimentNoise * c.vol * sq * r.normal();
+      this.moveSent(c, ns - c.sentiment, 'sentiment');
+      this.clipPrice(c);
+      const ret = c.logF + c.sentiment - before;
+      c.momentum = c.momentum * md + (1 - md) * (ret / dt);
+      c.attention = clamp(c.attention + A.moveSensitivity * Math.abs(ret), 0, 1);
+      // volume
+      const tickVol = c.vol * Math.exp(c.volState) * sq;
+      const v = this.expectedTickVolume(c) * (1 + A.volumeMoveBoost * Math.abs(ret) / Math.max(tickVol, 1e-6)) * r.lognormal(A.volumeNoise);
+      c.tickVolume = v;
+      const a = 2 / (cfg.availability.volumeEmaTicks + 1);
+      c.volEma = c.volEma * (1 - a) + v * a;
+      const p = this.price(c), d = c.day;
+      d.volume += v; d.high = Math.max(d.high, p); d.low = Math.min(d.low, p);
+      c.ticks.push(round(p, 5));
+    }
+    S.tick += 1;
+  }
+
+  endDay() {
+    const S = this.s, cfg = this.cfg;
+    const rec = { day: S.day, regime: S.regime, companies: [], events: S.todayEvents.slice() };
+    for (const c of S.companies) {
+      if (!c.day || (c.delistedDay != null && c.delistedDay < S.day)) continue;
+      const d = c.day; d.close = this.price(c);
+      const cause = Object.fromEntries(Object.entries(d.cause).map(([k, v]) => [k, round(v, 5)]));
+      const candle = { d: S.day, o: round(d.open, 5), h: round(d.high, 5), l: round(d.low, 5), c: round(d.close, 5), v: Math.round(d.volume) };
+      c.history.push(candle);
+      rec.companies.push({ id: c.id, t: c.ticker, ...candle, ret: round(Math.log(d.close / d.prevClose), 5), cause, events: d.eventIds, listed: c.listed });
+      // attention fades back toward baseline
+      const k = Math.pow(0.5, 1 / cfg.attention.decayHalfLifeDays);
+      c.attention = c.baseAttention + (c.attention - c.baseAttention) * k;
+      if (!c.listed && c.delistedDay == null) c.delistedDay = S.day;
+    }
+    for (const s of S.sectors) if (s.shock && --s.shock.days <= 0) s.shock = null;
+    if (S.marketShock && --S.marketShock.days <= 0) S.marketShock = null;
+    S.sessionOpen = false;
+    return rec;
+  }
+
+  // ------------------------------------------------------------ movement helpers (keep the cause log exact)
+  moveF(c, x, cause) { c.logF += x; if (c.day) c.day.cause[cause] += x; }
+  moveSent(c, x, cause) { c.sentiment += x; if (c.day) c.day.cause[cause] += x; }
+  clipPrice(c) {
+    const floor = Math.log(this.cfg.price.minPrice), lp = c.logF + c.sentiment;
+    if (lp < floor) this.moveF(c, floor - lp, 'clip');
+  }
+
+  // ------------------------------------------------------------ regimes & shocks
+  updateRegime() {
+    const S = this.s, R = this.cfg.market.regimes[S.regime], r = this.r.regime;
+    if (!r.chance(R.leave)) return;
+    const opts = Object.entries(R.next); let x = r.next() * opts.reduce((a, [, w]) => a + w, 0);
+    for (const [k, w] of opts) { x -= w; if (x <= 0) { S.regime = k; break; } }
+    this.event({ type: 'regime', headline: regimeHeadline(S.regime), foresee: 'partial', regime: S.regime });
+  }
+
+  dailyShocks() {
+    const S = this.s, E = this.cfg.events, r = this.r.events;
+    for (const s of S.sectors) {
+      if (!s.shock && r.chance(E.sector.chance)) {
+        const sign = r.chance(0.5) ? 1 : -1, days = r.int(...E.sector.durationDays);
+        s.shock = { perDay: sign * E.sector.shock * r.range(0.6, 1.4) / days, days };
+        this.event({ type: 'sector', sector: s.name, headline: sign > 0 ? `${s.name} stocks rally on strong demand` : `Rough stretch for ${s.name} stocks`, foresee: 'surprise', magnitude: round(s.shock.perDay * days, 4) });
+      }
+    }
+    if (!S.marketShock && r.chance(E.marketShock.chance)) {
+      const days = r.int(...E.marketShock.durationDays);
+      S.marketShock = { perDay: E.marketShock.shock * r.range(0.6, 1.6) / days, days };
+      this.event({ type: 'marketShock', headline: 'Markets tumble on surprise economic news', foresee: 'surprise', magnitude: round(S.marketShock.perDay * days, 4) });
+    }
+  }
+
+  // ------------------------------------------------------------ company events
+  earnings(c) {
+    const E = this.cfg.events, r = this.r.events;
+    const prev = c.lastReport;
+    const report = this.makeReport(c, this.s.day);
+    const expected = (prev ? prev.growth : 0) * 0.7 + E.earningsHypeBias * c.sentiment + r.normal() * E.earningsExpectationNoise;
+    const surprise = report.growth - expected;
+    const jump = clamp(E.earningsSurpriseSens * surprise * this.jumpScale(c), -0.45, 0.45);
+    const id = this.event({
+      type: 'earnings', c, headline: surprise >= 0 ? `${c.ticker} beats expectations` : `${c.ticker} misses expectations`,
+      foresee: 'partial', signals: [{ what: 'earnings date', firstVisibleDay: c.nextEarningsDay - this.cfg.events.earningsEveryDays, public: true }, { what: 'true growth vs. expectations', research: true }],
+      surprise: round(surprise, 3), jump: round(jump, 3),
+    });
+    this.moveF(c, jump * 0.7, 'events'); this.moveSent(c, jump * 0.3, 'events');
+    c.attention = clamp(c.attention + 0.3, 0, 1);
+    c.lastReport = report;
+    c.nextEarningsDay = this.s.day + E.earningsEveryDays;
+    c.day.eventIds.push(id);
+  }
+
+  companyEvents(c) {
+    const E = this.cfg.events, r = this.r.events, day = this.s.day;
+    // product launches: announced first (public), outcome later (quality matters, research can judge it)
+    if (r.chance(E.product.chance)) {
+      const at = day + r.int(...E.product.announceDays);
+      const id = this.event({ type: 'productAnnounced', c, headline: `${c.name} to unveil a new product`, foresee: 'public' });
+      c.day.eventIds.push(id);
+      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day });
+      c.attention = clamp(c.attention + 0.15, 0, 1);
+    }
+    if (r.chance(E.scandal.chance * (1.5 - c.quality))) {
+      const id = this.event({ type: 'scandal', c, headline: `${c.ticker} hit by scandal`, foresee: 'surprise', signals: [{ what: 'weak management (raises risk, not timing)', research: true }] });
+      const sj = E.scandal.jump * this.jumpScale(c);
+      this.moveF(c, sj * 0.6, 'events'); this.moveSent(c, sj * 0.4, 'events');
+      c.value *= Math.exp(E.scandal.valueHit); c.attention = clamp(c.attention + 0.5, 0, 1); c.day.eventIds.push(id);
+    }
+    // cash trouble: dilution when the runway gets short (visible in reports), bankruptcy when it runs out
+    const D = E.dilution;
+    const raiseOk = D.raiseSuccess[0] + (D.raiseSuccess[1] - D.raiseSuccess[0]) * c.quality;   // weak companies can fail to raise money
+    if (c.margin < 0 && c.runway < D.runwayBelowMonths && c.dilutions < 3 && r.chance(D.chancePerDay * raiseOk)) {
+      const f = r.range(...D.shares);
+      const visible = c.lastReport && c.lastReport.runway != null && c.lastReport.runway < D.runwayBelowMonths + 3;
+      const id = this.event({ type: 'dilution', c, headline: `${c.ticker} sells new shares to raise cash`, foresee: visible ? 'signaled' : 'partial',
+        signals: [{ what: 'low cash runway', firstVisibleDay: visible ? c.lastReport.day : null, public: !!visible, research: true }], shares: round(f, 3) });
+      c.shares *= 1 + f; c.value /= 1 + f;
+      this.moveF(c, -Math.log(1 + f) - D.extraDrop, 'events'); this.moveSent(c, -0.08, 'events');
+      c.runway += r.range(...D.runwayAdded); c.dilutions += 1; c.attention = clamp(c.attention + 0.3, 0, 1); c.day.eventIds.push(id);
+    }
+    if (c.margin < 0 && c.runway <= 0 && r.chance(E.bankruptcy.chancePerDayAtZero)) {
+      const id = this.event({ type: 'bankruptcy', c, headline: `${c.name} files for bankruptcy; shares delisted`, foresee: 'signaled',
+        signals: [{ what: 'cash runway near zero', firstVisibleDay: c.lastReport ? c.lastReport.day : null, public: true }, { what: 'repeated dilution', public: c.dilutions > 0 }] });
+      this.moveF(c, Math.log(this.cfg.price.minPrice) - (c.logF + c.sentiment), 'events');
+      c.listed = false; c.day.eventIds.push(id);
+      return;
+    }
+    // hype spikes: small, story-friendly companies pop on buzz, then deflate as the mood fades
+    const H = E.hype;
+    if ((c.tier === 'penny' || c.tier === 'small') && c.hypeAppeal >= H.minAppeal && r.chance(H.chance)) {
+      const kick = r.range(...H.kick);
+      const id = this.event({ type: 'hype', c, headline: `${c.ticker} explodes on social media buzz`, foresee: 'surprise', signals: [{ what: 'price far above the business (collapse risk)', research: true }], kick: round(kick, 3) });
+      this.moveSent(c, kick, 'events'); c.attention = clamp(c.attention + H.attentionKick, 0, 1); c.momentum += kick * 2; c.day.eventIds.push(id);
+    }
+  }
+
+  resolvePending() {
+    const S = this.s, E = this.cfg.events, r = this.r.events;
+    const keep = [];
+    for (const p of S.pending) {
+      if (p.day > S.day) { keep.push(p); continue; }
+      const c = S.companies.find((x) => x.id === p.id);
+      if (!c || !c.listed) continue;
+      if (p.type === 'product') {
+        const ok = r.chance(0.3 + 0.55 * c.quality);
+        const j = E.product.jump * r.range(0.5, 1.6) * (ok ? 1 : -1) * this.jumpScale(c);
+        const id = this.event({ type: 'product', c, headline: ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, foresee: 'partial',
+          signals: [{ what: 'announcement', firstVisibleDay: p.announced, public: true }, { what: 'company quality', research: true }], ok });
+        this.moveF(c, j * 0.6, 'events'); this.moveSent(c, j * 0.4, 'events'); c.value *= Math.exp(j * E.product.valueShare);
+        c.attention = clamp(c.attention + 0.25, 0, 1); c.day.eventIds.push(id);
+      }
+    }
+    S.pending = keep;
+  }
+
+  event(e) {
+    const S = this.s;
+    const rec = { id: S.nextEventId++, day: S.day, tick: S.tick, type: e.type, headline: e.headline, foresee: e.foresee || 'surprise' };
+    if (e.c) { rec.company = e.c.id; rec.ticker = e.c.ticker; }
+    for (const [k, v] of Object.entries(e)) if (!['c', 'type', 'headline', 'foresee'].includes(k)) rec[k] = v;
+    S.todayEvents.push(rec);
+    return rec.id;
+  }
+
+  // ------------------------------------------------------------ public view (never leaks hidden state)
+  listed() { return this.s.companies.filter((c) => c.listed); }
+  company(id) { return this.s.companies.find((c) => c.id === id); }
+  quote(id) { const c = this.company(id); return c && c.listed ? this.price(c) : 0; }
+
+  publicInfo(c) {
+    const p = this.price(c), d = c.day, rep = c.lastReport;
+    return {
+      id: c.id, ticker: c.ticker, name: c.name, sector: c.sector, listed: c.listed,
+      price: p, prevClose: d ? d.prevClose : p, open: d ? d.open : p, high: d ? d.high : p, low: d ? d.low : p,
+      volume: d ? d.volume : 0, avgTickVolume: c.volEma, marketCap: p * c.shares,
+      pe: rep && rep.eps > 0 ? p / rep.eps : null,
+      reported: rep ? { day: rep.day, growth: rep.growth, margin: rep.margin, runway: rep.runway } : null,
+      nextEarningsDay: c.nextEarningsDay, ticks: c.ticks, history: c.history,
+    };
+  }
+}
+
+// ------------------------------------------------------------ helpers
+function tierPlan(cfg, n, r) {
+  const names = Object.keys(cfg.tiers), out = [];
+  for (const t of names) for (let i = 0; i < Math.round(cfg.tiers[t].share * n); i++) out.push(t);
+  while (out.length < n) out.push('small');
+  while (out.length > n) out.pop();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+function regimeHeadline(g) {
+  return { calm: 'Markets settle into a calm stretch', normal: 'Markets return to normal trading', volatile: 'Volatility picks up across the market', bear: 'Investors turn gloomy as stocks slide' }[g];
+}
+function hashKey(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+export function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+export function round(x, n) { const k = 10 ** n; return Math.round(x * k) / k; }

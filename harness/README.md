@@ -1,0 +1,9 @@
+# Market sim + harness (SLICE steps 1–2)
+
+Headless, seeded, no dependencies. Node 18+.
+
+- `npm run check` — 8 integrity/exploit checks (determinism, save/resume, split orders, fees-only round trip, refill only with time, unlimited sells, "why it moved" adds up, no price impact).
+- `npm run harness -- --seeds 24 --days 120` — runs bot players × account sizes and writes `harness/runs/<batch>/` (`report.md` for Claude/ChatGPT, `summary.json`, `events.jsonl`, `config.json`).
+- Tune with `--config overrides.json` (deep-merged over `sim/config.js`). Other flags: `--profiles`, `--sizes`, `--companies`, `--sectors`, `--detail summary|standard|full`, `--id`.
+
+Code: `sim/` (rng, config, names, market, trading) and `harness/` (strategies, sim-run, checks, report, run).
