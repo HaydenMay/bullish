@@ -82,10 +82,10 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   - No numbers on screen; real stats are tracked behind the scenes for the test harness.
   - Every recommendation is graded, including ones the player ignored. Skills never go down from a bad call.
   - ⬜ Optional: entries written in the employee's own voice.
+- ✅ **Judged only on what they could have known.** A miss is their fault only if a visible sign existed at the time (they learn from it); surprises nobody could see are logged as "no fault" and teach nothing. Fair, honest learning, and no farming experience from random losses.
 
 🟡 Refinements Claude and ChatGPT agree on:
 
-- **Learning is judged against what was knowable** at the time; no penalties for unforeseeable events, which also prevents farming experience from random losses.
 - **Seven attributes kept for now:** Fundamental Analysis, Technical Analysis, Discovery, Speculation, Risk Assessment, Research Speed and Market Awareness (sector-wide alerts). Merge some if playtesting shows overlap.
 - **Two horizons:** technical types feed intraday alerts; fundamental types feed multi-day theses.
 
