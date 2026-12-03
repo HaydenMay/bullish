@@ -22,6 +22,14 @@
 - Session length to test: 2–4 minutes. Pause and speed controls (1x, 2x, 4x).
 - Save and resume; no offline progression.
 
+**Claude's recommendations for review (not locked):**
+- Only the live session is timed. Pre-market, the closing bell summary and after hours wait for the player and end with a "Next" button.
+- Start at a 3-minute session (78 ticks ≈ 2.3 s per tick at 1x). The length is a setting, so playtests can try 2–4 minutes.
+- Pausing is free and allowed anytime. Player orders don't move prices, so pausing can't be exploited; it just gives time to think.
+- Add a "Skip to close" button: it fast-forwards the rest of the session (the same simulation, just run instantly), so slow days don't drag.
+- Autosave at the start of every phase and when the app is closed. Reloading mid-session resumes at the same tick, already tested in the harness.
+- The game never advances while the app is closed. If offline progression or passive income ever plays out while away, that's a later decision.
+
 ### Screens (phone first)
 
 1. **Pre-market:** headlines, today's earnings, finished research, watchlist.
