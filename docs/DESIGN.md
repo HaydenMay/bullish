@@ -27,7 +27,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   3. **Closing bell wind-down:** end-of-day summary (profit and loss, expenses, what moved and why, highlights).
   4. **After hours:** queue research, hire, buy upgrades, then next day.
 - ✅ Clear end-of-day summary and "one more day" pacing.
-- 🟡 The shop opens after the first closing bell, so purchases happen in the after-hours phase and the first upgrade comes right after the first session.
+- ✅ **Shopping happens after hours only.** Once the market closes and the day summary is shown, the player can buy upgrades, hire and queue research. The live session is for trading only. On day 1 the first chance to shop is after the first session.
 
 ## 3. Market
 
