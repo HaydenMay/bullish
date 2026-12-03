@@ -79,6 +79,7 @@
       <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
       <button id="btnSkip" class="hidden">⏭ Skip to close (dev)</button>
     </div>
+    <button class="primary hidden" id="resumeBar" style="width:100%;margin-top:6px">▶ Market paused — tap to continue</button>
   </div>
 
   <!-- PRE-MARKET -->
@@ -297,7 +298,7 @@ function render() {
   $('seedLbl').textContent = 'seed ' + G.seed;
   $('optLive').checked = !!G.live; $('optLen').value = String(T.sessionSeconds);
   for (const b of document.querySelectorAll('[data-speed]')) b.classList.toggle('on', +b.dataset.speed === G.speed);
-  $('btnPause').textContent = G.paused ? '▶ Resume' : '⏸ Pause';
+  renderPause();
   if (ph === 'pre') { renderPre(); $('preDesk').innerHTML = deskHtml(); }
   if (ph === 'close') renderClose();
   if (ph === 'after') renderAfter();
@@ -305,6 +306,11 @@ function render() {
 }
 // worth = cash + stocks + collectibles at current value + unopened boxes at what you paid
 function totalWorth() { const B = G.boxes; return G.acct.equity(G.market) + B.collectionValue() + B.packages.filter((p) => !p.opened).reduce((s, p) => s + B.price(p.box), 0); }
+function renderPause() {
+  const ord = view.order && !G.live && G.phase === 'session';
+  $('btnPause').textContent = G.paused ? '▶ Resume' : ord ? '⏸ Paused (order)' : '⏸ Pause';
+  $('resumeBar').classList.toggle('hidden', !(G.paused && G.phase === 'session'));
+}
 function renderHeader() {
   const m = G.market, eq = totalWorth(), today = eq - G.startEquity;
   $('hdrDay').textContent = 'Day ' + Math.max(1, m.s.day);
@@ -474,7 +480,7 @@ function openOrder(mode) {
   view.order = { mode, id: G.selected, qty: 0 };
   view.order.qty = 0;
   $('sheet').classList.remove('hidden');
-  renderOrder();
+  renderOrder(); renderPause();
 }
 function orderMax() { const o = view.order; return o.mode === 'buy' ? G.acct.maxBuy(G.market, G.avail, o.id) : (G.acct.positions[o.id] || 0); }
 function renderOrder() {
@@ -497,7 +503,7 @@ function renderOrder() {
   $('oConfirm').disabled = !o.qty || G.phase !== 'session';
   $('oPaused').textContent = G.phase !== 'session' ? 'Market is closed.' : G.live ? 'Live orders: the market keeps moving while you decide.' : 'Market paused while you decide.';
 }
-function closeOrder() { view.order = null; $('sheet').classList.add('hidden'); render(); }
+function closeOrder() { view.order = null; tickAcc = 0; $('sheet').classList.add('hidden'); render(); }
 function confirmOrder() {
   const o = view.order, m = G.market;
   if (!o || G.phase !== 'session') return;
@@ -599,6 +605,7 @@ $('btnOpen').onclick = openMarket;
 $('btnAfter').onclick = () => { G.phase = 'after'; save(); render(); };
 $('btnNext').onclick = () => { (G.newsLog ||= []).push(...G.news); G.newsLog = G.newsLog.slice(-200); G.lastHeld = Object.keys(G.acct.positions).map(Number); nextDay(); };
 $('btnPause').onclick = () => { G.paused = !G.paused; save(); render(); };
+$('resumeBar').onclick = () => { G.paused = false; save(); render(); };
 for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => { G.speed = +b.dataset.speed; render(); };
 $('btnSkip').onclick = skipToClose;
 $('btnBuy').onclick = () => openOrder('buy');
@@ -620,7 +627,7 @@ $('optLive').onchange = (e) => { G.live = e.target.checked; save(); render(); };
 $('optLen').onchange = (e) => { T.sessionSeconds = +e.target.value; save(); };
 $('btnNew').onclick = () => { if (confirm('Start a new game? Your current save is replaced.')) { localStorage.removeItem(T.saveKey); newGame(); } };
 addEventListener('pagehide', () => G && save());
-document.addEventListener('visibilitychange', () => { if (document.hidden && G) { if (G.phase === 'session') G.paused = true; save(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G) save(); lastFrame = 0; });   // time simply stops while the app is hidden; no pause needed
 addEventListener('resize', () => G && renderLive());
 
 if (!load()) newGame(); else toast('Welcome back. Paused where you left off.');
