@@ -1182,6 +1182,9 @@ The recorded harness results (blind −1%, picky +2.3%, avoided −4.7% per trad
   - Ask actions:
     - "Any ideas?": their best pick right now.
     - "What do you think of X?": their view on a specific stock, from its company page.
-  - Asks are limited per day (tunable), so the analyst is a resource, not an oracle. More or better employees means more and sharper asks (part of the boxes→stocks flip).
+  - ~~Asks limited per day~~ (Hayden: no daily cap). Instead (Hayden approved):
+    - **Answers take time:** "Give me a bit." The answer arrives later in the session (tunable, roughly 20–40 game-minutes). The market keeps moving while you wait. Higher skill answers faster; more analysts can work on more questions at once (part of the boxes→stocks flip).
+    - **Same question, same answer that day:** asking again about the same stock gives the same opinion. It refreshes the next day or after big news about that company. No re-rolling for a better answer.
+    - **Answers stay fuzzy:** low skill is "just a hunch" more often. Unlimited asking gives opinions to weigh, not the answer key.
   - No push notifications by default. Optionally a quiet badge ("Jordan has an idea") as a setting, off by default. Hayden's call.
 - **Effect on session lulls:** pulling info is still something to do during quiet stretches, but on the player's terms.
