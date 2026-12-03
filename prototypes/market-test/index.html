@@ -8,7 +8,7 @@
   :root {
     /* tunable look (ugly on purpose, but easy to tweak) */
     --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2c313c; --text: #e8eaf0; --dim: #8b93a5;
-    --up: #2ecc71; --down: #ff5c5c; --accent: #4da3ff; --warn: #ffb020; --r3: #4da3ff; --r4: #b366ff; --r5: #ffc83d; --radius: 10px; --font: 15px;
+    --up: #2ecc71; --down: #ff5c5c; --accent: #4da3ff; --warn: #ffb020; --siteAccent: #ff9f1c; --r3: #4da3ff; --r4: #b366ff; --r5: #ffc83d; --radius: 10px; --font: 15px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: var(--font)/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -44,6 +44,13 @@
   input[type=number] { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 18px; text-align: center; }
   .hidden { display: none !important; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; z-index: 30; }
+  .browser { display: flex; gap: 4px; margin-top: 6px; border-bottom: 2px solid var(--line); }
+  .browser button { border-radius: 8px 8px 0 0; border-bottom: none; padding: 6px 12px; flex: 1; text-align: left; }
+  .browser button.on { background: var(--panel); border-color: var(--line); color: var(--text); font-weight: 700; }
+  .site { --accent: var(--siteAccent); border-top: 4px solid var(--siteAccent); }
+  .sitehead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .sitehead b { color: var(--siteAccent); font-size: 18px; }
+  .site button.primary { background: var(--siteAccent); border-color: var(--siteAccent); color: #201000; }
   .reveal { position: fixed; inset: 0; z-index: 40; background: #000c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
   .reveal .boxbig { font-size: 90px; cursor: pointer; animation: wobble 1s infinite; user-select: none; }
   @keyframes wobble { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) scale(1.03) } 75% { transform: rotate(6deg) scale(1.03) } }
@@ -66,6 +73,7 @@
       <div>Worth <b id="hdrEquity"></b></div>
       <div>Today <b id="hdrToday"></b></div>
     </div>
+    <div class="browser" id="browserTabs"><button data-site="bullish">📈 Bullish</button><button data-site="boxes" id="siteBoxesBtn">📦 BoxDrop</button></div>
     <div class="row" id="speedRow" style="margin-top:6px">
       <button id="btnPause">⏸ Pause</button>
       <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
@@ -96,9 +104,12 @@
       <div class="row" style="margin-top:8px"><button class="buy grow" id="btnBuy">Buy</button><button class="sell grow" id="btnSell">Sell</button><button id="btnInfo">Company ▾</button></div>
     </div>
     <div class="panel hidden" id="companyPanel"></div>
-    <div class="row tabs"><button id="tabList" class="on">Stocks</button><button id="tabMovers">Movers</button><button id="tabPort">Portfolio</button><button id="tabNews">News</button><button id="tabBoxes">📦</button></div>
+    <div class="row tabs"><button id="tabList" class="on">Stocks</button><button id="tabMovers">Movers</button><button id="tabPort">Portfolio</button><button id="tabNews">News</button></div>
     <div class="panel" id="tabBody"></div>
   </section>
+
+  <!-- BOXDROP (a different "website" in another browser tab) -->
+  <section id="vBoxes" class="hidden"><div class="panel site" id="boxesSite"></div></section>
 
   <!-- CLOSING BELL -->
   <section id="vClose" class="hidden">
@@ -114,7 +125,7 @@
   <section id="vAfter" class="hidden">
     <div class="panel"><h2>🌙 After hours</h2>
       <div class="dim small">Market's closed. Later this is where you shop, hire and give your analyst tomorrow's assignment.</div>
-      <h3>📦 Boxes</h3><div id="afterBoxes"></div>
+      <h3>📦 Boxes</h3><div class="small dim">Shop, open and sell on the BoxDrop tab at the top. After-hours orders arrive tomorrow morning.</div>
       <h3>Your holdings overnight</h3><div id="afterHoldings" class="small"></div>
     </div>
     <button class="primary" style="width:100%" id="btnNext">➡️ Next day</button>
@@ -276,7 +287,10 @@ function render() {
   if (!G) return;
   G.boxDirty = true;
   const ph = G.phase;
-  for (const [id, p] of [['vPre', 'pre'], ['vSession', 'session'], ['vClose', 'close'], ['vAfter', 'after']]) $(id).classList.toggle('hidden', ph !== p);
+  const onBoxes = view.site === 'boxes';
+  for (const [id, p] of [['vPre', 'pre'], ['vSession', 'session'], ['vClose', 'close'], ['vAfter', 'after']]) $(id).classList.toggle('hidden', onBoxes || ph !== p);
+  $('vBoxes').classList.toggle('hidden', !onBoxes);
+  for (const b of document.querySelectorAll('[data-site]')) b.classList.toggle('on', (view.site || 'bullish') === b.dataset.site);
   $('speedRow').classList.toggle('hidden', ph !== 'session');
   $('btnSkip').classList.toggle('hidden', !T.devSkip);
   $('hdrPhase').textContent = { pre: 'Pre-market', session: 'Market open', close: 'Closed', after: 'After hours' }[ph];
@@ -286,7 +300,7 @@ function render() {
   $('btnPause').textContent = G.paused ? '▶ Resume' : '⏸ Pause';
   if (ph === 'pre') { renderPre(); $('preDesk').innerHTML = deskHtml(); }
   if (ph === 'close') renderClose();
-  if (ph === 'after') { renderAfter(); $('afterBoxes').innerHTML = boxesHtml(); }
+  if (ph === 'after') renderAfter();
   renderLive();
 }
 // worth = cash + stocks + collectibles at current value + unopened boxes at what you paid
@@ -301,7 +315,9 @@ function renderHeader() {
 }
 function renderLive() {
   renderHeader();
-  if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
+  renderSiteTab();
+  if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
+  else if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
   if (view.order) renderOrder();
 }
 
@@ -417,7 +433,7 @@ function renderTab(force) {
   if (view.tab === 'boxes' && !force && !G.boxDirty && $('tabBody').dataset.tab === 'boxes') return;   // don't rebuild buttons under the player's finger every tick
   G.boxDirty = false; $('tabBody').dataset.tab = view.tab;
   const m = G.market, L = m.listed().map((c) => m.publicInfo(c));
-  for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news'], ['tabBoxes', 'boxes']]) $(b).classList.toggle('on', view.tab === t);
+  for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news']]) $(b).classList.toggle('on', view.tab === t);
   let html = '';
   if (view.tab === 'list' || view.tab === 'movers') {
     const rows = view.tab === 'movers' ? [...L].sort((a, b) => Math.abs(dayChange(b)) - Math.abs(dayChange(a))).slice(0, 8) : [...L].sort((a, b) => a.sector.localeCompare(b.sector) || b.marketCap - a.marketCap);
@@ -500,6 +516,8 @@ function boxTick(quiet) {
   if (!quiet) for (const e of r.events) toast(e.text);
   if (r.events.length) G.boxDirty = true;
 }
+function sellHint(p) { const ticks = 1 / Math.max(p, 1e-6), sess = G.market.cfg.ticksPerDay; return ticks < sess * 0.35 ? 'should sell today' : ticks < sess * 1.2 ? 'might take about a day' : ticks < sess * 3 ? 'could take a few days' : 'priced too high — unlikely to sell'; }
+function renderSiteTab() { const n = G.boxes.packages.filter((p) => p.arrived && !p.opened).length; $('siteBoxesBtn').textContent = '📦 BoxDrop' + (n ? ` (${n} to open)` : ''); }
 function hypeTag(cat) { const h = G.boxes.hype[cat]; return h > 0.12 ? '<span class="up">▲ hot</span>' : h < -0.12 ? '<span class="down">▼ cold</span>' : ''; }
 function deskHtml() {
   const B = G.boxes, ready = B.packages.filter((p) => p.arrived && !p.opened), notes = (G.boxNotes || []).filter((e) => e.type === 'trend');
@@ -513,6 +531,7 @@ function boxesHtml() {
   const own = B.owned().sort((a, b) => B.value(b) - B.value(a));
   const eta = (p) => p.arriveDay > m.s.day ? 'tomorrow morning' : `~${Math.max(0, Math.round((p.arriveTick - m.s.tick) * 5))} min`;
   return `
+    <div class="sitehead"><b>📦 BoxDrop</b><span class="small dim">mystery boxes · fast shipping</span></div>
     <div class="small dim">Mystery boxes: 2–5 random collectibles each. Most boxes are worth less than you paid; sometimes you pull something huge. Ordered during the day → arrives later today. After hours → tomorrow morning.</div>
     <h3>Shop</h3>
     ${B.cfg.boxes.map((b) => { const pr = B.price(b.id), st = B.stock[b.id];
@@ -525,7 +544,7 @@ function boxesHtml() {
       return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row spread"><span>${c.emoji} <span class="stars">${stars(it.stars)}</span></span><span><b>${money(v)}</b> ${hypeTag(it.cat)}</span></div>
         <div class="small">${it.name}</div>
         <div class="row small" style="margin-top:4px">${it.status === 'listed'
-          ? `<span class="dim grow">Listed at ${money(it.ask)} · waiting for a buyer</span><button data-act="unlist" data-id="${it.id}">Unlist</button>`
+          ? `<span class="dim grow">Listed at ${money(it.ask)} · ${sellHint(B.sellChancePerTick(it))}${G.phase === 'session' ? '' : ' (buyers shop while the market is open)'}</span><button data-act="unlist" data-id="${it.id}">Unlist</button>`
           : `<button data-act="dealer" data-id="${it.id}">Dealer now ${money(B.dealerOffer(it))}</button><button data-act="list" data-k="1" data-id="${it.id}">List ${money(v)}</button><button data-act="list" data-k="1.2" data-id="${it.id}">List ${money(v * 1.2)}</button>`}</div></div>`; }).join('')
       : '<div class="dim small">Nothing yet. Buy a box!</div>'}
     <div class="small dim" style="margin-top:8px">Marketplace takes ${Math.round(B.cfg.marketFee * 100)}% when an item sells. Prices move with what's hot. · Spent ${money(B.stats.spent)} · earned ${money(B.stats.dealer + B.stats.market)}</div>`;
@@ -587,7 +606,8 @@ $('btnSell').onclick = () => openOrder('sell');
 $('btnInfo').onclick = () => { view.showCompany = !view.showCompany; $('companyPanel').classList.toggle('hidden', !view.showCompany); renderLive(); };
 $('chDay').onclick = () => { view.chart = 'day'; renderLive(); };
 $('chHist').onclick = () => { view.chart = 'hist'; renderLive(); };
-for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news'], ['tabBoxes', 'boxes']]) $(b).onclick = () => { view.tab = t; renderLive(); };
+for (const b of document.querySelectorAll('[data-site]')) b.onclick = () => { view.site = b.dataset.site; G.boxDirty = true; render(); window.scrollTo({ top: 0 }); };
+for (const [b, t] of [['tabList', 'list'], ['tabMovers', 'movers'], ['tabPort', 'port'], ['tabNews', 'news']]) $(b).onclick = () => { view.tab = t; renderLive(); };
 $('tabBody').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; G.selected = +tr.dataset.id; renderLive(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('oClose').onclick = closeOrder;
 $('oModeBuy').onclick = () => { view.order.mode = 'buy'; view.order.qty = 0; renderOrder(); };

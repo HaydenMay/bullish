@@ -24,8 +24,8 @@ export const BOX_CONFIG = {
   priceFactor: 0.88,             // box price ÷ expected market value of contents
   dealerRate: 0.7,               // instant sale pays this share of current value
   marketFee: 0.1,                // marketplace takes this cut
-  listSellChancePerTick: 0.035,  // at asking = value (78 ticks per session ≈ sells in ~⅓ session)
-  priceSensitivity: 10,          // asking 20% over value → ~e^-2 ≈ 14% as likely per tick
+  listSellChancePerTick: 0.05,   // at asking = value: usually sells within ~20 ticks (¼ of a session)
+  priceSensitivity: 9,           // asking 20% over value → ~e^-1.8 ≈ 17% as likely per tick (a day or two)
   deliveryTicks: [8, 18],        // same-session delivery delay (orders after hours arrive at pre-market)
   restockChancePerTick: 0.006,   // per box type, during the session
   hype: { persistence: 0.9, noise: 0.07, trendChance: 0.03, trendSize: [0.25, 0.5] },   // per category per day
@@ -136,6 +136,8 @@ export class BoxShop {
   list(itemId, ask) { const it = this.items.find((x) => x.id === itemId); if (!it || it.status === 'sold') return false; it.status = 'listed'; it.ask = Math.max(1, Math.round(ask * 100) / 100); return true; }
   unlist(itemId) { const it = this.items.find((x) => x.id === itemId); if (!it || it.status !== 'listed') return false; it.status = 'owned'; return true; }
 
+  // rough player-facing hint for a listing (same math as tick)
+  sellChancePerTick(item, ask = item.ask) { const C = this.cfg; return Math.min(0.5, C.listSellChancePerTick * Math.exp(-C.priceSensitivity * (ask / this.value(item) - 1))); }
   owned() { return this.items.filter((x) => x.status !== 'sold'); }
   collectionValue() { return this.owned().reduce((s, x) => s + this.value(x), 0); }
   note(day, tick, text, type, ref) { const e = { day, tick, text, type, ref }; this.log.push(e); if (this.log.length > 200) this.log.shift(); return e; }
