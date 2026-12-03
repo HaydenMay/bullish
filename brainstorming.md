@@ -446,6 +446,17 @@ This gives each day a beginning, middle and end, makes overnight earnings gaps a
 - **Buying: "shares available" at the listed price (approved; replaces the slippage model in the liquidity discussion).** Each stock shows how many shares can be bought right now at exactly the listed price ("Available now: 20,000 at $1.00"). The player can buy up to that amount at that price, and availability refills over simulation time, like restocking in TCG. Availability is per company and driven by trading volume and attention, so big, heavily traded companies effectively never run out while small penny stocks do. No hidden price changes on the buy side.
 - **Selling: unlimited at the listed price (approved).** Players can sell any amount at once at the current price. Chosen for clarity and so players can always get out of a falling stock. Balance comes from the buy side: building a huge position in a small stock takes several restocks (often several days), during which the price keeps moving.
 - **Order screen pauses the market by default (approved),** with an optional "Live orders" setting (off by default) for players who want trading under live pressure.
+- **Living at home = no rent at the start (approved).** The bedroom is the player's childhood bedroom, so early rent is $0. Moving to an office is the first real recurring bill and a milestone. Example office screen (values are tuning placeholders):
+
+  | | Current: Home | Small office |
+  | --- | --- | --- |
+  | Rent | $0/day | $500/day |
+  | Initial cost | — | $10,000 |
+  | Employee desks | 0 | 3 (proposed) |
+  | Equipment slots | few (proposed) | more (proposed) |
+  | Decor slots | few (proposed) | more (proposed) |
+
+  Proposal (Claude): show what the move unlocks (desks and slots) next to the cost, so the rent reads as an investment. The harness should check that $500/day rent is affordable at the stage players typically reach it (around the 60–90 minute target).
   - Proposed for the progression section (not yet approved): visible physical progression, the way the card shop expands. Bedroom desk → small office → trading floor, with hired employees visibly working in the space.
 
 ## Career progression (draft)
