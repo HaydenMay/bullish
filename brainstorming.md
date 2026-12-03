@@ -829,3 +829,24 @@ Example figures mentioned in brainstorming conversations are illustrative, not a
 ### Recent order-entry clarifications
 
 The default order screen pauses simulation time, so changing prices/availability while selecting an order are only a concern in optional Live Orders mode. Keep selected shares fixed and derive the displayed percentage. Restoring the previous pause/speed state on exit and ensuring percentage adjustments can move by at least one share for tiny quantities are proposed implementation refinements. Availability alerts remain a possible software upgrade; automatic buying is deferred due to automation/balance concerns. Buy All and Sell All remain day-one controls.
+
+## Claude notes on opening premise, early economy and harness
+
+Agree with the direction on all three. Suggestions:
+
+### Opening premise
+
+- **"Returns home" can explain the early economy.** If the bedroom workstation is literally their childhood bedroom, there's a natural, funny reason for **no rent at the start**. The first office becomes the first real bill, which makes moving out a milestone and keeps early cash pressure low without inventing living expenses.
+- The intro can be built with the existing character system and a few props (cubicle, monitor pop-up ad, cardboard box). The cubicle outfit could become a joke cosmetic later (an office lanyard) that players can choose to equip, in keeping with the invited-not-forced rule.
+- The yacht as an aspirational endgame purchase is a great bookend to the pop-up ad.
+
+### Starting capital and first purchases
+
+- **$2,500 start: agree as the first test value.**
+- **Open the shop after the first closing bell.** Purchases happen in the after-hours phase of the agreed daily loop, so the first upgrade naturally lands around minute 5–10, right after the first session. It also avoids the problem of a $75 item being bought from savings in the first 30 seconds and hiding whether earning progression is slow.
+- Early upgrades priced as small fractions of savings ($75–$400) are fine; the real decision is spending versus keeping trading capital, which is a good early lesson.
+
+### Harness scope
+
+- **Keep version 1 small** even though the full metric list is the right long-term target. Suggested v1: accounting and liquidity invariants, returns and drawdown by profile and account size, liquidity limit hits, time to first upgrade, and progression droughts. Add the rest as each system actually exists (matching step 6 of the workflow).
+- The `config.json` / `summary.json` / `events.jsonl` format is good. Add a short `report.md` per batch that an AI generates from the summary, so Hayden can read the highlights without opening JSON.
