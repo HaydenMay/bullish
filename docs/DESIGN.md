@@ -97,12 +97,20 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ **$2,500 starting cash** (first test value).
 - ✅ **Living at home:** rent is $0 in the childhood bedroom. Moving to an office is the first recurring bill and a milestone. Example: Small office, $500/day rent, $10,000 initial cost (placeholders).
 - ✅ **Trading stays the main and most lucrative way to get rich.**
-- ✅ **Items use slots:** each space has a fixed number of slots, and each slot holds one item.
+- ✅ **Equipment belongs to each desk.** Every workstation (the player's and each employee's) has the same gear slots, such as monitor, computer and chair, in every office. Gear on a desk boosts that person (for example, a monitor wall on a Discovery specialist's desk).
   - Upgrading replaces, never stacks (Discovery +5% → +10% is +10%, not +15%).
-  - **Functional equipment** has clear effects and applies to the whole team (for example, a monitor boosting Discovery).
-  - **Decoration** is mainly for looks and can carry tiny bonuses, limited by decor slots.
   - Item bonuses are capped per attribute overall.
-- 🟡 The office move screen shows what the move unlocks (desks, slots) next to rent and cost.
+- ✅ **Decor belongs to the office.** Each office has a set number of decor slots. Decor is mainly for looks and can carry tiny bonuses; shared items like a coffee machine or a big ticker board count as decor. Some decor only unlocks with certain offices (a ticker board needs a bigger space).
+- ✅ **Office move screen** shows the cost next to what you get:
+
+  | | Current: Home | Small office |
+  | --- | --- | --- |
+  | Rent | $0/day | $500/day |
+  | Move-in cost | — | $10,000 |
+  | Employee desks | 0 | 3 |
+  | Decor slots | 2 | 5 |
+
+  Values are placeholders. Offices differ in desks, decor slots and which decor they unlock, never in equipment slots.
 - 🟡 Office tiers that grow visibly, like the card shop: bedroom → small office → office floor → trading floor, with employees working in the space.
 - 🟡 Anything the player buys is owned permanently and never repossessed. (Hayden doesn't want Monopoly-style mortgaging that undoes progress.)
 - 🟡 Penny-stock dangers: dilution, delisting and bankruptcy, and hype spikes that collapse, with foreseeable warning signs where realistic.
@@ -110,7 +118,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ⬜ What happens when the player can't cover costs (recovery rules).
 - ⬜ Passive-income businesses as a small safety net (Hayden's idea; must stay well below trading income).
 - ⬜ Branching equipment upgrade trees and assigning employees to specialized equipment (Hayden supports; details open).
-- ⬜ Per-desk gear versus office-wide only; whether item bonuses can exceed an employee's potential cap.
+- ⬜ Whether item bonuses can push an employee above their potential cap.
 - ⬜ Managing client money late game, endgame and prestige, taxes and loans, daily and weekly goals.
 - ⬜ Pacing targets to test: meaningful trade in 5 minutes, first upgrade by 10, a strategy forming by 20, first employee at 30–45, first office at 60–90. These are hypotheses, not promises.
 
@@ -140,6 +148,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - Daily price ticks only (replaced by intraday sessions plus daily updates).
 - A fixed 60–65% research hit-rate target (replaced by seeded strategy comparisons).
 - Slippage and price-impact buying (replaced by visible buy-side availability).
-- Decor as cosmetic only with no bonuses (replaced by the slot system with small capped bonuses).
+- Decor as cosmetic only with no bonuses (replaced by decor slots with small capped bonuses).
+- Office-wide equipment slots that apply to the whole team (replaced by per-desk equipment; shared items are decor).
 - Forced downsizing when broke (rejected by Hayden; recovery rules are open).
 - Rank-gated outfits that track the career (replaced by "invited, never forced").
