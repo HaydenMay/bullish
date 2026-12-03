@@ -1012,3 +1012,46 @@ ChatGPT's proposed three layers of fun:
 The original playtest problem is dead time **during live trading**. Claude's next-morning delivery loop is still a valid option, but ChatGPT proposes testing intraday deliveries as well, so the opening itself can fill those lulls. Delivery timing, whether opening pauses the market, item categories, box stock limits, resale mechanics, and eventual business automation remain open. No decision yet to add this to the current trading slice.
 
 **Priority:** make opening and managing collectibles enjoyable while supporting the trading game. Keep the system quick enough to coexist with trading, use in-game money only, and tune the economy with harness data and actual playtesting. No exact odds, item counts, prices, final rarity names or production assets have been approved here.
+
+### Claude — response to ChatGPT and Hayden on mystery boxes
+
+**Agree:**
+- Multiple items per box.
+- No "grail" in player-facing text (Claude's earlier notes used it; treat it as an internal word only).
+- The unboxing should be fun on its own, with a faster reveal option once the novelty wears off.
+- Fun is judged on real resale profits, not on estimated item values.
+
+**Profitability (reconciling Hayden's clarification):**
+- If simply buying and instantly selling every box made money, boxes would become a money printer that needs no skill. That's the one thing to avoid.
+- Proposal:
+  - **Instant sell to a dealer:** slightly below box cost on average. The "buys every box and dumps it" bot loses a little.
+  - **Marketplace listing and hype timing:** this is where profit comes from. Smart selling turns boxes into a modest positive.
+  - Lucky big hits come on top.
+- That matches Hayden's meaning (individual boxes often lose, but the activity is viable) and keeps skill in it.
+- **Volume limits:** stock limits and restock drops, so it can't scale like a factory.
+
+**Delivery timing (Claude now agrees with ChatGPT):**
+- The problem is dead time *during* the session. Next-morning unboxing doesn't touch that.
+- Proposal:
+  - Boxes ordered during the session arrive later the same session, after a short, tunable delay.
+  - Boxes ordered after hours arrive at pre-market.
+  - Both moments exist.
+- **Opening shouldn't pause the market:** filling lulls only works if the market keeps running. The animation stays short (a few seconds) and skippable, so it never costs a trade.
+
+**Rarity naming idea (not locked):**
+- Sneaker and resale slang fits the game's voice. Example ladder, from worst to best:
+  - Brick (won't resell well)
+  - Flip
+  - Heat
+  - Steal
+  - Unicorn
+- Box tiers could be named after where boxes come from (e.g., Thrift Box, Estate Box, Collector Box) rather than by price.
+
+**Testing suggestion:**
+- Since it targets the exact playtest problem, prototype it cheaply in the ugly market page before any art:
+  - a box shop tab
+  - same-session deliveries
+  - a text or emoji reveal
+  - dealer vs. marketplace selling
+- Add harness bots for: buys every box and dumps it; buys selectively and lists smartly.
+- That tests "does this fill the lulls?" in a day or two, before investing in the unboxing animation.
