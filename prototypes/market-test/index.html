@@ -73,7 +73,7 @@
       <div>Worth <b id="hdrEquity"></b></div>
       <div>Today <b id="hdrToday"></b></div>
     </div>
-    <div class="browser" id="browserTabs"><button data-site="bullish">📈 Bullish</button><button data-site="boxes" id="siteBoxesBtn">📦 BoxDrop</button></div>
+    <div class="browser" id="browserTabs"><button data-site="bullish">📈 Bullish</button><button data-site="boxes" id="siteBoxesBtn">📦 BoxDrop</button><button data-site="team" id="siteTeamBtn">👥 Team</button></div>
     <div class="row" id="speedRow" style="margin-top:6px">
       <button id="btnPause">⏸ Pause</button>
       <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
@@ -112,6 +112,9 @@
 
   <!-- BOXDROP (a different "website" in another browser tab) -->
   <section id="vBoxes" class="hidden"><div class="panel site" id="boxesSite"></div></section>
+
+  <!-- TEAM (employees live here; you go ask them) -->
+  <section id="vTeam" class="hidden"><div class="panel" id="teamSite"></div></section>
 
   <!-- CLOSING BELL -->
   <section id="vClose" class="hidden">
@@ -240,7 +243,7 @@ function nextDay() {
   for (const c of m.listed()) if (G.avail.pool[c.id] == null) G.avail.pool[c.id] = G.avail.max(c);
   G.news = m.s.todayEvents.slice();
   G.boxNotes = G.boxes.startDay(m.s.day);
-  G.analyst.startDay(); G.tip = null;
+  G.tip = null; G.analyst.poll(m, G.acct.positions);
   G.startEquity = totalWorth();
   if (G.selected == null || !m.company(G.selected)?.listed) G.selected = pickDefault();
   G.phase = 'pre';
@@ -280,14 +283,13 @@ function stepTick() {
   if (m.sessionOver()) { closeMarket(); return; }
   m.step(); G.avail.refill();
   boxTick();
-  const tip = G.analyst.tick(m, G.acct.positions);
-  if (tip) { G.tip = tip; toast(`📞 ${G.analyst.name} has a tip on ${tip.ticker}`); renderTip(); }
+  analystPoll();
   const fresh = m.s.todayEvents.slice(G.news.length);
   if (fresh.length) { G.news.push(...fresh); const mine = fresh.filter((e) => e.type !== 'move' || G.acct.positions[e.company] || e.company === G.selected); if (mine.length) toast('📰 ' + mine[mine.length - 1].headline); }
   if (m.sessionOver()) { closeMarket(); return; }
   renderLive();
 }
-function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); boxTick(true); G.analyst.tick(G.market, G.acct.positions); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
+function skipToClose() { while (G.phase === 'session' && !G.market.sessionOver()) { G.market.step(); G.avail.refill(); boxTick(true); G.analyst.poll(G.market, G.acct.positions); } G.news = G.market.s.todayEvents.slice(); closeMarket(); }
 function clockText() {
   const m = G.market, T0 = 9 * 60 + 30, mins = T0 + Math.round((m.s.tick / m.cfg.ticksPerDay) * 390);
   const h = Math.floor(mins / 60), mm = String(mins % 60).padStart(2, '0');
@@ -297,11 +299,14 @@ function clockText() {
 // ---------------------------------------------------------------- render
 function render() {
   if (!G) return;
-  G.boxDirty = true;
+  G.boxDirty = true; G.teamDirty = true;
   const ph = G.phase;
   const onBoxes = view.site === 'boxes';
   for (const [id, p] of [['vPre', 'pre'], ['vSession', 'session'], ['vClose', 'close'], ['vAfter', 'after']]) $(id).classList.toggle('hidden', onBoxes || ph !== p);
   $('vBoxes').classList.toggle('hidden', !onBoxes);
+  const onTeam = view.site === 'team';
+  for (const id of ['vPre', 'vSession', 'vClose', 'vAfter']) if (onTeam) $(id).classList.add('hidden');
+  $('vTeam').classList.toggle('hidden', !onTeam);
   for (const b of document.querySelectorAll('[data-site]')) b.classList.toggle('on', (view.site || 'bullish') === b.dataset.site);
   $('speedRow').classList.toggle('hidden', ph !== 'session');
   $('btnSkip').classList.toggle('hidden', !T.devSkip);
@@ -350,9 +355,8 @@ function renderHeader() {
 function renderLive() {
   renderHeader();
   renderSiteTab();
-  if (G.tip && $('tipCard').classList.contains('hidden')) renderTip();
-  if (!G.tip) $('tipCard').classList.add('hidden');
-  if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
+  if (view.site === 'team') { if (G.teamDirty || !$('teamSite').innerHTML) { G.teamDirty = false; $('teamSite').innerHTML = teamHtml(); } }
+  else if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
   else if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
   if (view.order) renderOrder();
 }
@@ -465,6 +469,7 @@ function renderCompany() {
       <span class="dim">Volume today</span><span>${nfmt(i.volume)} shares</span>
       <span class="dim">You can buy right now</span><span>${nfmt(G.avail.available(i.id))} shares</span>
     </div>
+    <button style="margin-top:6px" data-ask="stock" data-id="${i.id}">👥 Ask ${G.analyst.name} about ${i.ticker}</button>
     ${analystsHtml(i)}
     <h3>News</h3><div class="news small">${news.length ? news.map((e) => `<div><span class="dim">${dayLabel(e.day)}</span> ${e.headline}</div>`).join('') : '<div class="dim">No recent news.</div>'}</div>`;
 }
@@ -494,7 +499,7 @@ function renderTab(force) {
       <span class="dim">Unrealized (paper) P&L</span><span class="${cls(unreal)}">${money(unreal)}</span><span class="dim">Realized P&L (after fees)</span><span class="${cls(A.realized - A.buyFees)}">${money(A.realized - A.buyFees)}</span>
       <span class="dim">Fees paid</span><span>${money(A.fees)}</span><span class="dim">Collectibles (est. value)</span><span>${money(G.boxes.collectionValue())}</span></div>` +
       (H.length ? `<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Now</th><th>P&L</th></tr></thead><tbody>${H.map(([id, n]) => { const i = info(+id), avg = A.cost[id] / n, pl = n * (i.price - avg);
-        return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>') + tipLogHtml();
+        return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>');
   } else if (view.tab === 'boxes') {
     html = boxesHtml();
   } else {
@@ -568,7 +573,47 @@ function boxTick(quiet) {
   if (r.events.length) G.boxDirty = true;
 }
 function sellHint(p) { const ticks = 1 / Math.max(p, 1e-6), sess = G.market.cfg.ticksPerDay; return ticks < sess * 0.35 ? 'should sell today' : ticks < sess * 1.2 ? 'might take about a day' : ticks < sess * 3 ? 'could take a few days' : 'priced too high — unlikely to sell'; }
-function renderSiteTab() { const n = G.boxes.packages.filter((p) => p.arrived && !p.opened).length; $('siteBoxesBtn').textContent = '📦 BoxDrop' + (n ? ` (${n} to open)` : ''); }
+function analystPoll() {
+  const done = G.analyst.poll(G.market, G.acct.positions);
+  if (done.length) { G.teamDirty = true; G.unseenAnswers = (G.unseenAnswers || 0) + done.length; toast(`👥 ${G.analyst.name} got back to you`); save(); }
+}
+function askAnalyst(kind, id) {
+  const live = G.phase === 'session' || G.phase === 'pre';
+  G.analyst.ask(G.market, kind, id, { sessionOpen: live });
+  const what = kind === 'ideas' ? 'ideas' : info(id).ticker;
+  toast(live ? `${G.analyst.name}: "Give me a bit on ${what}."` : `${G.analyst.name}: "I'll have something on ${what} first thing tomorrow."`);
+  G.teamDirty = true; save(); renderLive();
+}
+function teamHtml() {
+  const A = G.analyst, rec = A.record(), m = G.market, P = A.cfg.personalities[A.personality];
+  const sel = info(G.selected);
+  const eta = (q) => q.readyDay > m.s.day ? 'tomorrow morning' : `~${Math.max(5, (q.readyTick - m.s.tick) * 5)} min`;
+  const working = A.asks.filter((q) => q.status === 'working'), answered = A.asks.filter((q) => q.status === 'ready').slice(-8).reverse();
+  G.unseenAnswers = 0;
+  const calls = A.tips.slice(-8).reverse().map((t) => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${dayLabel(t.day)} · <b>${t.dir === 'buy' ? 'Buy' : 'Sell'} ${t.ticker}</b> at ${px(t.priceAt)} · ${t.outcome ? `<span class="${t.outcome === 'right' ? 'up' : 'down'}">${t.outcome} (${pct(t.ret)})</span>` : '<span class="dim">judged after 10 days</span>'}</div>`).join('');
+  return `<h2>👥 Team</h2>
+    <div class="panel" style="background:var(--panel2)"><div class="row spread"><b>🧑‍💼 ${A.name}</b><span class="small dim">Analyst · ${P.label} · skill ${A.skill}</span></div>
+      <div class="small dim" style="margin-top:4px">Track record: ${rec.total ? `${rec.right} of ${rec.total} calls right (judged after ${A.cfg.evalDays} days)` : 'no calls judged yet'}. Answers take a bit. Same question gets the same answer for the rest of the day unless big news hits.</div>
+      <div class="row" style="margin-top:8px"><button class="primary grow" data-ask="ideas">💡 Any ideas?</button>${sel ? `<button class="grow" data-ask="stock" data-id="${sel.id}">What about ${sel.ticker}?</button>` : ''}</div></div>
+    ${working.length ? `<h3>Working on it</h3>${working.map((q) => `<div class="small">⏳ ${q.kind === 'ideas' ? 'Looking for ideas' : `Looking into ${info(q.company)?.ticker ?? '?'}`} · ${eta(q)}</div>`).join('')}` : ''}
+    <h3>Answers</h3>${answered.length ? answered.map((q) => { const a = q.answer;
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="small dim">${dayLabel(q.readyDay)} · ${q.kind === 'ideas' ? 'Any ideas?' : `About ${a.ticker}`}</div><div>${a.text}</div>
+        ${a.dir !== 'hold' && a.company != null && G.phase === 'session' ? `<button class="${a.dir}" style="margin-top:4px" data-answer="${q.id}">${a.dir === 'buy' ? 'Open buy' : 'Open sell'} ${a.ticker}</button>` : ''}</div>`; }).join('')
+      : '<div class="small dim">Nothing yet. Ask something.</div>'}
+    <h3>Recent calls</h3>${calls || '<div class="small dim">None yet.</div>'}`;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-ask]'); if (a && G) { askAnalyst(a.dataset.ask, a.dataset.id != null ? +a.dataset.id : null); return; }
+  const b = e.target.closest('[data-answer]'); if (b && G) {
+    const q = G.analyst.asks.find((x) => x.id === +b.dataset.answer), ans = q.answer;
+    G.selected = ans.company; view.site = 'bullish'; render(); openOrder(ans.dir);
+    const i = info(ans.company), max = orderMax(); view.order.qty = ans.dir === 'buy' ? Math.min(max, Math.floor(G.acct.cash * 0.25 / i.price)) : max; renderOrder(); $('oQty').value = view.order.qty;
+  }
+});
+
+function renderSiteTab() { const n = G.boxes.packages.filter((p) => p.arrived && !p.opened).length; $('siteBoxesBtn').textContent = '📦 BoxDrop' + (n ? ` (${n} to open)` : '');
+  const w = G.analyst.asks.filter((q) => q.status === 'working').length, u = G.unseenAnswers || 0;
+  $('siteTeamBtn').textContent = '👥 Team' + (u ? ` (${u} new)` : w ? ' ⏳' : ''); }
 function hypeTag(cat) { const h = G.boxes.hype[cat]; return h > 0.12 ? '<span class="up">▲ hot</span>' : h < -0.12 ? '<span class="down">▼ cold</span>' : ''; }
 function deskHtml() {
   const B = G.boxes, ready = B.packages.filter((p) => p.arrived && !p.opened), notes = (G.boxNotes || []).filter((e) => e.type === 'trend');
