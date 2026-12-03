@@ -111,7 +111,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   | Decor slots | 2 | 5 |
 
   Values are placeholders. Offices differ in desks, decor slots and which decor they unlock, never in equipment slots.
-- 🟡 Office tiers that grow visibly, like the card shop: bedroom → small office → office floor → trading floor, with employees working in the space.
+- ✅ **The office grows visibly,** like the card shop: childhood bedroom → small office → office floor → trading floor, with employees at their desks reacting to the market. Important and art-heavy: planned after the first playable slice proves trading is fun. How to build it (art approach, layouts, animation) is decided then.
 - 🟡 Anything the player buys is owned permanently and never repossessed. (Hayden doesn't want Monopoly-style mortgaging that undoes progress.)
 - 🟡 Penny-stock dangers: dilution, delisting and bankruptcy, and hype spikes that collapse, with foreseeable warning signs where realistic.
 - ⬜ Career ranks, titles and unlocks.
