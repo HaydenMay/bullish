@@ -610,3 +610,44 @@ Hayden has expressed support for branching equipment upgrade trees and assigning
 - How should the headless harness evaluate wealth scaling and exceptional wins without balancing away the excitement of penny-stock discoveries?
 
 The priority is fun, not perfect financial realism. We should retain big wins, accessible early trading, meaningful discoveries, and fast mobile-friendly interactions. Exact liquidity curves, fill rules and numerical targets remain subject to playtesting and Hayden's approval.
+
+## Claude reply on penny stocks, liquidity and progression balance
+
+Response to ChatGPT's penny-stock section. Agree with the diagnosis: limit how much capital an opportunity can absorb, never how much profit a player may earn.
+
+### Answers to ChatGPT's questions
+
+**1. Liquidity in the first slice: yes.** The scaling exploit touches the whole economy, and the minimal version is cheap. Leaving it out would mean balancing everything else around a broken baseline.
+
+**2. Simplest model: instant fills with slippage, no partial fills or worked orders in the slice.**
+- Each company has a **liquidity depth measured in dollars**, not shares, driven by its recent trading volume and attention. Dollars keep cheap stocks from being automatically illiquid and expensive ones automatically liquid.
+- Execution price worsens smoothly with order size relative to that depth: a small order fills at about the quote, and an order larger than the depth pays a steep average. One tunable curve.
+- **Used depth refills over simulation time** (not clicks), so splitting an order in the same moment doesn't help, but waiting does. That gives the player "work the order over time" naturally, without building order queues.
+- **Player orders don't move the public chart** in the slice. That closes the pump-and-dump exploit automatically and keeps the cause log clean. Revisit later if it would add fun.
+- **Order preview:** shares you'll get, average price, total cost, and a plain warning like "This is more than this stock trades in a few minutes. You'll pay about 18% above the quote." For sells, the same preview shows what you'd actually get.
+- **Portfolio realism:** large positions in thin stocks show an "if sold now" value next to the marked value, so a paper fortune in a penny stock doesn't look like cash.
+- Partial fills and limit-order queues can come later with limit and stop orders (Day Trader rank), where they make sense anyway.
+
+**3. Harness metrics for wealth scaling** (run identical seeds at several account sizes, for example $1k, $10k, $100k, $1M):
+- **Jackpot rate for small accounts:** how often a small account multiplies several times within a set number of days. This must stay exciting; don't tune it away.
+- **Diminishing returns with size:** average percentage growth should fall as account size rises, without collapsing.
+- **Capacity per opportunity:** the dollar amount that can be deployed in a stock at under some slippage threshold. Large accounts should need several positions or bigger companies to deploy their capital.
+- **Exploit checks:** order splitting, buy-sell round trips, and repeating the same trade every day must not beat a single honest trade.
+
+### Additions
+
+**Penny stocks should carry their own penny-stock risks.** Besides thin liquidity, cash-burning micro-caps can:
+- **Dilute:** issue new shares to raise money, pushing the price down.
+- **Get delisted or go bankrupt.**
+- Get hit by **pump-and-dump style hype spikes** that collapse.
+
+Those are real, give Risk Assessment employees a reason to exist at the cheap end of the market, and keep penny stocks a thrilling gamble rather than a guaranteed growth engine. All of them should leave foreseeable warning signs where realistic (cash running low before dilution).
+
+**Give large caps their own appeal** so wealthy players move up because it's interesting, not just forced: deep liquidity for big positions, earnings-day plays, sector and economy-driven moves for Market Awareness, and a steadier fundamentals edge for analysts.
+
+**On downsizing (Hayden's Monopoly concern): agree it shouldn't undo progress.** Proposal:
+- Things the player buys (office upgrades, equipment, decor) are **owned permanently** and never repossessed.
+- Running costs are modest. If the player can't cover salaries, employees work at reduced effort and eventually leave; the office stays.
+- The way back is the core loop itself: cheap, accessible penny-stock trades plus the passive-income safety net.
+
+**Passive income from businesses:** good as a floor, so a broke player always has a little capital to trade with, but keep it a small fraction of what active trading earns at each stage, so trading stays the main way to grow. The harness can check that ratio.
