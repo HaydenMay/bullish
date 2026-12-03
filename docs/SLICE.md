@@ -2,7 +2,7 @@
 
 **Status: 🟡 Draft for Hayden's approval.** Nothing gets built until Hayden approves this. Built only from ✅ decisions in [`DESIGN.md`](DESIGN.md).
 
-## Question this slice answers
+## Question this slice answers (✅ approved)
 
 **Is trading in this market fun on its own, and does research make a real difference?** If the answer is no, we fix the market before building anything bigger.
 
@@ -66,11 +66,11 @@
 - It's comfortable to play on a phone at normal speed.
 - Hayden plays it and decides it's fun enough to build on.
 
-## Build order (once approved)
+## Build order (approved by Hayden)
 
-1. Market simulation and cause log (headless).
-2. Harness v1 on top of it, then tune until the market behaves believably.
-3. Trading rules and portfolio.
-4. Screens and the daily loop.
-5. Personal research, then the analyst.
-6. Playtest, tune, repeat.
+1. **Market simulation:** the engine, headless, with the cause log.
+2. **Harness v1:** run thousands of days; fix anything broken (accounting, availability rules, exploits, random beating research).
+3. **Ugly playable test page:** one live chart, a stock list, buy and sell, cash. No art or polish. Lets Hayden feel the market early, because the harness can't measure fun.
+4. **Tune with both:** the harness for numbers, Hayden for fun.
+5. **Real screens and the daily loop,** then personal research, then the analyst.
+6. **Playtest, tune, repeat.**
