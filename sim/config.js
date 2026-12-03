@@ -86,7 +86,23 @@ export const DEFAULT_CONFIG = {
     earningsSurpriseSens: 0.9,     // price jump per unit of growth surprise
     earningsExpectationNoise: 0.08,
     earningsHypeBias: 0.25,        // hype inflates expectations
-    product: { chance: 0.008, jump: 0.10, valueShare: 0.6, announceDays: [3, 8] },
+    product: {
+      chance: 0.008, jump: 0.10, announceDays: [3, 8],
+      stick: 0.8,                  // share of a hit/flop that is real (the rest is hype that fades)
+      hitBase: 0.5, hitQualityWeight: 0.6, hitHealthWeight: 0.7,   // hit odds: visible health + hidden quality
+      anticipation: [0.3, 0.9],    // hype priced in before the reveal (× jump size × hype appeal)
+      anticipationNow: 0.4,        // share of that hype that hits the moment it's announced
+      sellNews: 1.0,               // share of leftover pre-reveal hype that comes out at the reveal
+      pastProducts: [0, 3],        // public track record at game start
+    },
+    story: {                       // breakouts (after hits) and slow slides (after flops); rare spontaneous ones too
+      onHit: 0.3, onFlop: 0.25, spontaneous: 0.0006,
+      days: [20, 60], boost: [0.8, 2.0],          // extra yearly growth while it lasts (× volatility scale)
+      priceFollow: 0.7,            // share of the daily value change the price follows right away
+      newsEvery: [5, 10], newsPop: 0.02,
+      good: ['Orders surge at {name}', '{name} raises its outlook again', '{name} can\'t make them fast enough', '{ticker} wins over a big new retailer', '{name} expands production'],
+      bad: ['{name} loses ground to rivals', '{name} cuts its outlook again', 'Customers drift away from {name}', '{ticker} misses another delivery target', '{name} closes stores'],
+    },
     scandal: { chance: 0.0015, jump: -0.18, valueHit: -0.06 },
     dilution: { runwayBelowMonths: 4, chancePerDay: 0.12, shares: [0.15, 0.5], runwayAdded: [10, 24], extraDrop: 0.06, raiseSuccess: [0.35, 0.95] },   // raiseSuccess: chance a raise works, low → high quality
     bankruptcy: { chancePerDayAtZero: 0.08 },

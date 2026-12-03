@@ -173,7 +173,7 @@
 </div>
 
 <script type="module">
-import { Market } from '../../sim/market.js';
+import { Market, healthScore } from '../../sim/market.js';
 import { Account, Availability } from '../../sim/trading.js';
 import { explainDay } from '../../sim/explain.js';
 import { BoxShop } from '../../sim/boxes.js';
@@ -198,6 +198,7 @@ const px = (p) => (p < 1 ? '$' + p.toFixed(4) : money(p));
 const pct = (x) => (x >= 0 ? '+' : '') + (x * 100).toFixed(2) + '%';
 const cls = (x) => (x >= 0 ? 'up' : 'down');
 const big = (x) => (x >= 1e9 ? '$' + (x / 1e9).toFixed(1) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(1) + 'M' : '$' + Math.round(x).toLocaleString());
+const dayLabel = (d) => (d >= 1 ? `day ${d}` : `${1 - d}d before day 1`);
 const nfmt = (n) => Math.floor(n).toLocaleString();
 
 // ---------------------------------------------------------------- game lifecycle
@@ -426,12 +427,20 @@ function renderCompany() {
       <span class="dim">Last report: growth</span><span>${rep ? pct(rep.growth) + '/yr' : '—'}</span>
       <span class="dim">Last report: profit margin</span><span>${rep ? pct(rep.margin) : '—'}</span>
       <span class="dim">Cash runway</span><span>${rep && rep.runway != null ? `<span class="${rep.runway < 6 ? 'warn' : ''}">${rep.runway} months</span>` : 'profitable'}</span>
+      <span class="dim">Business health</span><span>${healthTag(i)}</span>
+      <span class="dim">Past products</span><span>${i.products.hits + i.products.flops ? `${i.products.hits} hit${i.products.hits === 1 ? '' : 's'}, ${i.products.flops} flop${i.products.flops === 1 ? '' : 's'}` : 'none yet'}</span>
+      ${i.upcomingProduct ? `<span class="dim">New product coming</span><span>${(() => { const ch = i.price / i.upcomingProduct.priceAtAnnounce - 1; return `announced ${dayLabel(i.upcomingProduct.announcedDay)} · <span class="${cls(ch)}">${pct(ch)} since</span>`; })()}</span>` : ''}
       <span class="dim">Next earnings</span><span>${i.nextEarningsDay != null ? (i.nextEarningsDay - day <= 0 ? 'today' : `in ${i.nextEarningsDay - day} days`) : '—'}</span>
       <span class="dim">Volume today</span><span>${nfmt(i.volume)} shares</span>
       <span class="dim">You can buy right now</span><span>${nfmt(G.avail.available(i.id))} shares</span>
     </div>
     ${analystsHtml(i)}
-    <h3>News</h3><div class="news small">${news.length ? news.map((e) => `<div><span class="dim">day ${e.day}</span> ${e.headline}</div>`).join('') : '<div class="dim">No recent news.</div>'}</div>`;
+    <h3>News</h3><div class="news small">${news.length ? news.map((e) => `<div><span class="dim">${dayLabel(e.day)}</span> ${e.headline}</div>`).join('') : '<div class="dim">No recent news.</div>'}</div>`;
+}
+function healthTag(i) {
+  const rep = i.reported; if (!rep) return '—';
+  const h = healthScore(rep.margin, rep.growth, rep.runway);
+  return h >= 0.6 ? '<span class="up">Strong</span>' : h >= 0.42 ? 'OK' : '<span class="down">Weak</span>';
 }
 function companyNews(id) { return (G.market.s.eventLog || []).filter((e) => e.company === id); }
 
@@ -444,7 +453,7 @@ function renderTab(force) {
   if (view.tab === 'list' || view.tab === 'movers') {
     const rows = view.tab === 'movers' ? [...L].sort((a, b) => Math.abs(dayChange(b)) - Math.abs(dayChange(a))).slice(0, 8) : [...L].sort((a, b) => a.sector.localeCompare(b.sector) || b.marketCap - a.marketCap);
     html = `<table><thead><tr><th>Stock</th><th>Price</th><th>Today</th><th>Analysts</th></tr></thead><tbody>${rows.map((i) => `
-      <tr data-id="${i.id}" class="${i.id === G.selected ? 'sel' : ''}"><td><b>${i.ticker}</b> ${G.acct.positions[i.id] ? '●' : ''}<div class="small dim">${i.sector}${i.marketCap < 1e8 ? ' · penny' : ''}</div></td>
+      <tr data-id="${i.id}" class="${i.id === G.selected ? 'sel' : ''}"><td><b>${i.ticker}</b> ${G.acct.positions[i.id] ? '●' : ''}${i.upcomingProduct ? ' 🆕' : ''}<div class="small dim">${i.sector}${i.marketCap < 1e8 ? ' · penny' : ''}</div></td>
       <td>${px(i.price)}</td><td class="${cls(dayChange(i))}">${pct(dayChange(i))}</td>
       <td class="small">${i.analysts && i.analysts.count ? Math.round(i.analysts.buyShare * 100) + '% Buy' : '<span class="dim">none</span>'}</td></tr>`).join('')}</tbody></table>`;
   } else if (view.tab === 'port') {
@@ -459,7 +468,7 @@ function renderTab(force) {
     html = boxesHtml();
   } else {
     const all = (G.market.s.eventLog || []).slice(-40).reverse();
-    html = `<div class="news small">${all.length ? all.map((e) => `<div><span class="dim">day ${e.day}</span> ${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">No news yet.</div>'}</div>`;
+    html = `<div class="news small">${all.length ? all.map((e) => `<div><span class="dim">${dayLabel(e.day)}</span> ${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">No news yet.</div>'}</div>`;
   }
   $('tabBody').innerHTML = html;
 }

@@ -71,12 +71,20 @@ export class Market {
     };
     c.volEma = this.expectedTickVolume(c);
     c.lastReport = this.makeReport(c, this.s.day - r.int(1, 60));
+    // public product track record from before the game (same odds as future launches → a real clue)
+    c.products = { hits: 0, flops: 0 };
+    for (let i = r.int(...this.cfg.events.product.pastProducts); i > 0; i--) c.products[r.chance(this.hitChance(c)) ? 'hits' : 'flops']++;
     return c;
   }
 
   expectedTickVolume(c) { return c.shares * c.turnover / this.cfg.ticksPerDay * clamp(c.attention / c.baseAttention, 0.5, 6); }
 
   price(c) { return Math.exp(c.logF + c.sentiment); }
+  // chance a product launch is a hit: part visible (business health from the numbers), part hidden (quality)
+  hitChance(c) {
+    const P = this.cfg.events.product;
+    return clamp(P.hitBase + P.hitQualityWeight * (c.quality - 0.55) + P.hitHealthWeight * (healthScore(c.margin, c.growth, c.runway >= 999 ? null : c.runway) - 0.5), 0.1, 0.9);
+  }
   jumpScale(c) { const E = this.cfg.events; return clamp(c.vol / E.jumpScaleRefVol, ...E.jumpScaleRange); }
 
   makeReport(c, day) {
@@ -84,7 +92,7 @@ export class Market {
     // cash runway, and earnings per share (a stale, noisy hint of value).
     const r = this.r.fund;
     const eps = c.value * 0.06 * (1 + clamp(c.margin, -0.5, 0.4) * 2) * r.lognormal(0.15);
-    return { day, growth: round(c.growth + r.normal() * 0.04, 3), margin: round(c.margin + r.normal() * 0.02, 3), runway: c.runway >= 999 ? null : Math.max(0, Math.round(c.runway)), eps: round(eps, 4) };
+    return { day, growth: round(c.growth + (c.story ? c.story.dir * c.story.boost : 0) + r.normal() * 0.04, 3), margin: round(c.margin + r.normal() * 0.02, 3), runway: c.runway >= 999 ? null : Math.max(0, Math.round(c.runway)), eps: round(eps, 4) };
   }
 
   // ------------------------------------------------------------ day / tick cycle
@@ -126,6 +134,7 @@ export class Market {
     const prevClose = this.price(c);
     const day = { open: 0, high: 0, low: Infinity, close: 0, volume: 0, prevClose, cause: Object.fromEntries(CAUSES.map((k) => [k, 0])), eventIds: [], moveUp: 0, moveDown: 0 };
     c.day = day; c.ticks = [];
+    this.storyDay(c);
     // overnight gap (noise) + scheduled earnings, released before the open
     const gap = r.normal() * P.overnightVol * c.vol * Math.exp(c.volState);
     this.moveF(c, gap, 'overnight');
@@ -261,11 +270,14 @@ export class Market {
       c.attention = clamp(c.attention + 0.05, 0, 1);
     }
     // product launches: announced first (public), outcome later (quality matters, research can judge it)
-    if (r.chance(E.product.chance)) {
-      const at = day + r.int(...E.product.announceDays);
-      const id = this.event({ type: 'productAnnounced', c, headline: `${c.name} to unveil a new product`, foresee: 'public' });
+    if (r.chance(E.product.chance) && !this.s.pending.some((p) => p.type === 'product' && p.id === c.id)) {
+      const P = E.product, at = day + r.int(...P.announceDays);
+      const id = this.event({ type: 'productAnnounced', c, headline: `${c.name} to unveil a new product soon`, foresee: 'public' });
       c.day.eventIds.push(id);
-      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day });
+      // "buy the rumor": traders price in some of the hoped-for jump, part right away, the rest until the reveal
+      const antic = P.jump * this.jumpScale(c) * r.range(...P.anticipation) * (0.6 + 0.8 * c.hypeAppeal);
+      this.moveSent(c, antic * P.anticipationNow, 'sentiment');
+      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day, antic, anticLeft: antic * (1 - P.anticipationNow), priceAtAnnounce: this.price(c) });
       c.attention = clamp(c.attention + 0.15, 0, 1);
     }
     if (r.chance(E.scandal.chance * (1.5 - c.quality))) {
@@ -306,15 +318,23 @@ export class Market {
     const S = this.s, E = this.cfg.events, r = this.r.events;
     const keep = [];
     for (const p of S.pending) {
-      if (p.day > S.day) { keep.push(p); continue; }
       const c = S.companies.find((x) => x.id === p.id);
       if (!c || !c.listed) continue;
+      if (p.day > S.day) {
+        if (p.type === 'product' && p.anticLeft > 0) { const step = p.anticLeft / Math.max(1, p.day - S.day); this.moveSent(c, step, 'sentiment'); p.anticLeft -= step; }
+        keep.push(p); continue;
+      }
       if (p.type === 'product') {
-        const ok = r.chance(0.3 + 0.55 * c.quality);
-        const j = E.product.jump * r.range(0.5, 1.6) * (ok ? 1 : -1) * this.jumpScale(c);
+        const P = E.product, ok = r.chance(this.hitChance(c));
+        const j = P.jump * r.range(0.5, 1.6) * (ok ? 1 : -1) * this.jumpScale(c);
+        // "sell the news": the hype that was priced in comes out, then the real result lands
+        if (c.sentiment > 0) this.moveSent(c, -Math.min(c.sentiment, p.antic) * P.sellNews, 'events');
+        c.products = c.products || { hits: 0, flops: 0 }; c.products[ok ? 'hits' : 'flops']++;
         const id = this.event({ type: 'product', c, headline: ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, foresee: 'partial',
           signals: [{ what: 'announcement', firstVisibleDay: p.announced, public: true }, { what: 'company quality', research: true }], ok });
-        this.moveF(c, j * 0.6, 'events'); this.moveSent(c, j * 0.4, 'events'); c.value *= Math.exp(j * E.product.valueShare);
+        this.moveF(c, j * P.stick, 'events'); this.moveSent(c, j * (1 - P.stick), 'events'); c.value *= Math.exp(j * P.stick);
+        const St = E.story;
+        if (!c.story && r.chance(ok ? St.onHit * (0.5 + c.quality) : St.onFlop * (1.5 - c.quality))) this.startStory(c, ok ? 1 : -1);
         c.attention = clamp(c.attention + 0.25, 0, 1); c.day.eventIds.push(id);
       }
     }
@@ -337,6 +357,29 @@ export class Market {
   company(id) { return this.s.companies.find((c) => c.id === id); }
   quote(id) { const c = this.company(id); return c && c.listed ? this.price(c) : 0; }
 
+  // ------------------------------------------------------------ breakout / slow-slide stories
+  startStory(c, dir) {
+    const St = this.cfg.events.story, r = this.r.events;
+    c.story = { dir, daysLeft: r.int(...St.days), boost: r.range(...St.boost) * this.jumpScale(c), nextNews: r.int(...St.newsEvery) };
+    c.trend = dir > 0 ? 'improving' : 'declining';
+  }
+  storyDay(c) {
+    const St = this.cfg.events.story, r = this.r.events;
+    if (!c.story && r.chance(St.spontaneous)) this.startStory(c, r.chance(0.55) ? 1 : -1);
+    const S = c.story; if (!S) return;
+    const d = S.dir * S.boost / 252;
+    c.value *= Math.exp(d);
+    this.moveF(c, d * St.priceFollow, 'value');      // the price climbs (or slides) along with the business, steadily
+    if (--S.nextNews <= 0) {
+      const list = S.dir > 0 ? St.good : St.bad;
+      const id = this.event({ type: 'story', c, headline: list[r.int(0, list.length - 1)].replace('{name}', c.name).replace('{ticker}', c.ticker), foresee: 'public', dir: S.dir });
+      if (c.day) c.day.eventIds.push(id);
+      this.moveSent(c, S.dir * St.newsPop * this.jumpScale(c), 'events');
+      S.nextNews = r.int(...St.newsEvery);
+    }
+    if (--S.daysLeft <= 0) c.story = null;
+  }
+
   publicInfo(c) {
     const p = this.price(c), d = c.day, rep = c.lastReport;
     return {
@@ -347,6 +390,8 @@ export class Market {
       reported: rep ? { day: rep.day, growth: rep.growth, margin: rep.margin, runway: rep.runway } : null,
       nextEarningsDay: c.nextEarningsDay, ticks: c.ticks, history: c.history,
       analysts: this.analystSummary(c),
+      products: c.products || { hits: 0, flops: 0 },
+      upcomingProduct: (() => { const p = this.s.pending.find((x) => x.type === 'product' && x.id === c.id); return p ? { announcedDay: p.announced, priceAtAnnounce: p.priceAtAnnounce } : null; })(),
     };
   }
 
@@ -423,5 +468,9 @@ function regimeHeadline(g) {
   return { calm: 'Markets settle into a calm stretch', normal: 'Markets return to normal trading', volatile: 'Volatility picks up across the market', bear: 'Investors turn gloomy as stocks slide' }[g];
 }
 function hashKey(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+// public "how healthy is this business" from reported numbers (0..1); also part of product hit odds
+export function healthScore(margin, growth, runway) {
+  return clamp(0.5 + 1.2 * (margin || 0) + 0.6 * (growth || 0) - (runway != null && runway < 6 ? 0.15 : 0), 0, 1);
+}
 export function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 export function round(x, n) { const k = 10 ** n; return Math.round(x * k) / k; }
