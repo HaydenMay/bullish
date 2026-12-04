@@ -1580,3 +1580,39 @@ Your bedroom desk has 4 equipment slots plus a 3-slot decor shelf. Each slot has
   - **A $25/day analyst bankrupts small accounts.** Both analyst personas ended at $0 after paying ~$2.4–2.7k in salary. On a few thousand dollars, their edge is worth far less than their pay. This confirms the "fake choice" problem in the first-30-days draft: an early junior analyst needs to be cheaper, help with boxes too, or pay off only once your trading money is bigger.
   - **Realized cash is tiny early:** best persona ~$3 realized by day 10 (inventory and open positions aren't cash yet), ~$1.2k by day 30. The target is ~$600–800 by day 10 for the first hire, so early cash flow needs the seller tiers and upgrades from the draft.
   - **Real choices per session:** 0.3–3 for most personas (7.8 for the analyst power user); boxes add 6–10 busywork actions. Most sessions still have long stretches without a real choice.
+
+
+## Passive businesses — approved direction and open balance questions
+
+Hayden approved simple passive businesses and agreed to the AdVenture Capitalist-style repeat-purchase model. The locked mechanics are now in DESIGN.md §6. This section preserves illustrative numbers and further discussion; it does not approve specific prices, payout amounts, growth factors or unlocks.
+
+### Core loop (approved direction)
+
+Buy a business outright, own it permanently, receive its fixed net income at each closing bell. No staffing, maintenance, restocking or separate business-management gameplay. Repeat purchases of the same business type become progressively more expensive but add the same fixed income per unit. No ownership cap, prestige resets, random listing availability or massive milestone multipliers. Income does not accrue offline. Businesses are a dependable financial safety net, distinct from the variable earnings of a delegated BoxDrop operation.
+
+Office qualification: guaranteed net passive income must **strictly exceed** the prospective office rent, in addition to paying the move-in cost. This supersedes the proposed alternative of qualifying via a profitable week/reputation alone; a reserve may still be considered as an additional requirement. Paying rent from guaranteed income leaves something to rebuild with even after a bad trading loss.
+
+### Illustrative catalog (not approved balance)
+
+| Business | Base purchase price | Fixed daily net income per unit |
+|---|---:|---:|
+| Vending machine | $250 | $8 |
+| ATM | $600 | $20 |
+| Laundromat | $1,800 | $65 |
+| Car wash | $5,000 | $180 |
+| Storage facility | $15,000 | $550 |
+| Hotel | $50,000 | $2,000 |
+| Shopping center | $250,000 | $10,000 |
+| Resort | $1,000,000 | $40,000 |
+
+Initial price-curve candidate: next cost = base price × growth factor ^ number already owned of that type. For example, with a 20% increase per purchase, vending machines cost $250, $300, $360, $432, $518.40, etc.; each contributes $8/day. Round consistently to the game's currency precision. The percentage is tunable per type; neither 20% nor any other rate is approved. The goal is that as repeat purchases become expensive, other business types become attractive, without forbidding purchases.
+
+### Balance and progression to test
+
+- The illustrative catalog has roughly 25–31 game-day initial payback periods. Repeated purchases take progressively longer to repay. These are not yet tuned against trading, BoxDrop, employee wages or the intended career pace.
+- Test a passive-income-only reinvestment strategy, mixed strategies and trading-focused strategies using the shared wallet. Passive ownership must remain useful without being the dominant route to wealth or making active play irrelevant. Increasing the per-type cost curve and adjusting base yields/unlock pacing are preferable to ownership caps.
+- A vending machine + ATM + laundromat would cost $2,650 and pay $93/day in the example, clearing the draft $75/day office rent by $18. But the separate $3,000 move-in cost brings combined required spending to $5,650 before other equipment, wages and trading reserves. The latest early-career draft estimates only $2.5–4k net earned by day 30 from $2.5k starting cash. Test actual milestone affordability and cash flow, rather than assuming those placeholder prices fit. This illustrative portfolio is not a mandatory purchase sequence.
+- Businesses should have clear purchase cards showing owned quantity, next price, added income and total income. The office screen should show guaranteed passive income, prospective rent, remaining daily surplus and move-in affordability. Credit passive income once per completed game day before rent; new after-hours purchases begin earning on the next completed day.
+- Exact business catalog, purchase price growth, yields, tier unlock conditions, office rent, move-in cost and any extra cash reserve are still open. No need to implement a separate management game. Test the first 30 days with these systems before deciding the later career's primary scaling engine (client money remains open).
+
+No implementation or independent harness rerun accompanies this write-up.
