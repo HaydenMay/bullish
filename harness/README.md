@@ -13,3 +13,5 @@ Mystery boxes (prototype): `node harness/boxes-check.js [days] [seeds]` checks t
 Product launches: `node harness/products-check.js [seeds] [days]` compares buying launches (blind, picky, sell-before-reveal, long hold) against a no-launch control. Blind and buzz-riding should be about equal to the control.
 
 Harness v2 (pacing): `node harness/pacing.js --seeds 16 --days 250 [--cash 2500] [--personas a,b]` runs human-like personas (`harness/humans.js`: public info only, periodic checks, habits, boxes, analyst asks) and reports money, progression (days to +$100/$1k/$10k/$100k), boxes→stocks crossover, a boredom meter (decisions per session, longest idle stretch, news on your stocks) and an intraday-edge check.
+
+First business v1: `npm test` (deterministic acceptance tests in `tests/businesses.test.js`), `python3 tests/page-business.smoke.py` (phone-size browser smoke test), and `node harness/pacing.js --bizCompare 1 --personas a,b` (each persona paired: holds cash vs buys 1 business after close 1). Values in `sim/businesses.js` → `BUSINESS_CONFIG` are provisional tuning.

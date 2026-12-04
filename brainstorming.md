@@ -1785,3 +1785,84 @@ When Hayden approves testing, compare the same starting savings and market/box s
 **Preserve the office rule:** guaranteed daily net passive income must strictly exceed prospective daily rent, and the move-in cost must be paid up front. Neither past trading profits nor variable BoxDrop earnings substitute for that income. Tune business purchase prices, payouts, escalating costs and starter office affordability jointly so the first office is reachable without exhausting useful working capital. The first business's role is to begin the journey to security, not automatically qualify the player for an office.
 
 **Documentation protocol:** record proposals in brainstorming.md and put only Hayden-approved decisions in docs/DESIGN.md. Check the latest file before editing; keep prior discussion intact. This is a Project ChatGPT proposal for Hayden, Dot and Claude to discuss. No new rule or price is locked, no DESIGN.md or game-code edits, and no simulations/tests run this round.
+
+## First business v1: build notes (branch `feat/first-business-v1`, draft PR). Not merged, nothing locked.
+
+**What was agreed (Dot + Project ChatGPT + Claude; Hayden authorized the build):**
+- **One business type**, visible from day 1 in the after-hours shop.
+- **Cash is the only gate.** No calendar, BoxDrop, hire or profit gate. Buying is optional.
+- **Permanent ownership** that survives saves. Repeat prices escalate; every unit pays the same fixed net amount.
+- **Payout timing:** a unit bought after close N first pays at close N+1, and each close pays once. No offline income.
+- **Read-only starter office card:** qualifies only when guaranteed income is strictly greater than rent AND cash ≥ move-in. No moving, rent deduction, staff or desks.
+- **Days 7–10 (first business) and 20–30 (first office) are soft pacing observations only.**
+
+**Behavior as built:**
+- **`sim/businesses.js`:** `Businesses` (buy, nextCost, dailyIncome, `processClose(day)`, officeStatus, save/load) + `BUSINESS_CONFIG`.
+  - `processClose(day)` pays every unit bought before that day's close, at most once per close (it remembers the last paid day). One call pays one day, so days the market never ran pay nothing.
+- **Test page (`prototypes/market-test/`):**
+  - After hours has a **🏪 Businesses** card: next cost, cash left after buying, payout per unit, guaranteed daily income before → after, and days to pay for itself.
+  - Next to it is a **🏢 Starter office** card: ✅/❌ for income > rent and for cash ≥ move-in, how far short, and a "preview only" note.
+  - The closing bell shows **"🏪 Business income (guaranteed) +$X"** when it pays.
+  - Portfolio shows businesses at cost and daily income.
+  - **Worth counts businesses at what you paid** (no resale in v1), so buying one doesn't show as a loss.
+  - **Older saves** load with no businesses.
+
+**Provisional tuning values** (all in `BUSINESS_CONFIG`, labeled TUNING, none approved):
+
+| Setting | Value |
+|---|---|
+| Business | Vending machine 🥤 |
+| First price | $500 |
+| Payout | $10 per unit per completed close |
+| Repeat price | ×1.2 per unit owned ($500, $600, $720, …) |
+| Starter office rent (eligibility check only) | $35/day |
+| Starter office move-in | $2,000 |
+| Payback of the first unit | 50 days |
+
+- **With one type,** passing the office income check needs 4 vending machines ($2,684 total), so it rarely passes in short runs. That's expected until more business types exist.
+
+**Tests run (all deterministic):**
+- `npm test` → `tests/businesses.test.js`: **8/8 pass**.
+  - bought after close N pays first at close N+1, exactly once
+  - save/reload between purchase and close, and after a paid close
+  - units bought on different days each start on their own next close
+  - prices escalate while payout stays fixed
+  - cash is the only gate
+  - no offline income
+  - office check is strictly-greater and cash ≥ move-in
+  - real market + account flow, with the account books reconciling
+- `python3 tests/page-business.smoke.py`: phone-size (390×844) browser run of the page, **14/14 pass**.
+  - the card shows on day 1
+  - buying deducts $500
+  - ownership survives reload, and nothing is paid yet
+  - close N+1 pays $10, and the closing bell shows it
+  - reloading at the closing bell doesn't pay again
+  - the second unit costs $600
+  - the day-3 close pays $20 for units bought on days 1 and 2
+  - account books reconcile; older saves load; no page errors
+- **Existing checks:** `npm run check` 8/8 pass; a short `harness/run.js` batch and `products-check.js` run fine; the earlier page tests (market, BoxDrop, Team) pass with no errors.
+
+**Tiny buy-now vs hold-cash comparison:**
+- **How:** reuses `harness/pacing.js` with `--bizCompare`, 20 seeds × 60 days, $2.5k start. Each persona plays twice on the **same random streams**: once holding cash, once buying 1 vending machine after the first close.
+
+| Persona | Worth gain at day 60, holds cash | Worth gain at day 60, buys 1 | Difference |
+|---|---|---|---|
+| Box grinder | $2,458 | $3,048 | +$590 |
+| Value investor | $518 | $1,059 | +$541 |
+| Random clicker | −$18 | $551 | +$569 |
+| Launch hunter | $225 | $220 | about $0 |
+
+- The gains match the ~$590 of payouts. The launch hunter's trading did worse with $500 less cash.
+- **Realized cash** (spending counted): the buyer is behind until the unit pays back. For example, the value investor is at −$414 vs −$4 on day 10.
+- **Office check:** never passes in 60 days with one unit, in any run.
+- **Takeaway (not a balance decision):** at these values, one early vending machine is a modest, safe add-on. It doesn't dominate, and it ties up cash that box flippers and traders would otherwise put to work. Small sample; illustrative only.
+
+**Limitations / not in v1:**
+- Only one business type.
+- No moving into the office, rent deduction, staff or desks.
+- No selling businesses.
+- Worth uses the purchase price.
+- In the preview, a day only ends by playing a session (skip-to-close stays dev-only).
+- The comparison is tiny and isn't a career simulation.
+
+**Phone preview:** a private, self-contained copy of this branch's test page (the market code bundled in) was published as an artifact for Hayden's account. It was checked in the artifact viewer at phone width: it loads, opens the market and pauses with no errors. Its saves are separate from the main test page. Main and live Pages are unchanged.
