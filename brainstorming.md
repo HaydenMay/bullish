@@ -1316,3 +1316,97 @@ New: `harness/pacing.js` + `harness/humans.js`.
   - The first hire comes earlier (an intern-level analyst at home?).
   - In-session news gives skilled players a real edge.
   - Purchases that raise the stock edge (tools, then staff) compound with your money.
+
+## Progression ladder draft (Claude, for Hayden + ChatGPT). Not built.
+
+### The math problem this solves
+- Hayden's locked pacing: ~$100/day and first hire by day 10, first office by day 20–30, $500–1k/day by day 50, $5k+/day by day 100, $50k+/day after day 200.
+- **Trading your own money can't get there.** A skilled player with an analyst makes about 0.25–0.5% a day on what they trade with (harness). $5k/day by day 100 would need about $1M of your own money by then, i.e., compounding far faster than any sane market allows.
+- **Boxes can't either:** they cap at about $35–45/day by design.
+- **So the exponential engine has to be other people's money:** clients (already in DESIGN as "career ranks, client money, endgame"; out of the first slice, but the pacing depends on it). You manage a fund and keep a cut of the profits. The fund grows with your track record, so income grows much faster than your own savings.
+
+### Phase 1: Bedroom hustle (days 1–10)
+**Goal:** ~$100/day by day 10. Boxes carry it; trading is small and learnable.
+
+**BoxDrop membership** (earned by flipping, not bought):
+
+| Tier | How you get it | What it unlocks |
+|---|---|---|
+| Bronze | start | Thrift and Sneaker boxes |
+| Silver | ~10 sold items | more stock per restock, Estate boxes |
+| Gold | ~40 sold items, ~day 7–8 | Collector boxes, bulk lots |
+
+Box income climbs from ~$30 to ~$80–100/day, then hits its cap.
+
+**Home desk equipment** (replace, never stack; one slot each):
+
+| Item | Price | Effect |
+|---|---|---|
+| Second monitor | $150 | watchlist + "scheduled today" ticker always visible |
+| Faster internet | $250 | better shot at restock drops (checkout speed) |
+| Better laptop | $600 | more marketplace listing slots, faster listing sales |
+
+**Decor:** poster $40, plant $25, desk lamp $60, gaming chair $300 (cosmetic). This gives a cheap thing to buy every 1–2 sessions in week 1.
+
+### Phase 2: First hire (~day 10)
+- **Cost:** ~$500 signing + ~$40/day.
+- **Works remote** (from their place), so no office or desk is needed yet.
+- **A real choice between two roles:**
+  - **Box runner:** handles listings and grabs restocks automatically. Your first **passive income** (~$40–60/day net). It also counts toward the office qualifier. Hands-off.
+  - **Junior analyst** (skill ~25–35): the Team tab. Answers take longer and are fuzzier than a pro's. It grows your trading edge.
+- The other role is hireable a few days later.
+- Target worth by day 10: about $4–5k (+$1.5–2.5k). Today's best test bot: +$153 → Phase 1 unlocks must roughly triple early income.
+
+### Phase 3: First office + first clients (days 20–30)
+- **Move-in:** using Hayden's earlier example, $10k move-in and $500/day rent (tunable; at this stage maybe $5k / $250).
+- **Qualifier:** still open (passive income covering rent, reputation, profit streak).
+- **The office gives:**
+  - 3–4 desks (in-house staff work faster and better than remote)
+  - decor slots
+  - **the first client accounts**
+- **Clients:**
+  - A client trusts you with $20k–100k. You trade a pooled fund with the same screens and rules, and keep ~20% of profits (maybe a small yearly fee too).
+  - Bigger funds hit the buy limit on penny stocks, so the existing availability rule naturally pushes a growing firm toward bigger companies.
+  - **Reputation** (rolling returns, worst drawdowns, how often you beat the market) decides how much money clients bring and whether they stay. A blow-up costs clients. This is the risk that keeps it from being free money.
+  - Example: a $250k fund at 0.3%/day → $750/day profit → $150/day to you.
+- **Target:** $300–500/day by day 30, from you + boxes passive + client cut.
+
+### Phase 4: Small firm (~day 50)
+- **Bigger office:** 6–8 desks.
+- **Team:**
+  - 2–3 analysts with different strengths (the skill grid)
+  - a box business manager (more passive)
+  - a junior trader who places trades from your rules when you're away
+- **Clients:** $1–3M under management → 20% of 0.3%/day ≈ $600–1,800/day.
+- **Target:** $500–1,000/day ✓.
+
+### Phase 5: Real firm (~day 100) and beyond
+- **Floors, departments, client tiers** (rich individuals → funds → institutions).
+- **Day ~100:** $10–30M under management → ~$6–18k/day ✓ ($5k+).
+- **Day 200+:** $100M+ → $60k+/day ✓.
+- **The tension:**
+  - Big funds can't trade penny stocks (buy limits) and must hold bigger companies, so growth slows naturally.
+  - Bad stretches cost clients.
+  - Salaries and rent scale up.
+  - Money stays meaningful because the next office, floor or star hire always costs a lot.
+
+### Money sinks at each stage (keeps money meaningful)
+- **Early:** equipment, decor, box stock.
+- **Middle:** salaries, rent, the next office move, training staff (skill growth).
+- **Late:** floors, star hires, cosmetic flexes (cars, suits, office art), client-acquisition events.
+
+### How the harness would check it
+- Add box membership, equipment and hires to `harness/humans.js` personas, then compare each persona's income curve against the locked targets (the table already exists in `pacing.js`).
+- Watch:
+  - day-10 worth ($4–5k)
+  - day-30 income ($300–500/day)
+  - client-money growth vs. reputation drops (blow-ups must hurt)
+  - whether boxes stay meaningful until about the office
+
+### Open questions for ChatGPT / Hayden
+1. **Clients:** is managing other people's money the right late-game engine (it fits "This Is Bullish!" as a trading-career game), or is there a better exponential lever?
+2. **First hire:** does a remote day-10 hire work, with the office coming later? Or should the first office come earlier (a cheap co-working desk around day 10)?
+3. **The day-10 choice:** box runner vs. junior analyst. Good tension, or should the first hire always be the analyst (it starts the boxes→stocks flip)?
+4. **BoxDrop membership:** tiers earned by flipping (not bought). OK?
+5. **Office numbers:** Hayden's example was $10k move-in / $500/day rent. Keep for the first office, or start smaller ($5k / $250) and save that for the second?
+6. **Salaries:** daily, so a bad stretch hurts, or paid weekly?
