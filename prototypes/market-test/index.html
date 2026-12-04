@@ -594,7 +594,10 @@ function teamHtml() {
   return `<h2>👥 Team</h2>
     <div class="panel" style="background:var(--panel2)"><div class="row spread"><b>🧑‍💼 ${A.name}</b><span class="small dim">Analyst · ${P.label} · skill ${A.skill}</span></div>
       <div class="small dim" style="margin-top:4px">Track record: ${rec.total ? `${rec.right} of ${rec.total} calls right (judged after ${A.cfg.evalDays} days)` : 'no calls judged yet'}. Answers take a bit. Same question gets the same answer for the rest of the day unless big news hits.</div>
-      <div class="row" style="margin-top:8px"><button class="primary grow" data-ask="ideas">💡 Any ideas?</button>${sel ? `<button class="grow" data-ask="stock" data-id="${sel.id}">What about ${sel.ticker}?</button>` : ''}</div></div>
+      <div class="row" style="margin-top:8px"><button class="primary grow" data-ask="ideas">💡 Any ideas?</button></div>
+      <div class="row" style="margin-top:6px"><span class="small dim">What about</span>
+        <select id="askPick" class="grow" style="background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit">${pickList(sel ? sel.id : null)}</select>
+        <button id="askPickBtn">Ask</button></div></div>
     ${working.length ? `<h3>Working on it</h3>${working.map((q) => `<div class="small">⏳ ${q.kind === 'ideas' ? 'Looking for ideas' : `Looking into ${info(q.company)?.ticker ?? '?'}`} · ${eta(q)}</div>`).join('')}` : ''}
     <h3>Answers</h3>${answered.length ? answered.map((q) => { const a = q.answer;
       return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="small dim">${dayLabel(q.readyDay)} · ${q.kind === 'ideas' ? 'Any ideas?' : `About ${a.ticker}`}</div><div>${a.text}</div>
@@ -602,7 +605,14 @@ function teamHtml() {
       : '<div class="small dim">Nothing yet. Ask something.</div>'}
     <h3>Recent calls</h3>${calls || '<div class="small dim">None yet.</div>'}`;
 }
+function pickList(selId) {
+  const m = G.market, L = m.listed().map((c) => m.publicInfo(c));
+  const own = L.filter((i) => G.acct.positions[i.id]), rest = L.filter((i) => !G.acct.positions[i.id]).sort((a, b) => a.ticker.localeCompare(b.ticker));
+  const opt = (i) => `<option value="${i.id}" ${i.id === selId ? 'selected' : ''}>${i.ticker} · ${i.name}${G.acct.positions[i.id] ? ' (yours)' : ''}${i.upcomingProduct ? ' 🆕' : ''}</option>`;
+  return (own.length ? `<optgroup label="You own">${own.map(opt).join('')}</optgroup>` : '') + `<optgroup label="All stocks">${rest.map(opt).join('')}</optgroup>`;
+}
 document.addEventListener('click', (e) => {
+  if (e.target.id === 'askPickBtn' && G) { askAnalyst('stock', +$('askPick').value); return; }
   const a = e.target.closest('[data-ask]'); if (a && G) { askAnalyst(a.dataset.ask, a.dataset.id != null ? +a.dataset.id : null); return; }
   const b = e.target.closest('[data-answer]'); if (b && G) {
     const q = G.analyst.asks.find((x) => x.id === +b.dataset.answer), ans = q.answer;
