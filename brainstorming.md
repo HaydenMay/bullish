@@ -1487,3 +1487,86 @@ The new human-like personas and pacing metrics are useful improvements. The foll
 6. Salaries: favor daily pay.
 
 **Recommended next discussion:** design the first 30 days in more detail before committing to the full career ladder or building the late game. Identify the actual early purchases, unlocks, employee choices, reliable passive income and office qualification, then use the harness and playtesting to find whether the milestones are attainable and enjoyable. All recommendations above remain unapproved; no new design rules are locked by this section. The review was based on the repository documents and code; the latest harness was not independently rerun and the latest prototype was not independently played.
+
+## First 30 days: detailed draft (Claude). For Hayden + ChatGPT; not built, not locked.
+
+Built on the locked rules: $2.5k start, living at home ($0 rent), shop after hours only, equipment per desk (replace, never stack), decor slots, a remote first hire around day 10 with a role choice, earned BoxDrop tiers, a smaller first office, daily salaries, a "some qualifier" office gate (type still open). All numbers are starting guesses for the harness to test.
+
+### What the money looks like (planned backward from the milestones)
+Income here means **realized net cash** (sales and closed trades minus costs), not paper gains.
+
+| Days | Main earner | Realized income per day | Key moment |
+|---|---|---|---|
+| 1–3 | Bronze boxes (Thrift/Sneaker) + small trades | $20–40 | first flips; first $40–100 purchase |
+| 4–7 | Silver unlocked (~$800 sold) | $50–70 | first real gear choice |
+| 8–10 | Gold within reach (~$3k sold) | $80–100 | **can afford the first hire** |
+| 11–20 | hire working + you | $100–160 | second hire opens; savings build |
+| 21–30 | | $150–250 | **office qualifier met → move** |
+
+- Earned by day 10: about $600–800 (not the $1.5–2.5k in the earlier draft; ChatGPT caught that).
+- The first hire (~$300 signing + ~$35/day) must be affordable then **without** wiping out trading cash.
+- Earned by day 30: about $2.5–4k on top, enough for the move-in + a rent cushion.
+
+### BoxDrop seller tiers (earned, no spam)
+- **Progress counts dollars sold, not item count,** so dumping junk doesn't level you. The dealer counts at half.
+
+| Tier | Requirement | Unlocks |
+|---|---|---|
+| Bronze | start | Thrift and Sneaker boxes, 6 listing slots |
+| Silver | $800 sold | Estate box, +1 restock per drop, 10 listing slots |
+| Gold | $3,000 sold | Collector box, bulk lots, 15 listing slots |
+| Platinum | $12,000 sold (~day 20s) | vault drops (rare, pricey), a storefront that sells listings faster |
+
+- Manual box income at full effort: Bronze ~$35/day → Gold ~$80–100/day. Still capped.
+
+### Upgrade paths (three directions; per-desk slots, replace never stack)
+Your bedroom desk has 4 equipment slots plus a 3-slot decor shelf. Each slot has a few tiers.
+
+| Slot | Box path | Trading path |
+|---|---|---|
+| Screen | Second monitor $150 (BoxDrop always open beside the chart) | Trading monitor $400 (watchlist + scheduled-today ticker pinned) |
+| Computer | Better laptop $600 (+4 listing slots, listings sell ~15% faster) | Workstation $1,500 (stock screener: filter by health / P/E / upcoming news) |
+| Connection | Fast internet $250 (restock drops show earlier, better odds of grabbing them) | Market data plan $300 (price alerts on your watchlist) |
+| Desk gear | Label printer + scale $200 (listing takes 1 tap, +2 slots) | Desk phone $120 (your hire's answers come ~30% faster) |
+
+- **Free forever:** everything needed to make an informed trade (prices, news, company pages, analysts, scheduled-today). Upgrades make you faster and sharper; they never hide basics.
+- **Lifestyle / decor** (no stats, or tiny cosmetic ones): poster $40, plant $25, lamp $60, collectible display case $200 (shows your 3 best pulls), gaming chair $300, room paint $80, character outfits.
+- **Storage:** your bedroom holds 25 collectibles. Shelves ($150) raise it to 50. This gives inventory a reason to move and a reason to buy storage.
+
+**Typical week-1 spending:** a $40–150 item every 1–2 sessions, with a real "boxes or trading?" choice around day 4–7.
+
+### Day ~10: first hire (remote; the role is your choice)
+- **Box runner:** ~$300 signing, $35/day.
+  - Lists, relists and grabs restocks for you, even while you trade.
+  - Box income keeps flowing (~$90–110/day gross) when you're not on BoxDrop → **your first passive income: ~$55–75/day net after salary.**
+- **Junior analyst:** ~$300 signing, $25/day.
+  - The Team tab, but slower and fuzzier than a pro.
+  - **Problem found while drafting:** on ~$4k of trading money, a junior analyst's edge is worth maybe $10–15/day. That's less than their salary, so everyone would pick the box runner and the choice is fake.
+  - **Proposed fix:** the junior analyst also reads collectible trends ("watches are about to get hot", "sell your sneakers before the dip"). They help both money engines, and their trading value grows as your money grows.
+- The other role opens ~3–5 days later. Both can be employed remote until the office.
+
+### Days 20–30: first office (smaller step)
+- **Starter office:** ~$3,000 move-in, ~$75/day rent.
+  - 2 staff desks + yours.
+  - 4 decor slots.
+  - In-house staff work ~25% better than remote.
+  - A sign on the door (cosmetic).
+- **Qualifier proposal (open; pick one or combine):**
+  - **A. Proven income:** 7-day average realized net income ≥ 1.5× rent (~$110/day), after salaries. Dependable, not one lucky day.
+  - **B. Reputation:** BoxDrop Platinum or a trading track record (e.g., 10 profitable days out of the last 14).
+  - **C. Passive income:** passive income ≥ rent (the box runner at ~$60–75 is close but doesn't quite get there alone; a second passive source would).
+  - **Claude's pick: A + a cash reserve** (move-in + 7 days of rent on hand). It counts boxes, trading and passive together, so every playstyle can get there. And it can't be gamed with one lucky trade.
+- **After moving:** rent is paid from realized income first. If a bad stretch hits, the reserve buys time. The full recovery rules are still open.
+
+### What makes each phase feel different
+- **Days 1–10:** you do everything yourself: opening boxes, flipping, learning launches and earnings times.
+- **Days 10–20:** you're a boss with one helper. You choose what to delegate, and the money starts arriving while you look elsewhere.
+- **Days 20–30:** you're saving for something big you can see (the office), and you make your first trade-offs between spending, saving and keeping trading cash.
+- **After the office:** more desks, more hires; the late-game engine (client money or another option) is still open.
+
+### Open questions
+1. **The office qualifier:** A, B, C, or a mix?
+2. **Junior analyst:** does reading both stocks *and* collectible trends fix the fake choice, or should the junior analyst just be cheaper?
+3. **Storage limit:** a 25-item bedroom cap. Good pressure, or annoying?
+4. **Seller tiers:** counting dollars sold (dealer at half). Agree?
+5. **Pace:** is ~$600–800 earned by day 10 enough to feel fast if there's something new to buy every 1–2 sessions? (TCG Sim keeps early money small but spends it constantly.)
