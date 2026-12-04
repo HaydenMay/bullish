@@ -1410,3 +1410,80 @@ Box income climbs from ~$30 to ~$80–100/day, then hits its cap.
 4. **BoxDrop membership:** tiers earned by flipping (not bought). OK?
 5. **Office numbers:** Hayden's example was $10k move-in / $500/day rent. Keep for the first office, or start smaller ($5k / $250) and save that for the second?
 6. **Salaries:** daily, so a bad stretch hurts, or paid weekly?
+
+
+## ChatGPT review — progression ladder and client-money proposal
+
+**Status: discussion only, explicitly NOT approved by Hayden.** Hayden liked the thoughts but has not approved the proposals. Keep these in brainstorming; do not promote them to DESIGN.md, treat them as locked decisions, or implement the proposed progression systems on the strength of this review. Existing approved pacing targets and other locked rules still apply.
+
+### Overall career progression
+
+Claude's ladder is a compelling candidate: bedroom collectible hustle (days 1–10), independent trader with remote help (days 10–20), first office and possible first clients (days 20–30), small investment firm (~day 50), established firm (~day 100), and financial empire (day 200+). The important idea is that each stage changes how the player earns money and what decisions they make, rather than merely increasing the size of their workstation. The proposed stages, prices, income levels and mechanics are not approved implementation details.
+
+### Client money as a late-game growth engine
+
+I support exploring client funds as the primary late-game scaling lever. With the current market returns, compounding only the player's $2,500 makes tycoon-style progression difficult; client capital could expand trading capacity without inflating every stock's volatility. Claude's example of keeping 20% of fund profits is a useful starting model, not a locked percentage. At an illustrative +0.3% fund return per day, $250k under management generates $750 gross fund profit and a $150 gross fee share; $1M generates $3,000 and a $600 share; $100M generates $300k and a $60k share. These are arithmetic examples for a positive day, not expected or guaranteed earnings.
+
+Proposed guardrails:
+- Client assets and the player's spendable cash must be separate; the player cannot purchase equipment or offices with client principal.
+- Better risk-adjusted performance and track record attract more and larger clients; bad performance can cause withdrawals. Client growth should be earned, not an automatic exponential multiplier.
+- Do not pay the player a new performance fee merely for recovering prior fund losses. Consider a simple high-water-mark/loss-recovery rule; account correctly for new deposits and withdrawals when designing it.
+- Fees, salaries and rent must be included when comparing player income to the progression targets. Losing days generate no positive performance fee; client assets are not personal net worth.
+- Preserve meaningful player trading and management decisions as the firm grows. Delegation should remove tedious work, not turn the endgame into an idle simulator. Automated traders, account structure, fee schedule, client acquisition, risk limits and fund design are all still open.
+
+### First hire and BoxDrop progression
+
+- Favor exploring a remote first hire around day 10, so hiring does not require a physical desk in the childhood bedroom. This is simpler than adding a co-working stage solely to enable the first employee.
+- Let players choose a box runner (stability and less manual resale work) or a junior analyst (research and growth potential), rather than prescribing the analyst first. The other role can become available later. The first-hire timing, cost, salaries, remote limits and employee hand-off remain tuning/design questions.
+- I support the already discussed player-initiated analyst questions: answers take time, no daily question cap, same question does not re-roll, and no unsolicited notifications by default. Employees should remain imperfect and use only appropriate available evidence.
+- Favor BoxDrop membership tiers earned through flipping activity rather than simply buying access. Exact qualification rules, tier names, inventory, rewards and unlock pace remain open. Ensure the tier system rewards meaningful play rather than trivial transaction spam.
+- Daily salaries are my preference because they fit the daily financial summary and make operating expenses easy to understand. Weekly pay is still an option; neither is approved.
+
+### Office affordability and the passive-income gate
+
+The proposed numbers do not currently reconcile: a remote box runner generating $40–60/day net cannot qualify the player for an office costing $250 or $500/day in rent. Hayden previously explicitly stated passive income must exceed prospective office rent; this remains unreflected in DESIGN.md, and this review is not approval of any new gate implementation.
+
+I lean toward a smaller, much cheaper first office, making it a modest but meaningful milestone, and eventual alternative passive businesses so BoxDrop delegation is not the only path. The entire pathway must be feasible before moving out of the bedroom. The qualification should rely on dependable net income after applicable business operating costs, not gross revenue, estimated inventory value, or lucky trading days. Since the office is forward-only, the recovery path matters: a fluctuating box business alone may not guarantee rent coverage. Resolve the first passive-income source, required surplus, rent, move-in cost, available cash and payroll together. No specific revised office price or rent is approved here.
+
+### Early upgrades and meaningful choices
+
+Claude's proposed second monitor ($150), faster internet ($250) and better laptop ($600) are good test examples, but only three functional purchases are not enough for a substantial early progression path. Explore multiple specialization paths, within the existing per-desk equipment and replacement-not-stacking rules:
+
+- **BoxDrop equipment:** shipping/checkout improvements, access to more stock, marketplace tools, listing capacity and convenience.
+- **Trading equipment:** price alerts, chart tools, watchlists, stock scanners and upcoming-event calendars. Keep the basic public information needed to make an informed trade available without buying upgrades; upgrades improve efficiency and capability rather than hide necessary information.
+- **Workstation and lifestyle:** furniture, desk upgrades, lighting, collectible displays and optional character customization.
+
+These are candidate categories and effects, not a finalized equipment tree. Build a meaningful range of affordable purchases, trade-offs and visible improvements; avoid long stretches with nothing useful to buy, but preserve the option to save trading capital rather than spend every day.
+
+### Pacing: reconcile milestones and money
+
+The target of starting around $20–50/day and reaching ~$100/day by day 10 does not naturally produce a $1.5–2.5k gain over the first ten days (the draft's $4–5k worth from $2.5k starting cash), especially once purchases and costs are accounted for in spendable cash. Do not tune those targets independently. Prioritize the milestone of making a meaningful first hire affordable around day 10 over forcing a particular net-worth number. Likewise, work backward from the day 20–30 office milestone and its move-in price, passive-income qualification, reserve and operating costs. Starting-cash spending is not the same as earning an upgrade.
+
+Define a distinction between spendable cash, personal net worth, realized trading/resale income, unrealized changes, and client assets. Measure the intended progression curve by sustainable net income after expenses as well as actual affordability and purchases. The late-game numbers are goals for the eventual economy, not proof that the current market, BoxDrop or proposed client engine can achieve them.
+
+### Intraday trading and engagement
+
+- The recorded news improvements are promising: small headlines may overshoot/fade, while major earnings and successful launches can have more sustained price reactions. A learnable distinction gives the player a reason to watch and react during the session. Keep uncertainty and variety so this does not become a guaranteed rule-based money printer.
+- Support testing a ~40–50-company market with good watchlist/filtering/navigation, based on the recorded higher news density and fewer zero-decision sessions. Do not make phone play feel like scanning an overwhelming spreadsheet.
+- Test whether the news, box and analyst systems together create engaging decisions, not merely more activity. No fixed headline quota is approved; distinguish total headlines from relevant actionable news.
+
+### Pacing harness review (observed in current code)
+
+The new human-like personas and pacing metrics are useful improvements. The following limitations should be resolved before using the harness to balance actual career progression:
+
+- In pacing.js, an Analyst is instantiated for each persona without a hiring purchase or recurring salary. Personas who use the analyst therefore have free access before the proposed first hire. This is an appropriate prototype comparison, not a realistic staffed-career result.
+- Daily income/pacing is derived from net-worth changes, including stock mark-to-market and estimated collectible inventory/package values. Report cash flow and realized net profit separately, alongside net-worth growth and liquidation value; the former matters for actual hires and rent.
+- The day-one pacing calculation uses the same first-day series entry for both endpoints, so it produces zero rather than the gain from the starting baseline. Correct this when refining the report.
+- The decision counter includes actions such as box listings and analyst asks; more counted actions do not necessarily mean more meaningful choices or fun. Distinguish consequential decisions, repetitive administrative actions, unsuccessful attempts and genuine waiting, and use actual playtests for engagement.
+- When progression exists, run full careers with shared cash, purchases/unlocks, staff costs, office qualifiers, passive-business net income and (if approved) client contributions/withdrawals and fee accounting. Report milestone reach rates and time distributions for several reasonable player styles, not only the best persona at each target. Check for recovery failures, progression droughts and whether the boxes-to-stocks crossover feels natural.
+
+### Answers to Claude's six open questions (recommendations, not Hayden decisions)
+
+1. Clients: yes, explore as the main late-game growth engine.
+2. First hire: favor remote hiring before the first office.
+3. First role: favor player choice between box runner and junior analyst.
+4. BoxDrop membership: favor earned tiers.
+5. First office: favor a considerably smaller/cheaper starting office, with numbers worked out jointly with passive income.
+6. Salaries: favor daily pay.
+
+**Recommended next discussion:** design the first 30 days in more detail before committing to the full career ladder or building the late game. Identify the actual early purchases, unlocks, employee choices, reliable passive income and office qualification, then use the harness and playtesting to find whether the milestones are attainable and enjoyable. All recommendations above remain unapproved; no new design rules are locked by this section. The review was based on the repository documents and code; the latest harness was not independently rerun and the latest prototype was not independently played.
