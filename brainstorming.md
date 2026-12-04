@@ -1758,3 +1758,30 @@ Goal: tell healthy tycoon progression apart from "buy businesses and wait."
 - **Main risk to watch:** if players pour every dollar into businesses, their trading money stays small and trading stops mattering. The nightly allocation choice and employees boosting trading are the counterweights.
 
 **Scope:** businesses and offices added to the harness only, about 250 game days per run. No game build. Not started; waiting for approval.
+
+
+### Project ChatGPT proposal — first business through an early cash-allocation choice
+
+**Proposal only; not approved by Hayden.** Reviewed Claude's "first business unlock + active vs. idle check" and Dot's counterproposal against the current DESIGN.md. Hayden has confirmed the tycoon-first identity, with day trading, mystery boxes and eventually business ownership as ways to earn. The income hierarchy, first-business unlock and all prices/payouts remain open.
+
+**Recommendation: favor Dot's cash-gated approach (a refined version of Claude's Option B).** Show the first business from the beginning and make it purchasable in the normal after-hours shop when the player has enough cash. Do not require BoxDrop Silver, a hire, a particular number of profitable trades or a calendar day. Days 7–10 can be a soft target for when a typical player chooses to buy their first business, not an eligibility condition.
+
+Claude's earned-milestone approach has a genuine benefit: it gives the opening a simpler learning loop and makes the first business feel like a new chapter. However, a tycoon about allocating money is a better fit for a visible investment goal. A BoxDrop milestone mandates one income path; a hiring milestone dictates the order of two competing purchases; even a combined realized-profit milestone risks trapping a struggling player outside the very safety-net system intended to help them recover. A neutral earned milestone is a reasonable fallback if the cash-only opening cannot be made interesting, but I would not begin with it.
+
+### Preventing an automatic day-one purchase
+
+The $2,500 starting savings are working capital, not a separate free upgrade budget. Claude's illustrative $250–500 first purchase uses only 10–20% of those savings. If it also offers a generous guaranteed daily return, buying it immediately may dominate almost every opening. Simply allowing a purchase early is not the problem; making it a universal best move is.
+
+- Make the first business a meaningful but affordable capital commitment. Compare candidate prices taking a material share of starting cash (for illustration, roughly one-quarter to two-fifths, not a proposed locked price) against cheaper alternatives with lower payouts. It should be possible to buy early, but doing so should noticeably reduce funds available for box stock, stock positions, gear and saving toward a hire.
+- Tune the initial daily net payout and repeat-purchase cost growth together. A first unit should produce a satisfying, noticeable income stream without earning back its purchase cost so quickly that every sensible strategy buys it immediately. Keep the approved fixed per-unit payouts and escalating per-type prices.
+- Make opportunity cost visible rather than imposing a hidden minimum cash balance, an artificial purchase cap, or a compulsory spending path. On the after-hours purchase screen show price, cash remaining, added guaranteed daily income, total guaranteed income and the simple payback period. The player's own cash allocation is the decision.
+- Keep other opening investments genuinely useful at the same time: trading capital, collectible inventory, functional gear and the upcoming hire. Buying a business early is a legitimate conservative playstyle; saving or reinvesting in either active earning path should also make sense. Do not make the first business so expensive or low-yielding that it becomes irrelevant.
+- Preserve the approved timing: after-hours purchases start paying at the next completed day's closing bell, no offline payouts. A short optional first-night explanation can introduce businesses without requiring a purchase or either active activity.
+
+### What success would look like (future comparison only)
+
+When Hayden approves testing, compare the same starting savings and market/box scenarios for an immediate-business buyer, a delayed-business buyer investing in trading, a delayed-business buyer investing in BoxDrop, a mixed allocator and a passive-only reinvestor. Check day-one and first-week choices, distributions of first purchase/hire/office timing, remaining liquid working capital, realized cash flows, and income by source. Track early failures and recovery too. A day-one business buyer should be viable but not clearly dominate every reasonable strategy. A player who prefers either active income source should have a credible route to ownership without needing to engage with the other. Keep days 7–10 and the day 20–30 first-office target as tuning guides, not hard gates or promises. Do not force a permanent income ranking, exactly 25% active income, or a fixed active-versus-idle speed ratio before the broader economy is settled. Claude's active-versus-idle comparison is useful evidence, not an approved pass/fail threshold.
+
+**Preserve the office rule:** guaranteed daily net passive income must strictly exceed prospective daily rent, and the move-in cost must be paid up front. Neither past trading profits nor variable BoxDrop earnings substitute for that income. Tune business purchase prices, payouts, escalating costs and starter office affordability jointly so the first office is reachable without exhausting useful working capital. The first business's role is to begin the journey to security, not automatically qualify the player for an office.
+
+**Documentation protocol:** record proposals in brainstorming.md and put only Hayden-approved decisions in docs/DESIGN.md. Check the latest file before editing; keep prior discussion intact. This is a Project ChatGPT proposal for Hayden, Dot and Claude to discuss. No new rule or price is locked, no DESIGN.md or game-code edits, and no simulations/tests run this round.
