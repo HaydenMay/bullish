@@ -114,16 +114,17 @@ export const PERSONAS = {
       if (hot && ctx.rng.chance(0.5)) buyIt(ctx, hot.id, 0.4, 'FOMO');
     },
   },
-  // watches all day, reacts to headlines during the session, flat by the close
+  // watches all day: chases big news that lands during the session (earnings beats, launch hits),
+  // ignores small headlines (they tend to fade), flat by the close
   dayTrader: {
     label: 'Headline day trader', checkEvery: [1, 3],
     onCheck(ctx) {
-      for (const h of holdings(ctx)) { const g = gain(ctx, h.id); if (g > 0.03 || g < -0.025 || ctx.tick > ctx.T - 4) ctx.sell(h.id, h.n, g > 0 ? 'quick profit' : 'cut it'); }
-      if (ctx.tick > ctx.T - 6) return;
+      for (const h of holdings(ctx)) { const g = gain(ctx, h.id); if (g < -0.04 || ctx.tick > ctx.T - 3) ctx.sell(h.id, h.n, g > 0 ? 'closed out green' : 'cut it'); }
+      if (ctx.tick > ctx.T - 8) return;
       for (const e of ctx.news()) {
-        if (e.tick === 0 || ctx.positions()[e.company] || e.company == null) continue;
-        const good = /hit|contract|raises|surge|jumps|lands|partnership|wins|warm up|can't make/i.test(e.headline) && !/slides|flops|cuts|loses|struggles|cautious/i.test(e.headline);
-        if (good) buyIt(ctx, e.company, 0.3, 'headline pop');
+        if (e.tick === 0 || e.company == null || ctx.positions()[e.company] || holdings(ctx).length >= 3) continue;
+        const big = (e.type === 'earnings' && /beats/.test(e.headline)) || (e.type === 'product' && /is a hit/.test(e.headline));
+        if (big) buyIt(ctx, e.company, 0.33, 'chased big news');
       }
     },
   },

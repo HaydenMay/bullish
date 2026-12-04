@@ -1274,3 +1274,45 @@ New: `harness/pacing.js` + `harness/humans.js`.
 1. Intraday news timing: scheduled earnings times + random intraday headlines. How many per session? (Claude: 2–4 that touch the watchlist.)
 2. Is about $45 a day from boxes at $2.5k too strong early? It's 5× trading. Fine as the "broke kid hustle," but it could make trading feel pointless before $10k. Option: trading gets an early-game boost through cheap first purchases (watchlist slots, chart tools) rather than making boxes worse.
 3. Progression speed target: how many real hours to the first office (Claude: ~2–3 hours) and to the first hire?
+
+### Update: news during the session (built) + late-game pace (Hayden)
+**Built:**
+- **Scheduled releases have public times.** Earnings and launch reveals are about 35% before the bell, otherwise at a public time like "ZAP earnings 1:00 PM". Pre-market shows "Scheduled today" with times; the company page shows the next earnings and the reveal time.
+- **About 65% of everyday company news breaks during the session.**
+- **The learnable intraday rule:**
+  - **Small everyday headlines overshoot, then fade.** Chasing them after the first reaction: −0.5% next 30 min, −1.4% to close.
+  - **Big real news drifts in.** Earnings and launch reveals land only partly at first, and the rest arrives over ~80 game-minutes. Chasing an earnings beat right after it lands: +1.6% in 30 min, +3.5% to close; launch hits +0.9% / +2.2%.
+- The headline day-trader bot is now profitable and steady at 18 companies (gain p10 +$67, p90 +$489 over 250 days; worst drop 1%), but it rarely has anything to act on.
+- **Blind launch buying is unchanged:** about equal to the no-launch control. Picky buying is about +4% over the control.
+
+**News density is the remaining engagement problem:**
+
+| | 18 companies | 50 companies, 5 sectors |
+|---|---|---|
+| Real company headlines per session | 0.46 | 1.3 (1.7 with everyday news at 3.5%/day) |
+| "Jumps/slides" notes per session | 2 | 6 |
+| Launch hunter: news on own stocks per session | 0.23 | 0.77 |
+| Launch hunter: sessions with zero decisions | 31% | 19% |
+
+- **Claude's recommendation:** move to ~40–50 companies now (SLICE already plans growth to ~50). Pair it with a watchlist so the phone list stays manageable.
+
+**Hayden: late game must not still be ~$20/day; his real play sessions top out around 20–30 game days.**
+- At $2.5k the stock engines make $6–9/day and boxes ~$45/day; 20–30 days ≈ +$300–1,300. So in a normal sitting he only ever sees the "broke kid" phase.
+- Stocks do scale: an analyst player makes ~$170/day at $25k and ~$700/day at $100k (same skill). The problem is that it takes far too many days to get there.
+- **Proposed pacing targets** (for harness flags; to confirm with Hayden):
+
+  | Game day | Money per day | Milestone |
+  |---|---|---|
+  | 1 | $20–50 | |
+  | ~10 | ~$100 | |
+  | 20–30 | | first office move + first hire (≈ $5–10k worth) |
+  | ~50 | $500–1,000 | |
+  | ~100 | $5k+ | |
+  | 200+ | $50k+ | |
+
+  That's exponential, like a tycoon game.
+- **Levers to get there:**
+  - Box income grows with early unlocks (better tiers, more stock, faster shipping) but stays capped.
+  - The first hire comes earlier (an intern-level analyst at home?).
+  - In-session news gives skilled players a real edge.
+  - Purchases that raise the stock edge (tools, then staff) compound with your money.

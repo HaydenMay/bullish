@@ -75,6 +75,14 @@ export const DEFAULT_CONFIG = {
   events: {
     earningsEveryDays: 63,         // ~ quarterly
     logKeep: 400,                  // public event history kept in the save
+    intraday: {                    // news during the session (so day trading has something to react to)
+      beforeBellShare: 0.35,       // share of scheduled releases (earnings, product reveals) that land before the open
+      ticks: [6, 70],              // otherwise a scheduled time during the session (public ahead of time)
+      minorIntradayShare: 0.65,    // everyday company news that breaks during the session
+      overshoot: 0.5,              // small everyday news: first reaction overshoots by this share…
+      fadeShare: 0.7, fadeTicks: 18,   // …and this much of the overshoot fades over ~90 game-minutes
+      driftShare: 0.25, driftTicks: 16, // big news (earnings, launch reveals) lands only partly at first; the rest drifts in over ~100 game-minutes
+    },
     minor: {                       // everyday company news (real, modest effects)
       chance: 0.02, jump: [0.02, 0.06], valueShare: 0.7,
       good: ['{name} lands a big new contract', '{name} raises its outlook', '{name} signs a partnership deal', '{name} hires a respected new CEO', '{ticker} expands into new markets'],

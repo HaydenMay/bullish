@@ -138,7 +138,7 @@ export class Market {
     // overnight gap (noise) + scheduled earnings, released before the open
     const gap = r.normal() * P.overnightVol * c.vol * Math.exp(c.volState);
     this.moveF(c, gap, 'overnight');
-    if (this.s.day >= c.nextEarningsDay) this.earnings(c);
+    if (this.s.day >= c.nextEarningsDay) { if (!c.earningsTick) this.earnings(c); else this.queue(c.earningsTick, 'earnings', c.id); }
     this.companyEvents(c);
     day.open = this.price(c); day.high = day.open; day.low = day.open;
   }
@@ -152,8 +152,11 @@ export class Market {
     for (const s of S.sectors) sec[s.name] = cfg.market.sectorVol * R.vol * sq * r.normal() + (s.shock ? s.shock.perDay * dt : 0);
     const md = Math.pow(0.5, 1 / P.momentumHalfLifeTicks), sd = Math.exp(-LN2 * dt / P.sentimentHalfLifeDays);
     const A = cfg.attention;
+    this.runIntraday();
     for (const c of S.companies) {
       if (!c.listed) continue;
+      if (c.fade && c.fade.left > 0) { this.moveSent(c, c.fade.perTick, 'sentiment'); if (--c.fade.left <= 0) c.fade = null; }
+      if (c.drift && c.drift.left > 0) { this.moveF(c, c.drift.perTick, 'events'); if (--c.drift.left <= 0) c.drift = null; }
       const before = c.logF + c.sentiment;
       const pull = c.pull[0] + (c.pull[1] - c.pull[0]) * clamp(c.attention, 0, 1);
       this.moveF(c, pull * (Math.log(c.value) - c.logF) * dt, 'value');
@@ -248,27 +251,31 @@ export class Market {
       foresee: 'partial', signals: [{ what: 'earnings date', firstVisibleDay: c.nextEarningsDay - this.cfg.events.earningsEveryDays, public: true }, { what: 'true growth vs. expectations', research: true }],
       surprise: round(surprise, 3), jump: round(jump, 3),
     });
-    this.moveF(c, jump * 0.7, 'events'); this.moveSent(c, jump * 0.3, 'events');
+    this.moveF(c, jump * 0.7, 'events'); this.moveSent(c, jump * 0.3, 'events'); this.underreact(c, jump);
     c.attention = clamp(c.attention + 0.3, 0, 1);
     c.lastReport = report;
     c.nextEarningsDay = this.s.day + E.earningsEveryDays;
+    c.earningsTick = this.pickTime(r);
     c.day.eventIds.push(id);
+  }
+
+  minorNews(c) {
+    const E = this.cfg.events, r = this.r.events;
+    const good = r.chance(clamp(0.5 + (c.quality - 0.5) * 0.6 + (c.trend === 'improving' ? 0.1 : c.trend === 'declining' ? -0.1 : 0), 0.15, 0.85));
+    const list = good ? E.minor.good : E.minor.bad;
+    const headline = list[r.int(0, list.length - 1)].replace('{name}', c.name).replace('{ticker}', c.ticker);
+    const j = r.range(...E.minor.jump) * (good ? 1 : -1) * this.jumpScale(c);
+    const id = this.event({ type: 'minor', c, headline, foresee: 'surprise', good });
+    c.day.eventIds.push(id);
+    c.value *= Math.exp(j * E.minor.valueShare);
+    this.moveF(c, j, 'events'); this.overreact(c, j);
+    c.attention = clamp(c.attention + 0.05, 0, 1);
   }
 
   companyEvents(c) {
     const E = this.cfg.events, r = this.r.events, day = this.s.day;
     // small everyday news: real but modest effects; better companies get good news more often
-    if (r.chance(E.minor.chance)) {
-      const good = r.chance(clamp(0.5 + (c.quality - 0.5) * 0.6 + (c.trend === 'improving' ? 0.1 : c.trend === 'declining' ? -0.1 : 0), 0.15, 0.85));
-      const list = good ? E.minor.good : E.minor.bad;
-      const headline = list[r.int(0, list.length - 1)].replace('{name}', c.name).replace('{ticker}', c.ticker);
-      const j = r.range(...E.minor.jump) * (good ? 1 : -1) * this.jumpScale(c);
-      const id = this.event({ type: 'minor', c, headline, foresee: 'surprise', good });
-      c.day.eventIds.push(id);
-      c.value *= Math.exp(j * E.minor.valueShare);
-      this.moveF(c, j, 'events');
-      c.attention = clamp(c.attention + 0.05, 0, 1);
-    }
+    if (r.chance(E.minor.chance)) { const t = r.chance(E.intraday.minorIntradayShare) ? r.int(...E.intraday.ticks) : 0; if (t) this.queue(t, 'minor', c.id); else this.minorNews(c); }
     // product launches: announced first (public), outcome later (quality matters, research can judge it)
     if (r.chance(E.product.chance) && !this.s.pending.some((p) => p.type === 'product' && p.id === c.id)) {
       const P = E.product, at = day + r.int(...P.announceDays);
@@ -278,7 +285,7 @@ export class Market {
       // late buzz: excited OR skeptical, size varies a lot; some launches get none
       const antic = r.chance(P.noBuzzChance) ? 0 : (r.chance(P.buzzPositiveChance) ? 1 : -1) * P.jump * this.jumpScale(c) * r.range(...P.anticipation) * (0.6 + 0.8 * c.hypeAppeal);
       if (P.anticipationNow) this.moveSent(c, antic * P.anticipationNow, 'sentiment');
-      this.s.pending.push({ type: 'product', id: c.id, day: at, announced: day, antic, anticLeft: antic * (1 - P.anticipationNow), buzzFrom: at - r.int(...P.buzzDays), priceAtAnnounce: this.price(c) });
+      this.s.pending.push({ type: 'product', id: c.id, day: at, revealTick: this.pickTime(r), announced: day, antic, anticLeft: antic * (1 - P.anticipationNow), buzzFrom: at - r.int(...P.buzzDays), priceAtAnnounce: this.price(c) });
       c.attention = clamp(c.attention + 0.15, 0, 1);
     }
     if (r.chance(E.scandal.chance * (1.5 - c.quality))) {
@@ -336,6 +343,17 @@ export class Market {
         keep.push(p); continue;
       }
       if (p.type === 'product') {
+        if (p.revealTick) { if (!p.queued) { p.queued = true; this.queue(p.revealTick, 'product', c.id); } keep.push(p); continue; }
+        this.revealProduct(c, p);
+      }
+    }
+    S.pending = keep;
+  }
+
+  revealProduct(c, p) {
+    const S = this.s, E = this.cfg.events, r = this.r.events;
+    {
+      {
         const P = E.product, ok = r.chance(this.hitChance(c)), size = r.range(0.5, 1.6);
         const j = P.jump * size * (ok ? 1 : -1) * this.jumpScale(c);
         const a = p.antic || 0, buzz = Math.sign(c.sentiment) === Math.sign(a) ? Math.sign(a) * Math.min(Math.abs(c.sentiment), Math.abs(a)) : 0;
@@ -345,13 +363,40 @@ export class Market {
         c.products = c.products || { hits: 0, flops: 0 }; c.products[ok ? 'hits' : 'flops']++;
         const id = this.event({ type: 'product', c, headline: overhyped ? `${c.name}'s new product is solid, but not the hit people hoped for` : ok ? `${c.name}'s new product is a hit` : `${c.name}'s new product flops`, overhyped, foresee: 'partial',
           signals: [{ what: 'announcement', firstVisibleDay: p.announced, public: true }, { what: 'company quality', research: true }], ok });
-        this.moveF(c, j * P.stick, 'events'); this.moveSent(c, j * (1 - P.stick), 'events'); c.value *= Math.exp(j * P.stick);
+        this.moveF(c, j * P.stick, 'events'); this.moveSent(c, j * (1 - P.stick), 'events'); c.value *= Math.exp(j * P.stick); this.underreact(c, j);
         const St = E.story;
         if (!c.story && r.chance(ok ? St.onHit * (0.5 + c.quality) : St.onFlop * (1.5 - c.quality))) this.startStory(c, ok ? 1 : -1);
         c.attention = clamp(c.attention + 0.25, 0, 1); c.day.eventIds.push(id);
       }
     }
-    S.pending = keep;
+    S.pending = S.pending.filter((x) => x !== p);
+  }
+
+  // ------------------------------------------------------------ news during the session
+  // a time for a scheduled release: 0 = before the bell, else a tick during the session
+  pickTime(r) { const I = this.cfg.events.intraday; return r.chance(I.beforeBellShare) ? 0 : r.int(...I.ticks); }
+  queue(tick, kind, id) { (this.s.intraday ||= []).push({ day: this.s.day, tick, kind, id }); }
+  runIntraday() {
+    const S = this.s; if (!S.intraday || !S.intraday.length) return;
+    const due = S.intraday.filter((q) => q.day < S.day || q.tick <= S.tick); if (!due.length) return;
+    S.intraday = S.intraday.filter((q) => !due.includes(q));
+    for (const q of due) {
+      const c = S.companies.find((x) => x.id === q.id); if (!c || !c.listed || !c.day) continue;
+      if (q.kind === 'earnings') this.earnings(c);
+      else if (q.kind === 'minor') this.minorNews(c);
+      else if (q.kind === 'product') { const p = S.pending.find((x) => x.type === 'product' && x.id === c.id); if (p) this.revealProduct(c, p); }
+    }
+  }
+  // the learnable intraday rule: small news overshoots then fades; big real news (earnings, launches) keeps going
+  underreact(c, j) {
+    const I = this.cfg.events.intraday; if (!this.s.tick) return;
+    const d = j * I.driftShare; this.moveF(c, -d, 'events');
+    c.drift = { perTick: d / I.driftTicks, left: I.driftTicks };
+  }
+  overreact(c, j) {
+    const I = this.cfg.events.intraday; if (!this.s.tick) return;
+    const o = j * I.overshoot; this.moveSent(c, o, 'events');
+    c.fade = { perTick: -o * I.fadeShare / I.fadeTicks, left: I.fadeTicks };
   }
 
   event(e) {
@@ -401,10 +446,10 @@ export class Market {
       volume: d ? d.volume : 0, avgTickVolume: c.volEma, marketCap: p * c.shares,
       pe: rep && rep.eps > 0 ? p / rep.eps : null,
       reported: rep ? { day: rep.day, growth: rep.growth, margin: rep.margin, runway: rep.runway } : null,
-      nextEarningsDay: c.nextEarningsDay, ticks: c.ticks, history: c.history,
+      nextEarningsDay: c.nextEarningsDay, earningsTick: c.earningsTick || 0, ticks: c.ticks, history: c.history,
       analysts: this.analystSummary(c),
       products: c.products || { hits: 0, flops: 0 },
-      upcomingProduct: (() => { const p = this.s.pending.find((x) => x.type === 'product' && x.id === c.id); return p ? { announcedDay: p.announced, priceAtAnnounce: p.priceAtAnnounce } : null; })(),
+      upcomingProduct: (() => { const p = this.s.pending.find((x) => x.type === 'product' && x.id === c.id); return p ? { announcedDay: p.announced, priceAtAnnounce: p.priceAtAnnounce, revealDay: p.day, revealTick: p.revealTick || 0 } : null; })(),
     };
   }
 

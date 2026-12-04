@@ -14,10 +14,13 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const SEEDS = +(args.seeds || 16), DAYS = +(args.days || 150), CASH = +(args.cash || 2500);
 const NAMES = args.personas ? args.personas.split(',') : Object.keys(PERSONAS);
 const GOALS = [100, 1000, 10000, 100000];
+const OVR = args.config ? JSON.parse(args.config) : {};
+if (args.companies) OVR.companies = +args.companies;
+if (args.sectors) OVR.sectorCount = +args.sectors;
 const SESSION_SECONDS = 180;   // real seconds per session at 1x
 
 function runSeed(seed) {
-  const m = Market.create({}, `pace${seed}`, { warmupDays: 20 }), T = m.cfg.ticksPerDay;
+  const m = Market.create(OVR, `pace${seed}`, { warmupDays: 20 }), T = m.cfg.ticksPerDay;
   const players = NAMES.map((name) => makePlayer(m, name, seed));
   const intraday = { first30: [], rest: [], gap: [], openToClose: [], headline: [] };
   for (let d = 0; d < DAYS; d++) {
@@ -35,7 +38,7 @@ function runSeed(seed) {
     }
     for (const e of m.s.todayEvents) if (e.tick > 0 && e.company != null) {
       const c = m.company(e.company); if (!c || !c.ticks || !c.listed) continue;
-      const i = e.tick - 1, t = c.ticks; if (i < 0 || i >= t.length) continue;
+      const i = e.tick, t = c.ticks;   // price right after the headline: the earliest a player could trade if (i < 0 || i >= t.length) continue;
       const s = sentimentOf(e); if (!s) continue;
       intraday.headline.push({ type: e.type, s, next30: Math.log(t[Math.min(t.length - 1, i + 6)] / t[i]) * s, toClose: Math.log(t[t.length - 1] / t[i]) * s });
     }
@@ -49,6 +52,8 @@ function sentimentOf(e) {
   if (e.type === 'minor') return e.good ? 1 : -1;
   if (e.type === 'story') return e.dir;
   if (e.type === 'raiseFailed') return -1;
+  if (e.type === 'earnings') return e.surprise >= 0 ? 1 : -1;
+  if (e.type === 'product') return e.ok && !e.overhyped ? 1 : -1;
   if (e.type === 'move') return /jumps/.test(e.headline) ? 1 : -1;
   return 0;
 }
@@ -156,7 +161,7 @@ const id = args.id || `pacing-${new Date().toISOString().slice(0, 16).replace(/[
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}/pacing.json`, JSON.stringify({ commit, seeds: SEEDS, days: DAYS, cash: CASH, rows, intraday }, null, 1));
 const L = [];
-L.push(`# Pacing & strategy report — ${id}`, '', `Commit ${commit}. ${SEEDS} seeds × ${DAYS} game days, start ${money(CASH)}. Human-like personas (harness/humans.js): public info only, periodic checks, habits, boxes and analyst asks. One session ≈ ${SESSION_SECONDS}s real time at 1x. Readers: Claude/ChatGPT; Hayden gets bullets.`, '');
+L.push(`# Pacing & strategy report — ${id}`, '', `Commit ${commit}. ${SEEDS} seeds × ${DAYS} game days, start ${money(CASH)}, overrides ${JSON.stringify(OVR)}. Human-like personas (harness/humans.js): public info only, periodic checks, habits, boxes and analyst asks. One session ≈ ${SESSION_SECONDS}s real time at 1x. Readers: Claude/ChatGPT; Hayden gets bullets.`, '');
 L.push('## Money', '', '| Persona | Gain (median) | p10 / p90 | per game day | from trading | from boxes | worst drop |', '|---|---|---|---|---|---|---|');
 for (const r of rows) L.push(`| ${r.label} | ${money(r.gainMed)} | ${money(r.gainP10)} / ${money(r.gainP90)} | ${money(r.perDay)} | ${money(r.trading)} | ${money(r.boxes)} | ${(r.maxDD * 100).toFixed(0)}% |`);
 L.push('', '## Progression: game days to gain $100 / $1k / $10k / $100k (median; reach rate)', '', `| Persona | ${GOALS.map((g) => money(g)).join(' | ')} | boxes→stocks crossover day |`, `|---|${GOALS.map(() => '---').join('|')}|---|`);
@@ -168,7 +173,8 @@ for (const r of rows) L.push(`- **${r.label}:** ${Object.entries(r.reasons).sort
 L.push('', '## Intraday edge (does anything reward trading during the session?)', '');
 L.push(`- First 30 min move vs rest of day: correlation ${intraday.firstVsRest.toFixed(3)} (≈0 → no intraday momentum or reversal to trade).`);
 L.push(`- Overnight gap vs open→close: correlation ${intraday.gapVsDay.toFixed(3)} (negative → gaps partly fill).`);
-L.push('- Headlines that land *during* the session, follow-through in the headline\'s direction (avg log return; positive = trading the headline works):', '');
+L.push(`- Real company headlines during the session: ${(I.headline.filter((h) => h.type !== 'move').length / (SEEDS * DAYS)).toFixed(2)} per session (plus ${(I.headline.filter((h) => h.type === 'move').length / (SEEDS * DAYS)).toFixed(2)} 'XYZ jumps/slides' notes).`);
+L.push('- Move AFTER the first reaction, in the headline\'s direction (avg log return; positive = chasing works, negative = fading works):', '');
 L.push('| Type | count | next 30 min | to close |', '|---|---|---|---|');
 for (const [k, o] of Object.entries(intraday.headlines)) L.push(`| ${k} | ${o.n} | ${(o.next30 * 100).toFixed(2)}% | ${(o.toClose * 100).toFixed(2)}% |`);
 L.push('', `Account check errors: ${rows.reduce((s, r) => s + r.errors, 0)}. Runtime ${((Date.now() - t0) / 1000).toFixed(0)}s.`);

@@ -18,14 +18,15 @@ for (let s = 0; s < SEEDS; s++) {
         { const others = m.listed().filter((x) => x.id !== c.id && x.tier === c.tier && !m.s.pending.some((p) => p.id === x.id)); if (others.length) { const o2 = others[(s * 31 + d) % others.length]; open.push({ id: o2.id, link: c.id, tier: o2.tier, buy: m.price(o2), control: true, done: false, sellDay: null, revealDay: pend ? pend.day : null, preDone: true, h10Day: null, h10: true }); } }
         open.push({ id: c.id, tier: c.tier, buy: m.price(c), good, done: false, sellDay: null, revealDay: pend ? pend.day : null, preDone: false, h10Day: null });   // buys at the open of announcement day
       }
-      if (e.type === 'product') {
-        for (const o of open) if ((o.control ? o.link : o.id) === e.company && o.sellDay == null) { o.sellDay = m.s.day + 2; o.h10Day = m.s.day + 10; }
-        outcomes[e.overhyped ? 'overhyped' : e.ok ? 'hit' : 'flop']++;
-        if (e.ok) watch.push({ id: c.id, p0: m.price(c), until: m.s.day + 10 });
-      }
     }
     for (const c of m.listed()) if (c.story && !storyStart[c.id]) storyStart[c.id] = { p0: m.price(c), dir: c.story.dir };
     while (!m.sessionOver()) m.step();
+    for (const e of m.s.todayEvents) if (e.type === 'product') {   // reveals can land during the session now
+      const c = m.company(e.company);
+      for (const o of open) if ((o.control ? o.link : o.id) === e.company && o.sellDay == null) { o.sellDay = m.s.day + 2; o.h10Day = m.s.day + 10; }
+      outcomes[e.overhyped ? 'overhyped' : e.ok ? 'hit' : 'flop']++;
+      if (e.ok && c.listed) watch.push({ id: c.id, p0: m.price(c), until: m.s.day + 10 });
+    }
     for (const o of open) if (!o.preDone && o.revealDay != null && m.s.day >= o.revealDay - 1) { const c = m.company(o.id); R.preReveal.push((c.listed ? m.price(c) : 0) / o.buy - 1); o.preDone = true; }   // sell at the close before the reveal
     for (const o of open) if (!o.h10 && o.h10Day != null && m.s.day >= o.h10Day) { const c = m.company(o.id); R.hold10.push((c.listed ? m.price(c) : 0) / o.buy - 1); o.h10 = true; }
     for (const o of open) if (!o.done && o.sellDay != null && m.s.day >= o.sellDay) {

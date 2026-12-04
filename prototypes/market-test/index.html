@@ -89,7 +89,7 @@
       <div id="preDesk"></div>
       <h3>Overnight headlines</h3><div class="news" id="preNews"></div>
       <h3>Yesterday's big moves</h3><div class="news small" id="preMoves"></div>
-      <h3>Earnings today</h3><div id="preEarnToday" class="small"></div>
+      <h3>Scheduled today</h3><div id="preEarnToday" class="small"></div>
       <h3>Earnings later this week</h3><div id="preEarnWeek" class="small"></div>
       <h3>Analyst rating changes</h3><div id="preRatings" class="small"></div>
       <h3>Your stocks</h3><div id="preHoldings" class="small"></div>
@@ -203,6 +203,7 @@ const px = (p) => (p < 1 ? '$' + p.toFixed(4) : money(p));
 const pct = (x) => (x >= 0 ? '+' : '') + (x * 100).toFixed(2) + '%';
 const cls = (x) => (x >= 0 ? 'up' : 'down');
 const big = (x) => (x >= 1e9 ? '$' + (x / 1e9).toFixed(1) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(1) + 'M' : '$' + Math.round(x).toLocaleString());
+const tickClock = (t) => { if (!t) return 'before the bell'; const mins = 9 * 60 + 30 + t * 5, h = Math.floor(mins / 60), mm = String(mins % 60).padStart(2, '0'); return `${((h + 11) % 12) + 1}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
 const dayLabel = (d) => (d >= 1 ? `day ${d}` : `${1 - d}d before day 1`);
 const nfmt = (n) => Math.floor(n).toLocaleString();
 
@@ -372,7 +373,9 @@ function renderPre() {
   $('preNews').innerHTML = news.length ? news.map((e) => `<div>${e.ticker ? `<b>${e.ticker}</b> ` : ''}${e.headline}</div>`).join('') : '<div class="dim">Quiet night. No big news.</div>';
   const L = m.listed().map((c) => m.publicInfo(c));
   const today = L.filter((i) => i.nextEarningsDay === day), week = L.filter((i) => i.nextEarningsDay > day && i.nextEarningsDay <= day + 5).sort((a, b) => a.nextEarningsDay - b.nextEarningsDay);
-  $('preEarnToday').innerHTML = today.length ? today.map((i) => `<b>${i.ticker}</b>`).join(', ') + ' <span class="dim">(results come out during the session)</span>' : '<span class="dim">None today.</span>';
+  const reveals = L.filter((i) => i.upcomingProduct && i.upcomingProduct.revealDay === day && i.upcomingProduct.revealTick);
+  const sched = [...today.map((i) => ({ t: i.earningsTick, html: `<b>${i.ticker}</b> earnings` })), ...reveals.map((i) => ({ t: i.upcomingProduct.revealTick, html: `<b>${i.ticker}</b> product reveal` }))].sort((a, b) => a.t - b.t);
+  $('preEarnToday').innerHTML = sched.length ? sched.map((x) => `<div>${tickClock(x.t)} · ${x.html}</div>`).join('') + '<div class="dim">Big news like this tends to keep moving for a while after it lands; small headlines often fade.</div>' : '<span class="dim">Nothing scheduled today.</span>';
   $('preEarnWeek').innerHTML = week.length ? week.map((i) => `<b>${i.ticker}</b> in ${i.nextEarningsDay - day}d`).join(' · ') : '<span class="dim">None.</span>';
   const changes = G.news.filter((e) => e.type === 'analyst' && info(e.company)).map((e) => ({ i: info(e.company), e, v: Math.round((info(e.company).analysts.buyShare || 0) * 100) }));
   $('preRatings').innerHTML = changes.length ? changes.map((x) => `<div>${x.e.headline} <span class="dim">· now ${x.v}% Buy</span></div>`).join('') : '<span class="dim">No big changes.</span>';
@@ -464,8 +467,8 @@ function renderCompany() {
       <span class="dim">Cash runway</span><span>${rep && rep.runway != null ? `<span class="${rep.runway < 6 ? 'warn' : ''}">${rep.runway} months</span>` : 'profitable'}</span>
       <span class="dim">Business health</span><span>${healthTag(i)}</span>
       <span class="dim">Past products</span><span>${i.products.hits + i.products.flops ? `${i.products.hits} hit${i.products.hits === 1 ? '' : 's'}, ${i.products.flops} flop${i.products.flops === 1 ? '' : 's'}` : 'none yet'}</span>
-      ${i.upcomingProduct && i.upcomingProduct.priceAtAnnounce ? `<span class="dim">New product coming</span><span>${(() => { const ch = i.price / i.upcomingProduct.priceAtAnnounce - 1; return `announced ${dayLabel(i.upcomingProduct.announcedDay)} · <span class="${cls(ch)}">${pct(ch)} since</span>`; })()}</span>` : ''}
-      <span class="dim">Next earnings</span><span>${i.nextEarningsDay != null ? (i.nextEarningsDay - day <= 0 ? 'today' : `in ${i.nextEarningsDay - day} days`) : '—'}</span>
+      ${i.upcomingProduct && i.upcomingProduct.priceAtAnnounce ? `<span class="dim">New product coming</span><span>${(() => { const ch = i.price / i.upcomingProduct.priceAtAnnounce - 1; return `reveal ${dayLabel(i.upcomingProduct.revealDay)} ${tickClock(i.upcomingProduct.revealTick)} · <span class="${cls(ch)}">${pct(ch)} since announced</span>`; })()}</span>` : ''}
+      <span class="dim">Next earnings</span><span>${i.nextEarningsDay != null ? (i.nextEarningsDay - day <= 0 ? `today, ${tickClock(i.earningsTick)}` : `in ${i.nextEarningsDay - day} days, ${tickClock(i.earningsTick)}`) : '—'}</span>
       <span class="dim">Volume today</span><span>${nfmt(i.volume)} shares</span>
       <span class="dim">You can buy right now</span><span>${nfmt(G.avail.available(i.id))} shares</span>
     </div>
