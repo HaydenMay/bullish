@@ -121,6 +121,7 @@
     <div class="panel"><h2>🔔 Closing bell</h2>
       <div class="row spread"><span>Today</span><b id="closePnl"></b></div>
       <div class="row spread small dim"><span>Worth now</span><span id="closeEquity"></span></div>
+      <div class="row spread small hidden" id="closeBizRow"><span>🏪 Business income (guaranteed)</span><b class="up" id="closeBiz"></b></div>
       <h3>Why things moved</h3><div id="closeWhy" class="news"></div>
     </div>
     <button class="primary" style="width:100%" id="btnAfter">🌙 After hours</button>
@@ -129,7 +130,9 @@
   <!-- AFTER HOURS -->
   <section id="vAfter" class="hidden">
     <div class="panel"><h2>🌙 After hours</h2>
-      <div class="dim small">Market's closed. Later this is where you shop, hire and give your analyst tomorrow's assignment.</div>
+      <div class="dim small">Market's closed. This is where you shop. Later you'll hire here too.</div>
+      <h3>🏪 Businesses</h3><div id="afterBiz"></div>
+      <h3>🏢 Starter office</h3><div id="afterOffice"></div>
       <h3>📦 Boxes</h3><div class="small dim">Shop, open and sell on the BoxDrop tab at the top. After-hours orders arrive tomorrow morning.</div>
       <h3>Your holdings overnight</h3><div id="afterHoldings" class="small"></div>
     </div>
@@ -182,6 +185,7 @@ import { Account, Availability } from '../../sim/trading.js';
 import { explainDay } from '../../sim/explain.js';
 import { BoxShop } from '../../sim/boxes.js';
 import { Analyst } from '../../sim/analyst.js';
+import { Businesses } from '../../sim/businesses.js';
 
 // ---------------------------------------------------------------- tunables
 const T = {
@@ -211,7 +215,7 @@ const nfmt = (n) => Math.floor(n).toLocaleString();
 function newGame(seed = Math.floor(Math.random() * 1e9)) {
   const market = Market.create({}, seed, { warmupDays: 20 });
   G = { seed, market, avail: null, acct: new Account(T.startCash, 'you'), phase: 'after', startEquity: T.startCash,
-        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [], boxes: new BoxShop(seed), analyst: newAnalyst(seed), tip: null };
+        selected: null, speed: 1, paused: false, live: false, lastDay: null, ratingsPrev: snapshotRatings(market), news: [], boxes: new BoxShop(seed), analyst: newAnalyst(seed), tip: null, biz: new Businesses() };
   nextDay();
 }
 
@@ -219,7 +223,7 @@ function save() {
   try {
     localStorage.setItem(T.saveKey, JSON.stringify({ v: 1, seed: G.seed, market: G.market.toJSON(), avail: G.avail ? G.avail.toJSON() : null,
       acct: G.acct, phase: G.phase, startEquity: G.startEquity, selected: G.selected, speed: G.speed, live: G.live,
-      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), analyst: G.analyst.toJSON(), tip: G.tip, sessionSeconds: T.sessionSeconds }));
+      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), analyst: G.analyst.toJSON(), tip: G.tip, biz: G.biz.toJSON(), sessionSeconds: T.sessionSeconds }));
   } catch (e) { console.warn('save failed', e); }
 }
 function load() {
@@ -227,7 +231,7 @@ function load() {
     const o = JSON.parse(localStorage.getItem(T.saveKey) || 'null');
     if (!o || o.v !== 1) return false;
     const market = Market.fromJSON(o.market);
-    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true, boxes: o.boxes ? BoxShop.fromJSON(o.boxes) : new BoxShop(o.seed), analyst: o.analyst ? Analyst.fromJSON(o.analyst) : newAnalyst(o.seed) };
+    G = { ...o, market, avail: o.avail ? Availability.fromJSON(market, o.avail) : null, acct: Object.assign(new Account(0), o.acct), paused: true, boxes: o.boxes ? BoxShop.fromJSON(o.boxes) : new BoxShop(o.seed), analyst: o.analyst ? Analyst.fromJSON(o.analyst) : newAnalyst(o.seed), biz: Businesses.fromJSON(o.biz) };
     T.sessionSeconds = o.sessionSeconds || T.sessionSeconds;
     return true;
   } catch (e) { console.warn('load failed', e); return false; }
@@ -255,10 +259,12 @@ function closeMarket() {
   const m = G.market;
   const rec = m.endDay();
   G.acct.writeOffDelisted(m);
+  const bizPay = G.biz.processClose(m.s.day);   // idempotent: a close never pays twice
+  if (bizPay) G.acct.adjustCash(bizPay);
   G.analyst.evaluate(m); G.tip = null;
   const held = Object.keys(G.acct.positions).map(Number);
   const heldYesterday = (G.lastHeld || []);
-  G.lastDay = { rec, why: explainDay(rec, m, { top: 3, include: [...new Set([...held, ...heldYesterday])] }), pnl: totalWorth() - G.startEquity, equity: totalWorth() };
+  G.lastDay = { rec, why: explainDay(rec, m, { top: 3, include: [...new Set([...held, ...heldYesterday])] }), pnl: totalWorth() - G.startEquity, equity: totalWorth(), bizPay };
   G.ratingsPrevForPre = G.ratingsPrev;
   G.ratingsPrev = snapshotRatings(m);
   G.phase = 'close'; G.paused = true;
@@ -322,7 +328,7 @@ function render() {
   renderLive();
 }
 // worth = cash + stocks + collectibles at current value + unopened boxes at what you paid
-function totalWorth() { const B = G.boxes; return G.acct.equity(G.market) + B.collectionValue() + B.packages.filter((p) => !p.opened).reduce((s, p) => s + B.price(p.box), 0); }
+function totalWorth() { const B = G.boxes; return G.acct.equity(G.market) + G.biz.bookValue() + B.collectionValue() + B.packages.filter((p) => !p.opened).reduce((s, p) => s + B.price(p.box), 0); }
 function renderTip() {
   const el = $('tipCard'), t = G.tip, A = G.analyst;
   if (!t || G.phase !== 'session') { el.classList.add('hidden'); return; }
@@ -500,7 +506,7 @@ function renderTab(force) {
     let unreal = 0; for (const [id, n] of H) unreal += n * m.quote(+id) - A.cost[id];
     html = `<div class="kv"><span class="dim">Cash</span><span>${money(A.cash)}</span><span class="dim">Stocks</span><span>${money(A.holdingsValue(m))}</span>
       <span class="dim">Unrealized (paper) P&L</span><span class="${cls(unreal)}">${money(unreal)}</span><span class="dim">Realized P&L (after fees)</span><span class="${cls(A.realized - A.buyFees)}">${money(A.realized - A.buyFees)}</span>
-      <span class="dim">Fees paid</span><span>${money(A.fees)}</span><span class="dim">Collectibles (est. value)</span><span>${money(G.boxes.collectionValue())}</span></div>` +
+      <span class="dim">Fees paid</span><span>${money(A.fees)}</span><span class="dim">Collectibles (est. value)</span><span>${money(G.boxes.collectionValue())}</span><span class="dim">Businesses (at cost) · ${G.biz.units.length} owned</span><span>${money(G.biz.bookValue())} · +${money(G.biz.dailyIncome())}/day</span></div>` +
       (H.length ? `<table><thead><tr><th>Stock</th><th>Shares</th><th>Avg cost</th><th>Now</th><th>P&L</th></tr></thead><tbody>${H.map(([id, n]) => { const i = info(+id), avg = A.cost[id] / n, pl = n * (i.price - avg);
         return `<tr data-id="${id}"><td><b>${i.ticker}</b></td><td>${nfmt(n)}</td><td>${px(avg)}</td><td>${px(i.price)}</td><td class="${cls(pl)}">${money(pl)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="dim small">Nothing owned yet. Tap a stock, then Buy.</div>');
   } else if (view.tab === 'boxes') {
@@ -521,9 +527,42 @@ function renderClose() {
   const L = G.lastDay; if (!L) return;
   $('closePnl').innerHTML = `<span class="${cls(L.pnl)}">${L.pnl >= 0 ? '+' : ''}${money(L.pnl)}</span>`;
   $('closeEquity').textContent = money(L.equity);
+  $('closeBizRow').classList.toggle('hidden', !L.bizPay); if (L.bizPay) $('closeBiz').textContent = '+' + money(L.bizPay);
   $('closeWhy').innerHTML = L.why.map((w) => `<div><b>${w.ticker}</b> <span class="${cls(w.ret)}">${pct(Math.exp(w.ret) - 1)}</span>${G.acct.positions[w.id] ? ' <span class="badge">yours</span>' : ''}<div class="small dim">${w.reasons.join(' · ')}</div></div>`).join('');
 }
+function renderBiz() {
+  const B = G.biz, cash = G.acct.cash;
+  $('afterBiz').innerHTML = B.cfg.types.map((t) => {
+    const n = B.owned(t.id), cost = B.nextCost(t.id), can = cash >= cost, total = B.dailyIncome();
+    return `<div class="panel" style="background:var(--panel2);margin:6px 0">
+      <div class="row spread"><b>${t.emoji} ${t.name}</b><span class="small dim">you own ${n}</span></div>
+      <div class="kv small">
+        <span class="dim">Next one costs</span><span><b>${money(cost)}</b></span>
+        <span class="dim">Cash left after buying</span><span class="${can ? '' : 'down'}">${can ? money(cash - cost) : `need ${money(cost - cash)} more`}</span>
+        <span class="dim">Each one pays (guaranteed, daily)</span><span class="up">+${money(t.payoutPerDay)}</span>
+        <span class="dim">Your guaranteed daily income</span><span>${money(total)} → <b>${money(total + t.payoutPerDay)}</b></span>
+        <span class="dim">Pays for itself in</span><span>${Math.ceil(cost / t.payoutPerDay)} days</span>
+      </div>
+      <button class="primary" style="width:100%" data-biz="${t.id}" ${can ? '' : 'disabled'}>Buy for ${money(cost)}</button>
+      <div class="small dim" style="margin-top:4px">Yours for good. Starts paying at the next closing bell. Each extra one costs more; every one pays the same. Paid only when a trading day actually closes (no income while the game is closed). Totally optional: cash you spend here can't trade or buy boxes.</div>
+    </div>`; }).join('');
+  const o = B.officeStatus(cash);
+  $('afterOffice').innerHTML = `<div class="panel" style="background:var(--panel2);margin:6px 0">
+    <div class="row spread"><b>${o.qualifies ? '✅ You qualify' : 'Not yet'}</b><span class="small dim">rent ${money(o.rentPerDay)}/day · move-in ${money(o.moveIn)}</span></div>
+    <div class="small" style="margin-top:4px">${o.incomeOk ? '✅' : '❌'} Guaranteed business income ${money(o.income)}/day must be <b>more than</b> rent ${money(o.rentPerDay)}/day${o.incomeOk ? '' : ` <span class="dim">(${money(o.rentPerDay - o.income)} short, and it has to go above)</span>`}</div>
+    <div class="small">${o.cashOk ? '✅' : '❌'} Cash ${money(o.cash)} covers the ${money(o.moveIn)} move-in${o.cashOk ? '' : ` <span class="dim">(need ${money(o.cashShort)} more)</span>`}</div>
+    <div class="small dim" style="margin-top:4px">Preview only: moving in isn't in this test build yet. Trading profits and box sales don't count toward the income check.</div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-biz]'); if (!b || !G || G.phase !== 'after') return;
+  const r = G.biz.buy(b.dataset.biz, G.market.s.day, G.acct.cash);
+  if (!r.ok) { toast(r.why); return; }
+  if (!G.acct.adjustCash(-r.cost)) { G.biz.units.pop(); G.biz.spent -= r.cost; toast('Not enough cash'); return; }
+  toast(`Bought a ${G.biz.type(b.dataset.biz).name.toLowerCase()} for ${money(r.cost)}. First payout at the next closing bell.`);
+  save(); render();
+});
 function renderAfter() {
+  renderBiz();
   const H = Object.entries(G.acct.positions);
   $('afterHoldings').innerHTML = H.length ? H.map(([id, n]) => { const i = info(+id); return `<div><b>${i.ticker}</b> ${nfmt(n)} shares · ${px(i.price)} <span class="dim">(prices can jump overnight)</span></div>`; }).join('') : '<span class="dim">All cash. Nothing can surprise you overnight.</span>';
 }

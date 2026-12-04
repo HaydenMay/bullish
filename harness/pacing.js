@@ -8,11 +8,21 @@ import { Account, Availability } from '../sim/trading.js';
 import { Rng } from '../sim/rng.js';
 import { BoxShop } from '../sim/boxes.js';
 import { Analyst } from '../sim/analyst.js';
-import { PERSONAS } from './humans.js';
+import { PERSONAS as BASE_PERSONAS } from './humans.js';
+import { Businesses } from '../sim/businesses.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
 const SEEDS = +(args.seeds || 16), DAYS = +(args.days || 150), CASH = +(args.cash || 2500);
-const NAMES = args.personas ? args.personas.split(',') : Object.keys(PERSONAS);
+// --bizCompare: each persona runs twice — holding cash vs buying one business after the first close (first-business v1)
+const PERSONAS = { ...BASE_PERSONAS };
+let NAMES = args.personas ? args.personas.split(',') : Object.keys(PERSONAS);
+if (args.bizCompare) {
+  NAMES = NAMES.flatMap((n) => {
+    PERSONAS[`${n}+biz`] = { ...BASE_PERSONAS[n], base: n, bizPlan: 'now', label: `${BASE_PERSONAS[n].label} · buys 1 business after close 1` };
+    PERSONAS[n] = { ...BASE_PERSONAS[n], label: `${BASE_PERSONAS[n].label} · holds cash` };
+    return [n, `${n}+biz`];
+  });
+}
 const GOALS = [100, 1000, 10000, 100000];
 // analyst is a HIRE: before hireDay, asks do nothing; from then on a signing fee + daily salary come out of cash
 const HIRE = { day: +(args.hireDay ?? 0), signing: +(args.hireSigning ?? 300), salary: +(args.hireSalary ?? 25) };
@@ -63,17 +73,19 @@ function sentimentOf(e) {
 
 function makePlayer(m, name, seed) {
   const P = PERSONAS[name], T = m.cfg.ticksPerDay;
-  const acct = new Account(CASH, name), avail = new Availability(m), rng = new Rng(`${seed}:${name}:human`);
-  const shop = new BoxShop(`${seed}:${name}`), analyst = new Analyst(`${seed}:${name}`, { name: 'Analyst', personality: 'steady', skill: 40 });
+  const rk = P.base || name;   // variants share random streams with their base persona, so the comparison is paired
+  const acct = new Account(CASH, name), avail = new Availability(m), rng = new Rng(`${seed}:${rk}:human`);
+  const biz = new Businesses();
+  const shop = new BoxShop(`${seed}:${rk}`), analyst = new Analyst(`${seed}:${rk}`, { name: 'Analyst', personality: 'steady', skill: 40 });
   const state = {}, unread = [];
   let nextCheck = 0, lastSeen = { day: -1e9, tick: 0 }, dayDecisionTicks = [], dayDecisions = 0, sessionOpen = false, day = 0;
   const log = { days: [], decisions: [], choices: [], admin: [], idle: [], newsOnMine: [], checks: 0, bigPulls: 0, boxesOpened: 0, reasons: {} };
   let hired = false, expenses = 0, dayChoices = 0, dayAdmin = 0;
   const boxCash = () => shop.stats.dealer + shop.stats.market - shop.stats.spent;
   const boxPaper = () => shop.collectionValue() + shop.packages.filter((p) => !p.opened).reduce((s, p) => s + shop.price(p.box), 0);
-  const worth = () => acct.equity(m) + boxPaper();
+  const worth = () => acct.equity(m) + boxPaper() + biz.bookValue();
   const decide = (why) => { dayDecisions++; if (ADMIN.has(why)) dayAdmin++; else { dayChoices++; dayDecisionTicks.push(sessionOpen ? m.s.tick : 0); } log.reasons[why] = (log.reasons[why] || 0) + 1; };
-  const realizedNet = () => acct.realized - acct.buyFees + boxCash() - expenses;   // cash actually earned, after costs
+  const realizedNet = () => acct.realized - acct.buyFees + boxCash() - expenses + biz.totalPaid - biz.spent;   // cash actually earned, after costs
   const ctx = {
     T, rng, state, get day() { return day; }, get tick() { return m.s.tick; },
     list: () => m.listed().map((c) => m.publicInfo(c)),
@@ -96,7 +108,7 @@ function makePlayer(m, name, seed) {
     },
   };
   P.onInit?.(ctx);
-  let startWorth = CASH, held = new Set();
+  let startWorth = CASH, held = new Set(), officeDay = null;
   return {
     beginDay(d) {
       day = d; sessionOpen = false; dayDecisions = 0; dayDecisionTicks = []; dayChoices = 0; dayAdmin = 0;
@@ -118,6 +130,9 @@ function makePlayer(m, name, seed) {
     endDay(d, rec) {
       sessionOpen = false;
       acct.writeOffDelisted(m); analyst.evaluate(m);
+      const bizPay = biz.processClose(m.s.day); if (bizPay) acct.adjustCash(bizPay);
+      if (P.bizPlan === 'now' && !biz.units.length) { const r = biz.buy('vending', m.s.day, acct.cash); if (r.ok) acct.adjustCash(-r.cost); }   // after hours of the first close
+      if (officeDay == null && biz.officeStatus(acct.cash).qualifies) officeDay = d + 1;
       const w = worth(), eq = acct.equity(m);
       log.days.push({ worth: w, trading: eq - CASH - boxCash() + expenses, boxes: boxCash() + boxPaper(), realized: realizedNet(), cash: acct.cash, liquidation: acct.equity(m) + shop.collectionValue() * shop.cfg.dealerRate });
       log.decisions.push(dayDecisions); log.choices.push(dayChoices); log.admin.push(dayAdmin);
@@ -135,7 +150,7 @@ function makePlayer(m, name, seed) {
       let cross = null; for (let i = 10; i < n; i++) { const tr = D[i].trading - D[i - 10].trading, bx = D[i].boxes - D[i - 10].boxes; if (bx > 0 && tr > bx && cross == null && D[i].boxes !== 0) cross = i + 1; }
       return { name, label: P.label, gain: last.worth - startWorth, perDay: (last.worth - startWorth) / n, trading: last.trading, boxes: last.boxes, goals, maxDD,
         decisionsPerSession: avg(log.decisions), zeroDecisionDays: log.choices.filter((x) => x === 0).length / n, idleTicks: avg(log.idle),
-        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, series: D.map((x) => x.worth - startWorth), realizedSeries: D.map((x) => x.realized), realized: last.realized, cashChange: last.cash - CASH, liquidationGain: last.liquidation - CASH, expenses,
+        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, series: D.map((x) => x.worth - startWorth), realizedSeries: D.map((x) => x.realized), worthAt: [10, 30, 60].map((k) => D[Math.min(n, k) - 1].worth - startWorth), realizedAt: [10, 30, 60].map((k) => D[Math.min(n, k) - 1].realized), cashLeft: last.cash, bizIncome: biz.dailyIncome(), officeDay, realized: last.realized, cashChange: last.cash - CASH, liquidationGain: last.liquidation - CASH, expenses,
         choicesPerSession: avg(log.choices), adminPerSession: avg(log.admin), reasons: log.reasons, errors: log.errors || 0 };
     },
   };
@@ -156,6 +171,7 @@ const rows = NAMES.map((name) => {
   const reasons = {}; for (const p of ps) for (const [k, v] of Object.entries(p.reasons)) reasons[k] = (reasons[k] || 0) + v / ps.length / DAYS;
   return { name, label: ps[0].label, gainMed: med(ps.map((p) => p.gain)), gainP10: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.1)], gainP90: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.9)],
     perDay: med(ps.map((p) => p.perDay)), trading: med(ps.map((p) => p.trading)), boxes: med(ps.map((p) => p.boxes)), goals: g, maxDD: med(ps.map((p) => p.maxDD)),
+    worthAt: [0, 1, 2].map((k) => med(ps.map((p) => p.worthAt[k]))), realizedAt: [0, 1, 2].map((k) => med(ps.map((p) => p.realizedAt[k]))), cashLeft: med(ps.map((p) => p.cashLeft)), bizIncome: med(ps.map((p) => p.bizIncome)), officeDay: med(ps.map((p) => p.officeDay)), officeRate: ps.filter((p) => p.officeDay != null).length / ps.length,
     realized: med(ps.map((p) => p.realized)), cashChange: med(ps.map((p) => p.cashChange)), liq: med(ps.map((p) => p.liquidationGain)), expenses: med(ps.map((p) => p.expenses)),
     choices: avg(ps.map((p) => p.choicesPerSession)), admin: avg(ps.map((p) => p.adminPerSession)),
     dps: avg(ps.map((p) => p.decisionsPerSession)), zero: avg(ps.map((p) => p.zeroDecisionDays)), idle: avg(ps.map((p) => p.idleTicks)), news: avg(ps.map((p) => p.newsOnMine)),
@@ -177,6 +193,11 @@ for (const r of rows) L.push(`| ${r.label} | ${money(r.gainMed)} | ${money(r.gai
 L.push('', '### Cash flow (what actually pays for hires and rent)', '', 'Realized net = closed trades + box sales − box spending − salaries/fees. Liquidation = sell everything now (collectibles at the dealer price).', '');
 L.push('| Persona | realized net | per game day | cash change | if liquidated today | salaries paid |', '|---|---|---|---|---|---|');
 for (const r of rows) L.push(`| ${r.label} | ${money(r.realized)} | ${money(r.realized / DAYS)} | ${money(r.cashChange)} | ${money(r.liq)} | ${money(r.expenses)} |`);
+if (args.bizCompare) {
+  L.push('', '### First business v1: buy one after close 1 vs hold cash (gain vs start; medians)', '', 'Worth includes businesses at cost. Realized = cash actually earned (incl. business payouts, minus business spending). Office = first day the read-only starter-office check passes (income > rent AND cash ≥ move-in) — v1 has only one business type, so this rarely passes.', '');
+  L.push('| Persona | worth d10 | d30 | d60 | realized d10 | d30 | d60 | cash at end | business income/day | office check passes |', '|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of rows) L.push(`| ${r.label} | ${money(r.worthAt[0])} | ${money(r.worthAt[1])} | ${money(r.worthAt[2])} | ${money(r.realizedAt[0])} | ${money(r.realizedAt[1])} | ${money(r.realizedAt[2])} | ${money(r.cashLeft)} | ${money(r.bizIncome)} | ${r.officeRate ? `day ${r.officeDay} (${Math.round(r.officeRate * 100)}%)` : 'never'} |`);
+}
 L.push('', '## Progression: game days to gain $100 / $1k / $10k / $100k (median; reach rate)', '', `| Persona | ${GOALS.map((g) => money(g)).join(' | ')} | boxes→stocks crossover day |`, `|---|${GOALS.map(() => '---').join('|')}|---|`);
 for (const r of rows) L.push(`| ${r.label} | ${GOALS.map((g) => `${r.goals[g].med ?? '–'} (${Math.round(r.goals[g].reach * 100)}%)`).join(' | ')} | ${r.crossRate ? `${r.cross} (${Math.round(r.crossRate * 100)}%)` : '–'} |`);
 L.push('', '## Engagement (boredom meter)', '', 'Real choices = trades, box orders, analyst asks. Busywork = listing, dealer sales, opening boxes (opening is fun, but not a choice). Idle = longest stretch of a session with no real choice. More actions ≠ more fun; playtests decide that.', '', '| Persona | real choices / session | busywork / session | sessions with zero choices | longest stretch without a choice | news on my stocks / session | boxes opened / day | 3×+ pulls / week |', '|---|---|---|---|---|---|---|---|');
