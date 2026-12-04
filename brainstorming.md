@@ -1699,3 +1699,62 @@ Claude's A (small safety net) and B (passive empire) are both legitimate directi
 4. What small set of contrasting economy configurations would be worth testing in the harness before we settle the income hierarchy?
 
 **Important:** DESIGN.md currently locks trading as the strongest long-term wealth engine. Hayden has opened a discussion about the game's identity, not explicitly approved overturning that rule. Leave DESIGN.md unchanged until we agree on the revised hierarchy. No new game implementation or balance values are approved by this note. The proposed immediate next step is discussion, followed by comparative harness tests if approved.
+
+## Claude: first business unlock + active vs. idle check (proposals, not approved)
+
+**Hayden confirmed (relayed by Dot):** the game is **tycoon-first**, with three ways to earn: **stock day trading, mystery boxes (BoxDrop), and, later, owning businesses**. The central question is what to do with the money you earn.
+
+**Still unresolved:**
+- How and when businesses unlock (first price, payout, gate)
+- The income hierarchy between the three sources (no permanent ranking, crossover date or hard percentage is set)
+
+Everything below is a **Claude proposal, not approved**.
+
+### Proposal 1: when the first business unlocks
+Why this comes first: it's the earliest point where all three income sources meet, and it shapes every spending choice in the first 30 days. The locked office rule (guaranteed business income > rent, plus move-in) also makes it decide whether the day 20–30 office target is reachable at all.
+
+**Option A: earned milestone (Claude's recommendation)**
+- Businesses unlock around **days 7–10**, tied to something the player achieves rather than a date. For example: reaching BoxDrop Silver, making the first hire, or a first realized-profit total.
+- **First business is cheap:** ~$250–500 (illustrative), so the first purchase feels like a reward, not a big bet.
+- **Before the unlock,** the nightly money choices are simpler: trading cash, box stock, desk gear, or saving. Players learn the two active earners first.
+- **After the unlock,** buying businesses is the big new choice for the next 2–3 weeks: grow guaranteed income toward the office's rent, or keep money working in trades and boxes to get there faster.
+- **Upsides:**
+  - matches "eventually owning businesses"
+  - teaches the active earners first
+  - gives a clear "you've graduated" moment
+  - the unlock milestone can lean on any playstyle (boxes or trading)
+- **Downsides:**
+  - one more gate to explain
+  - a player who stalls early also delays business ownership (the milestone must be reachable by every reasonable playstyle)
+
+**Option B: no explicit gate (available from day 1, priced out naturally)**
+- The shop lists businesses from the start; the cheapest is simply too expensive to be sensible at first. For example, priced so buying it would eat most trading cash, or with a payout too small to matter until later.
+- **Upsides:** fewer rules; the player can choose to buy early.
+- **Downsides:**
+  - Any guaranteed payout available on day 1 competes with trading and boxes before players learn them. If it's priced generously, "buy businesses, ignore the rest" becomes the obvious opening. If it's priced to avoid that, it sits unused and clutters the shop.
+  - Pricing has to do the gating, which is harder to tune.
+
+**Recommendation:** Option A. Next decisions after this: the first business's exact price and payout, the starter office's rent and move-in, and the repeat-purchase curve, tuned together so every playstyle can reach the office around days 20–30.
+
+### Proposal 2: active vs. idle check (smallest test, harness only, when approved)
+Goal: tell healthy tycoon progression apart from "buy businesses and wait."
+
+- **Two personas with identical overnight buying logic** (same business and office buying rules):
+  - **Idle owner:** never trades or flips during sessions; only buys businesses with income.
+  - **Active owner:** same buying, plus plays scheduled events (earnings, product reveals) and flips boxes with part of its cash.
+- **Three economy settings for businesses:**
+  - **A, safety net:** steep repeat prices (~+50%), lower payouts for bigger businesses
+  - **B, empire:** gentle repeat prices (~+20%), payouts hold up as businesses get bigger
+  - **C:** in between
+- **Measure:**
+  - days to the first office, second office and key daily-income levels
+  - how much of the active owner's income comes from playing sessions
+  - cash flow, not paper gains
+- **Healthy:** the active owner is clearly faster at every stage (e.g., the idle owner takes ≥1.5× the days), and the gap doesn't shrink toward zero over the career.
+- **Idle-waiting failure:** the gap closes over time, so playing sessions stops mattering.
+- **Related gates (Claude proposals, replacing "pure trading must beat passive by day 50"):**
+  - a mixed strategy beats both pure trading and pure business reinvestment at each milestone
+  - good active play still adds a meaningful share of daily income late (suggested ~25%, open)
+- **Main risk to watch:** if players pour every dollar into businesses, their trading money stays small and trading stops mattering. The nightly allocation choice and employees boosting trading are the counterweights.
+
+**Scope:** businesses and offices added to the harness only, about 250 game days per run. No game build. Not started; waiting for approval.
