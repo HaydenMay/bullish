@@ -4,9 +4,9 @@
 
 export const DEFAULT_CONFIG = {
   // ---- size & clock ----
-  companies: 18,
+  companies: 50,
   sectors: ['Tech', 'Food', 'Energy', 'Health', 'Retail'],   // first N used
-  sectorCount: 3,
+  sectorCount: 5,
   ticksPerDay: 78,                 // simulation steps per session (≈ 5-minute bars); playback speed is separate
   replaceDelisted: true,           // keep the market size steady with new listings
 
@@ -84,7 +84,7 @@ export const DEFAULT_CONFIG = {
       driftShare: 0.25, driftTicks: 16, // big news (earnings, launch reveals) lands only partly at first; the rest drifts in over ~100 game-minutes
     },
     minor: {                       // everyday company news (real, modest effects)
-      chance: 0.02, jump: [0.02, 0.06], valueShare: 0.7,
+      chance: 0.03, jump: [0.02, 0.06], valueShare: 0.7,
       good: ['{name} lands a big new contract', '{name} raises its outlook', '{name} signs a partnership deal', '{name} hires a respected new CEO', '{ticker} expands into new markets'],
       bad: ['{name} loses a key customer', '{name} cuts its outlook', '{name} recalls a product', '{ticker} CFO resigns unexpectedly', '{name} faces a lawsuit'],
     },

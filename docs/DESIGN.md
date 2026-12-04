@@ -119,6 +119,20 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ **Penny-stock dangers:** dilution (new shares lower the price), delisting and bankruptcy, and hype spikes that collapse. Where realistic they leave warning signs first (for example, cash running low before a dilution) that careful players and Risk Assessment employees can catch; some are just bad luck.
 - ⬜ Career ranks, titles and unlocks.
 - ⬜ What happens when the player can't cover costs. Direction: unpaid employees work at reduced effort and eventually quit; owned items stay; recovery comes from trading (including small penny-stock plays) and passive income.
+- ✅ **Fast, tycoon-style pacing (Hayden).** Progress should feel like TCG Card Shop Simulator, where you're hiring and adding a second counter around day 10. Hayden's real sittings run about 20–30 game days, so the first big steps must land inside that window.
+  - Targets the harness checks (`harness/pacing.js`), all tunable:
+
+    | Game day | Target |
+    |---|---|
+    | 1 | ~$20–50/day |
+    | ~10 | ~$100/day, and the **first hire** |
+    | 20–30 | first real office move |
+    | ~50 | $500–1,000/day |
+    | ~100 | $5k+/day |
+    | 200+ | $50k+/day |
+
+  - The late game must never still feel like ~$20/day.
+  - Something worth buying should always be about 1–3 sessions of income away early on, and about 5–10 later.
 - ✅ **Two money engines: mystery boxes early, stocks late (Hayden).** Early on, buying and flipping mystery boxes (BoxDrop) is the better money. Later, stock trading is.
   - **What causes the flip: employees (Hayden).** Hiring staff is what makes stocks overtake boxes. Employees add tips, research and more trades, which grow with your money; box profit is capped by stock limits and fixed prices. The flip is a progression moment, not just a dollar amount.
   - **Guardrails:**

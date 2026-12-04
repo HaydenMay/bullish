@@ -128,7 +128,7 @@ function makePlayer(m, name, seed) {
       let cross = null; for (let i = 10; i < n; i++) { const tr = D[i].trading - D[i - 10].trading, bx = D[i].boxes - D[i - 10].boxes; if (bx > 0 && tr > bx && cross == null && D[i].boxes !== 0) cross = i + 1; }
       return { name, label: P.label, gain: last.worth - startWorth, perDay: (last.worth - startWorth) / n, trading: last.trading, boxes: last.boxes, goals, maxDD,
         decisionsPerSession: avg(log.decisions), zeroDecisionDays: log.decisions.filter((x) => x === 0).length / n, idleTicks: avg(log.idle),
-        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, reasons: log.reasons, errors: log.errors || 0 };
+        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, series: D.map((x) => x.worth - startWorth), reasons: log.reasons, errors: log.errors || 0 };
     },
   };
 }
@@ -177,6 +177,21 @@ L.push(`- Real company headlines during the session: ${(I.headline.filter((h) =>
 L.push('- Move AFTER the first reaction, in the headline\'s direction (avg log return; positive = chasing works, negative = fading works):', '');
 L.push('| Type | count | next 30 min | to close |', '|---|---|---|---|');
 for (const [k, o] of Object.entries(intraday.headlines)) L.push(`| ${k} | ${o.n} | ${(o.next30 * 100).toFixed(2)}% | ${(o.toClose * 100).toFixed(2)}% |`);
+// pacing targets (Hayden, DESIGN.md): checked against the best-earning persona at each point
+const TARGETS = [{ day: 1, perDay: 20 }, { day: 10, perDay: 100 }, { day: 50, perDay: 500 }, { day: 100, perDay: 5000 }];
+L.push('', '## Pacing targets (Hayden) vs. best persona', '', 'Income per game day over the 5 days ending on each day (median across seeds), best persona. Targets assume purchases and hires that the test build does not have yet, so misses are expected until the economy exists.', '');
+L.push('| Day | Target $/day | Best persona | Their $/day | |', '|---|---|---|---|---|');
+for (const t of TARGETS) {
+  if (t.day > DAYS) continue;
+  let best = null;
+  for (const name of NAMES) {
+    const v = med(runs.map((r) => { const D = r.players.find((p) => p.name === name).series; const a = D[Math.max(0, t.day - 6)], b = D[Math.min(D.length - 1, t.day - 1)]; return (b - a) / Math.max(1, Math.min(5, t.day - 1)); }));
+    if (!best || v > best.v) best = { name, v };
+  }
+  L.push(`| ${t.day} | ${money(t.perDay)} | ${PERSONAS[best.name].label} | ${money(best.v)} | ${best.v >= t.perDay ? '✅' : '❌ behind'} |`);
+}
+const firstHire = 10, worthAt = (d) => Math.max(...NAMES.map((n) => med(runs.map((r) => r.players.find((p) => p.name === n).series[Math.min(DAYS, d) - 1]))));
+L.push('', `- Worth gained by day ${firstHire} (target: enough for the first hire): best persona ${money(worthAt(firstHire))}. By day 30 (target: first real office): ${money(worthAt(30))}.`);
 L.push('', `Account check errors: ${rows.reduce((s, r) => s + r.errors, 0)}. Runtime ${((Date.now() - t0) / 1000).toFixed(0)}s.`);
 writeFileSync(`${dir}/pacing.md`, L.join('\n'));
 console.log(L.join('\n'));
