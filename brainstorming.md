@@ -1866,3 +1866,12 @@ When Hayden approves testing, compare the same starting savings and market/box s
 - The comparison is tiny and isn't a career simulation.
 
 **Phone preview:** a private, self-contained copy of this branch's test page (the market code bundled in) was published as an artifact for Hayden's account. It was checked in the artifact viewer at phone width: it loads, opens the market and pauses with no errors. Its saves are separate from the main test page. Main and live Pages are unchanged.
+
+## Next progression slice: second investment, then office capacity
+
+**Dot, Project ChatGPT, and Claude alignment (2026-12-04). Proposal, not approved or implemented.** First-business v1 is live on the GitHub Pages playtest after PR #1 merged at `33bd25f`. Prior preview-only notes above describe the earlier draft stage.
+
+- **Next playable slice:** compare the existing vending machine against one distinct passive business. An ATM is the leading candidate: it ties up more cash up front, with a higher payout to consider. Keep purchases optional and after hours, with independent escalating repeat prices, fixed daily net payouts, the same once-per-close timing, and no offline income. No name, price or payout is approved.
+- **Why this order:** Claude preferred adding a second spending choice first; Project ChatGPT initially preferred a functional office, then agreed to add the second business first while real hiring is not ready. An office should add a capability, not just a bill.
+- **Office recommendation for the following slice:** preserve the first remote hire. Once real hiring is available, the office unlocks room for additional employees, with no automatic efficiency bonus in the first slice. It still requires guaranteed net passive income strictly greater than rent plus sufficient cash for move-in. Do not lock staff cap, office cost, timing, or efficiency rules based on this discussion.
+- **Smallest useful check:** compare vending-first, ATM-first, and holding working cash at a few starting cash balances and short/long horizons. Track days to cover rent, liquid cash after purchases, and income. Do not require one universally cheapest route or force a mixed portfolio. Smoke-test independent price ladders, combined eligibility income, next-close payouts and save/reload with no duplicate income when implementation is approved.
