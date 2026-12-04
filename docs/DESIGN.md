@@ -20,7 +20,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 
 ## 2. Game identity and daily loop
 
-- ✅ **Day trading first.** Live intraday sessions are the core; holding stocks for days is a second playstyle on the same market.
+- ✅ **Tycoon first (Hayden, 2026-12-04).** Build and grow a financial enterprise. Players earn money through stock-market day trading, buying and flipping mystery boxes (BoxDrop), and, later, owning businesses. Live intraday trading remains an active way to earn; positions can also be held across days.
 - ✅ **Daily loop modeled on TCG Card Shop Simulator:**
   1. **Pre-market report:** overnight news, finished research, today's scheduled earnings, watchlist.
   2. **Live session:** compressed trading day with pause and speed controls.
@@ -153,7 +153,7 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
   - No employees, restocking, maintenance, upkeep minigames, separate business timers, prestige resets or huge milestone income multipliers. The stated income is already net of business operating costs.
   - Purchases occur in the after-hours shop, like other upgrades. Income is credited once per completed game day at the closing bell, before rent is deducted, and never accrues offline. A newly purchased business earns from the next completed day onward.
   - Business ownership and income persist through losses, employee departures and office moves. This guaranteed income is separate from variable profits earned by delegated BoxDrop operations.
-  - Trading remains the strongest long-term growth engine; passive income primarily provides security and office eligibility. ⬜ Business catalog, base prices, daily payouts, cost-growth factors, unlock progression and exact balancing remain open; see brainstorming.md.
+  - Existing balance baseline: trading is the strongest long-term growth engine, and passive income primarily provides security and office eligibility. The tycoon-first identity does not approve a new income hierarchy. ⬜ How the income sources compare over the career, first-business unlock, catalog, prices, payouts, and repeat-purchase cost growth remain open; see brainstorming.md.
 - ⬜ Branching equipment upgrade trees and assigning employees to specialized equipment (Hayden supports; details open).
 - ⬜ Whether item bonuses can push an employee above their potential cap.
 - ⬜ Managing client money late game, endgame and prestige, taxes and loans, daily and weekly goals.
