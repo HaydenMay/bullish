@@ -1570,3 +1570,13 @@ Your bedroom desk has 4 equipment slots plus a 3-slot decor shelf. Each slot has
 3. **Storage limit:** a 25-item bedroom cap. Good pressure, or annoying?
 4. **Seller tiers:** counting dollars sold (dealer at half). Agree?
 5. **Pace:** is ~$600–800 earned by day 10 enough to feel fast if there's something new to buy every 1–2 sessions? (TCG Sim keeps early money small but spends it constantly.)
+
+### Harness fixes from ChatGPT's review (done) + what they showed
+- **The analyst is now a hire:** signing $300 + $25/day salary, from `--hireDay` (default 0). Before that, asks do nothing.
+- **Cash flow reported separately** from net worth: realized net (closed trades + box sales − box spending − salaries), cash change, liquidation value, salaries paid. Pacing targets now use **realized** net income.
+- **Day-1 baseline fixed** (counts from $0).
+- **"Real choices"** (trades, box orders, analyst asks) are split from **busywork** (listing, dealer sales, opening boxes).
+- **Findings** (12 seeds × 150 days, $2.5k start, 50 companies):
+  - **A $25/day analyst bankrupts small accounts.** Both analyst personas ended at $0 after paying ~$2.4–2.7k in salary. On a few thousand dollars, their edge is worth far less than their pay. This confirms the "fake choice" problem in the first-30-days draft: an early junior analyst needs to be cheaper, help with boxes too, or pay off only once your trading money is bigger.
+  - **Realized cash is tiny early:** best persona ~$3 realized by day 10 (inventory and open positions aren't cash yet), ~$1.2k by day 30. The target is ~$600–800 by day 10 for the first hire, so early cash flow needs the seller tiers and upgrades from the draft.
+  - **Real choices per session:** 0.3–3 for most personas (7.8 for the analyst power user); boxes add 6–10 busywork actions. Most sessions still have long stretches without a real choice.

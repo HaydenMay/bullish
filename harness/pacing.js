@@ -14,6 +14,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const SEEDS = +(args.seeds || 16), DAYS = +(args.days || 150), CASH = +(args.cash || 2500);
 const NAMES = args.personas ? args.personas.split(',') : Object.keys(PERSONAS);
 const GOALS = [100, 1000, 10000, 100000];
+// analyst is a HIRE: before hireDay, asks do nothing; from then on a signing fee + daily salary come out of cash
+const HIRE = { day: +(args.hireDay ?? 0), signing: +(args.hireSigning ?? 300), salary: +(args.hireSalary ?? 25) };
+const ADMIN = new Set(['list item', 'dealer', 'open box']);   // busywork vs. real choices
 const OVR = args.config ? JSON.parse(args.config) : {};
 if (args.companies) OVR.companies = +args.companies;
 if (args.sectors) OVR.sectorCount = +args.sectors;
@@ -64,11 +67,13 @@ function makePlayer(m, name, seed) {
   const shop = new BoxShop(`${seed}:${name}`), analyst = new Analyst(`${seed}:${name}`, { name: 'Analyst', personality: 'steady', skill: 40 });
   const state = {}, unread = [];
   let nextCheck = 0, lastSeen = { day: -1e9, tick: 0 }, dayDecisionTicks = [], dayDecisions = 0, sessionOpen = false, day = 0;
-  const log = { days: [], decisions: [], idle: [], newsOnMine: [], checks: 0, bigPulls: 0, boxesOpened: 0, reasons: {} };
+  const log = { days: [], decisions: [], choices: [], admin: [], idle: [], newsOnMine: [], checks: 0, bigPulls: 0, boxesOpened: 0, reasons: {} };
+  let hired = false, expenses = 0, dayChoices = 0, dayAdmin = 0;
   const boxCash = () => shop.stats.dealer + shop.stats.market - shop.stats.spent;
   const boxPaper = () => shop.collectionValue() + shop.packages.filter((p) => !p.opened).reduce((s, p) => s + shop.price(p.box), 0);
   const worth = () => acct.equity(m) + boxPaper();
-  const decide = (why) => { dayDecisions++; dayDecisionTicks.push(sessionOpen ? m.s.tick : 0); log.reasons[why] = (log.reasons[why] || 0) + 1; };
+  const decide = (why) => { dayDecisions++; if (ADMIN.has(why)) dayAdmin++; else { dayChoices++; dayDecisionTicks.push(sessionOpen ? m.s.tick : 0); } log.reasons[why] = (log.reasons[why] || 0) + 1; };
+  const realizedNet = () => acct.realized - acct.buyFees + boxCash() - expenses;   // cash actually earned, after costs
   const ctx = {
     T, rng, state, get day() { return day; }, get tick() { return m.s.tick; },
     list: () => m.listed().map((c) => m.publicInfo(c)),
@@ -79,7 +84,7 @@ function makePlayer(m, name, seed) {
     buy: (id, n, why = 'buy') => { if (!sessionOpen || n <= 0) return 0; const got = acct.buy(m, avail, id, n); if (got) decide(why); return got; },
     sell: (id, n, why = 'sell') => { if (!sessionOpen || n <= 0) return 0; const got = acct.sell(m, id, n); if (got) decide(why); return got; },
     news: () => { const out = (m.s.eventLog || []).filter((e) => e.day > lastSeen.day || (e.day === lastSeen.day && e.tick > lastSeen.tick)); lastSeen = { day: m.s.day, tick: m.s.tick }; return out; },
-    ask: (kind, id) => { analyst.ask(m, kind, id, { sessionOpen: true }); decide('ask analyst'); },
+    ask: (kind, id) => { if (!hired) return; analyst.ask(m, kind, id, { sessionOpen: true }); decide('ask analyst'); },
     answers: () => unread.splice(0),
     box: {
       shop,
@@ -94,7 +99,9 @@ function makePlayer(m, name, seed) {
   let startWorth = CASH, held = new Set();
   return {
     beginDay(d) {
-      day = d; sessionOpen = false; dayDecisions = 0; dayDecisionTicks = [];
+      day = d; sessionOpen = false; dayDecisions = 0; dayDecisionTicks = []; dayChoices = 0; dayAdmin = 0;
+      if (P.analystFromStart && !hired && d >= HIRE.day && acct.cash >= HIRE.signing) { acct.adjustCash(-HIRE.signing); expenses += HIRE.signing; hired = true; }
+      if (hired) { const pay = Math.min(HIRE.salary, acct.cash); acct.adjustCash(-pay); expenses += pay; }
       shop.startDay(m.s.day);
       unread.push(...analyst.poll(m, acct.positions).map((q) => q.answer).filter(Boolean));
       held = new Set(Object.keys(acct.positions).map(Number));
@@ -112,8 +119,8 @@ function makePlayer(m, name, seed) {
       sessionOpen = false;
       acct.writeOffDelisted(m); analyst.evaluate(m);
       const w = worth(), eq = acct.equity(m);
-      log.days.push({ worth: w, trading: eq - CASH - boxCash(), boxes: boxCash() + boxPaper() });
-      log.decisions.push(dayDecisions);
+      log.days.push({ worth: w, trading: eq - CASH - boxCash() + expenses, boxes: boxCash() + boxPaper(), realized: realizedNet(), cash: acct.cash, liquidation: acct.equity(m) + shop.collectionValue() * shop.cfg.dealerRate });
+      log.decisions.push(dayDecisions); log.choices.push(dayChoices); log.admin.push(dayAdmin);
       const ticks = [0, ...dayDecisionTicks.filter((t) => t > 0).sort((a, b) => a - b), m.cfg.ticksPerDay];
       let gap = 0; for (let i = 1; i < ticks.length; i++) gap = Math.max(gap, ticks[i] - ticks[i - 1]);
       log.idle.push(gap);
@@ -127,8 +134,9 @@ function makePlayer(m, name, seed) {
       // crossover: first day the trailing 10-day trading gain beats the trailing 10-day box gain (both active)
       let cross = null; for (let i = 10; i < n; i++) { const tr = D[i].trading - D[i - 10].trading, bx = D[i].boxes - D[i - 10].boxes; if (bx > 0 && tr > bx && cross == null && D[i].boxes !== 0) cross = i + 1; }
       return { name, label: P.label, gain: last.worth - startWorth, perDay: (last.worth - startWorth) / n, trading: last.trading, boxes: last.boxes, goals, maxDD,
-        decisionsPerSession: avg(log.decisions), zeroDecisionDays: log.decisions.filter((x) => x === 0).length / n, idleTicks: avg(log.idle),
-        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, series: D.map((x) => x.worth - startWorth), reasons: log.reasons, errors: log.errors || 0 };
+        decisionsPerSession: avg(log.decisions), zeroDecisionDays: log.choices.filter((x) => x === 0).length / n, idleTicks: avg(log.idle),
+        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, series: D.map((x) => x.worth - startWorth), realizedSeries: D.map((x) => x.realized), realized: last.realized, cashChange: last.cash - CASH, liquidationGain: last.liquidation - CASH, expenses,
+        choicesPerSession: avg(log.choices), adminPerSession: avg(log.admin), reasons: log.reasons, errors: log.errors || 0 };
     },
   };
 }
@@ -148,6 +156,8 @@ const rows = NAMES.map((name) => {
   const reasons = {}; for (const p of ps) for (const [k, v] of Object.entries(p.reasons)) reasons[k] = (reasons[k] || 0) + v / ps.length / DAYS;
   return { name, label: ps[0].label, gainMed: med(ps.map((p) => p.gain)), gainP10: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.1)], gainP90: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.9)],
     perDay: med(ps.map((p) => p.perDay)), trading: med(ps.map((p) => p.trading)), boxes: med(ps.map((p) => p.boxes)), goals: g, maxDD: med(ps.map((p) => p.maxDD)),
+    realized: med(ps.map((p) => p.realized)), cashChange: med(ps.map((p) => p.cashChange)), liq: med(ps.map((p) => p.liquidationGain)), expenses: med(ps.map((p) => p.expenses)),
+    choices: avg(ps.map((p) => p.choicesPerSession)), admin: avg(ps.map((p) => p.adminPerSession)),
     dps: avg(ps.map((p) => p.decisionsPerSession)), zero: avg(ps.map((p) => p.zeroDecisionDays)), idle: avg(ps.map((p) => p.idleTicks)), news: avg(ps.map((p) => p.newsOnMine)),
     pulls: avg(ps.map((p) => p.bigPullsPerWeek)), opened: avg(ps.map((p) => p.boxesOpened)), cross: med(ps.map((p) => p.crossoverDay)), crossRate: ps.filter((p) => p.crossoverDay != null).length / ps.length, reasons, errors: ps.reduce((s, p) => s + p.errors, 0) };
 });
@@ -161,13 +171,16 @@ const id = args.id || `pacing-${new Date().toISOString().slice(0, 16).replace(/[
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}/pacing.json`, JSON.stringify({ commit, seeds: SEEDS, days: DAYS, cash: CASH, rows, intraday }, null, 1));
 const L = [];
-L.push(`# Pacing & strategy report — ${id}`, '', `Commit ${commit}. ${SEEDS} seeds × ${DAYS} game days, start ${money(CASH)}, overrides ${JSON.stringify(OVR)}. Human-like personas (harness/humans.js): public info only, periodic checks, habits, boxes and analyst asks. One session ≈ ${SESSION_SECONDS}s real time at 1x. Readers: Claude/ChatGPT; Hayden gets bullets.`, '');
+L.push(`# Pacing & strategy report — ${id}`, '', `Commit ${commit}. ${SEEDS} seeds × ${DAYS} game days, start ${money(CASH)}, overrides ${JSON.stringify(OVR)}. Human-like personas (harness/humans.js): public info only, periodic checks, habits, boxes and analyst asks. Analyst = a hire from day ${HIRE.day} ($${HIRE.signing} signing + $${HIRE.salary}/day). One session ≈ ${SESSION_SECONDS}s real time at 1x. Readers: Claude/ChatGPT; Hayden gets bullets.`, '');
 L.push('## Money', '', '| Persona | Gain (median) | p10 / p90 | per game day | from trading | from boxes | worst drop |', '|---|---|---|---|---|---|---|');
 for (const r of rows) L.push(`| ${r.label} | ${money(r.gainMed)} | ${money(r.gainP10)} / ${money(r.gainP90)} | ${money(r.perDay)} | ${money(r.trading)} | ${money(r.boxes)} | ${(r.maxDD * 100).toFixed(0)}% |`);
+L.push('', '### Cash flow (what actually pays for hires and rent)', '', 'Realized net = closed trades + box sales − box spending − salaries/fees. Liquidation = sell everything now (collectibles at the dealer price).', '');
+L.push('| Persona | realized net | per game day | cash change | if liquidated today | salaries paid |', '|---|---|---|---|---|---|');
+for (const r of rows) L.push(`| ${r.label} | ${money(r.realized)} | ${money(r.realized / DAYS)} | ${money(r.cashChange)} | ${money(r.liq)} | ${money(r.expenses)} |`);
 L.push('', '## Progression: game days to gain $100 / $1k / $10k / $100k (median; reach rate)', '', `| Persona | ${GOALS.map((g) => money(g)).join(' | ')} | boxes→stocks crossover day |`, `|---|${GOALS.map(() => '---').join('|')}|---|`);
 for (const r of rows) L.push(`| ${r.label} | ${GOALS.map((g) => `${r.goals[g].med ?? '–'} (${Math.round(r.goals[g].reach * 100)}%)`).join(' | ')} | ${r.crossRate ? `${r.cross} (${Math.round(r.crossRate * 100)}%)` : '–'} |`);
-L.push('', '## Engagement (boredom meter)', '', 'Decisions = trades, box orders/opens/listings/dealer sales, analyst asks. Idle = longest stretch of a session with no decision.', '', '| Persona | decisions / session | sessions with zero decisions | longest idle | news on my stocks / session | boxes opened / day | 3×+ pulls / week |', '|---|---|---|---|---|---|---|');
-for (const r of rows) L.push(`| ${r.label} | ${r.dps.toFixed(1)} | ${(r.zero * 100).toFixed(0)}% | ${secs(r.idle)}s (${Math.round(r.idle * 5)} game-min) | ${r.news.toFixed(2)} | ${r.opened.toFixed(2)} | ${r.pulls.toFixed(2)} |`);
+L.push('', '## Engagement (boredom meter)', '', 'Real choices = trades, box orders, analyst asks. Busywork = listing, dealer sales, opening boxes (opening is fun, but not a choice). Idle = longest stretch of a session with no real choice. More actions ≠ more fun; playtests decide that.', '', '| Persona | real choices / session | busywork / session | sessions with zero choices | longest stretch without a choice | news on my stocks / session | boxes opened / day | 3×+ pulls / week |', '|---|---|---|---|---|---|---|---|');
+for (const r of rows) L.push(`| ${r.label} | ${r.choices.toFixed(1)} | ${r.admin.toFixed(1)} | ${(r.zero * 100).toFixed(0)}% | ${secs(r.idle)}s (${Math.round(r.idle * 5)} game-min) | ${r.news.toFixed(2)} | ${r.opened.toFixed(2)} | ${r.pulls.toFixed(2)} |`);
 L.push('', '### What they spend decisions on (per session)', '');
 for (const r of rows) L.push(`- **${r.label}:** ${Object.entries(r.reasons).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ') || 'nothing'}`);
 L.push('', '## Intraday edge (does anything reward trading during the session?)', '');
@@ -179,19 +192,19 @@ L.push('| Type | count | next 30 min | to close |', '|---|---|---|---|');
 for (const [k, o] of Object.entries(intraday.headlines)) L.push(`| ${k} | ${o.n} | ${(o.next30 * 100).toFixed(2)}% | ${(o.toClose * 100).toFixed(2)}% |`);
 // pacing targets (Hayden, DESIGN.md): checked against the best-earning persona at each point
 const TARGETS = [{ day: 1, perDay: 20 }, { day: 10, perDay: 100 }, { day: 50, perDay: 500 }, { day: 100, perDay: 5000 }];
-L.push('', '## Pacing targets (Hayden) vs. best persona', '', 'Income per game day over the 5 days ending on each day (median across seeds), best persona. Targets assume purchases and hires that the test build does not have yet, so misses are expected until the economy exists.', '');
+L.push('', '## Pacing targets (Hayden) vs. best persona', '', 'Realized net income per game day (cash actually earned after costs) over the 5 days ending on each day (median across seeds), best persona. Targets assume purchases and hires that the test build does not have yet, so misses are expected until the economy exists.', '');
 L.push('| Day | Target $/day | Best persona | Their $/day | |', '|---|---|---|---|---|');
 for (const t of TARGETS) {
   if (t.day > DAYS) continue;
   let best = null;
   for (const name of NAMES) {
-    const v = med(runs.map((r) => { const D = r.players.find((p) => p.name === name).series; const a = D[Math.max(0, t.day - 6)], b = D[Math.min(D.length - 1, t.day - 1)]; return (b - a) / Math.max(1, Math.min(5, t.day - 1)); }));
+    const v = med(runs.map((r) => { const A = [0, ...r.players.find((p) => p.name === name).realizedSeries], b = Math.min(t.day, A.length - 1), a = Math.max(0, b - 5); return (A[b] - A[a]) / Math.max(1, b - a); }));
     if (!best || v > best.v) best = { name, v };
   }
   L.push(`| ${t.day} | ${money(t.perDay)} | ${PERSONAS[best.name].label} | ${money(best.v)} | ${best.v >= t.perDay ? '✅' : '❌ behind'} |`);
 }
-const firstHire = 10, worthAt = (d) => Math.max(...NAMES.map((n) => med(runs.map((r) => r.players.find((p) => p.name === n).series[Math.min(DAYS, d) - 1]))));
-L.push('', `- Worth gained by day ${firstHire} (target: enough for the first hire): best persona ${money(worthAt(firstHire))}. By day 30 (target: first real office): ${money(worthAt(30))}.`);
+const firstHire = 10, worthAt = (d) => Math.max(...NAMES.map((n) => med(runs.map((r) => r.players.find((p) => p.name === n).realizedSeries[Math.min(DAYS, d) - 1]))));
+L.push('', `- Realized cash earned by day ${firstHire} (target: enough for the first hire, ~$600–800): best persona ${money(worthAt(firstHire))}. By day 30 (target: starter office): ${money(worthAt(30))}.`);
 L.push('', `Account check errors: ${rows.reduce((s, r) => s + r.errors, 0)}. Runtime ${((Date.now() - t0) / 1000).toFixed(0)}s.`);
 writeFileSync(`${dir}/pacing.md`, L.join('\n'));
 console.log(L.join('\n'));
