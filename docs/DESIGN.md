@@ -133,6 +133,14 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 
   - The late game must never still feel like ~$20/day.
   - Something worth buying should always be about 1–3 sessions of income away early on, and about 5–10 later.
+- ✅ **Early-career rules (Hayden, from the progression review):**
+  - The **first hire works remote** (around day 10), so no office or desk is needed yet.
+  - For that first hire the player **chooses a role**: box runner (steady, less busywork) or junior analyst (growth). The other role opens later.
+  - **BoxDrop membership tiers are earned by flipping**, not bought. They must reward real play, not spam.
+  - The **first office is a smaller, cheaper step** than later ones. Its price, rent and qualifier are designed together with the first passive income, so moving is actually achievable.
+  - **Salaries are paid daily** and show in the daily summary.
+  - ⬜ Exact numbers, tiers, upgrade paths and the office qualifier stay open (first-30-days design next).
+  - ⬜ The late-game engine (client money or something else) is open; Hayden isn't sold on client money yet.
 - ✅ **Two money engines: mystery boxes early, stocks late (Hayden).** Early on, buying and flipping mystery boxes (BoxDrop) is the better money. Later, stock trading is.
   - **What causes the flip: employees (Hayden).** Hiring staff is what makes stocks overtake boxes. Employees add tips, research and more trades, which grow with your money; box profit is capped by stock limits and fixed prices. The flip is a progression moment, not just a dollar amount.
   - **Guardrails:**
