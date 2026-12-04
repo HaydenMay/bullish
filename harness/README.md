@@ -11,3 +11,5 @@ Code: `sim/` (rng, config, names, market, trading) and `harness/` (strategies, s
 Mystery boxes (prototype): `node harness/boxes-check.js [days] [seeds]` checks the box economy (dump-to-dealer should lose; listing smartly should earn a little). Settings live in `sim/boxes.js` → `BOX_CONFIG`.
 
 Product launches: `node harness/products-check.js [seeds] [days]` compares buying launches (blind, picky, sell-before-reveal, long hold) against a no-launch control. Blind and buzz-riding should be about equal to the control.
+
+Harness v2 (pacing): `node harness/pacing.js --seeds 16 --days 250 [--cash 2500] [--personas a,b]` runs human-like personas (`harness/humans.js`: public info only, periodic checks, habits, boxes, analyst asks) and reports money, progression (days to +$100/$1k/$10k/$100k), boxes→stocks crossover, a boredom meter (decisions per session, longest idle stretch, news on your stocks) and an intraday-edge check.

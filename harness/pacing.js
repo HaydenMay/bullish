@@ -1,0 +1,176 @@
+// Harness v2: human-like players + pacing/boredom metrics + intraday-edge check.
+// node harness/pacing.js [--seeds 16] [--days 150] [--cash 2500] [--personas a,b] [--id name]
+// Writes harness/runs/<id>/pacing.md (for Claude/ChatGPT) and pacing.json.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { Market } from '../sim/market.js';
+import { Account, Availability } from '../sim/trading.js';
+import { Rng } from '../sim/rng.js';
+import { BoxShop } from '../sim/boxes.js';
+import { Analyst } from '../sim/analyst.js';
+import { PERSONAS } from './humans.js';
+
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
+const SEEDS = +(args.seeds || 16), DAYS = +(args.days || 150), CASH = +(args.cash || 2500);
+const NAMES = args.personas ? args.personas.split(',') : Object.keys(PERSONAS);
+const GOALS = [100, 1000, 10000, 100000];
+const SESSION_SECONDS = 180;   // real seconds per session at 1x
+
+function runSeed(seed) {
+  const m = Market.create({}, `pace${seed}`, { warmupDays: 20 }), T = m.cfg.ticksPerDay;
+  const players = NAMES.map((name) => makePlayer(m, name, seed));
+  const intraday = { first30: [], rest: [], gap: [], openToClose: [], headline: [] };
+  for (let d = 0; d < DAYS; d++) {
+    m.startDay();
+    for (const p of players) p.beginDay(d);
+    while (!m.sessionOver()) {
+      m.step();
+      for (const p of players) p.tick(d);
+    }
+    // intraday edge data (before endDay resets the day)
+    for (const c of m.listed()) {
+      const t = c.ticks, D = c.day; if (!t || t.length < 20 || !D) continue;
+      intraday.first30.push(Math.log(t[5] / D.open)); intraday.rest.push(Math.log(t[t.length - 1] / t[5]));
+      intraday.gap.push(Math.log(D.open / D.prevClose)); intraday.openToClose.push(Math.log(t[t.length - 1] / D.open));
+    }
+    for (const e of m.s.todayEvents) if (e.tick > 0 && e.company != null) {
+      const c = m.company(e.company); if (!c || !c.ticks || !c.listed) continue;
+      const i = e.tick - 1, t = c.ticks; if (i < 0 || i >= t.length) continue;
+      const s = sentimentOf(e); if (!s) continue;
+      intraday.headline.push({ type: e.type, s, next30: Math.log(t[Math.min(t.length - 1, i + 6)] / t[i]) * s, toClose: Math.log(t[t.length - 1] / t[i]) * s });
+    }
+    const rec = m.endDay();
+    for (const p of players) p.endDay(d, rec);
+  }
+  return { players: players.map((p) => p.summary()), intraday };
+}
+
+function sentimentOf(e) {
+  if (e.type === 'minor') return e.good ? 1 : -1;
+  if (e.type === 'story') return e.dir;
+  if (e.type === 'raiseFailed') return -1;
+  if (e.type === 'move') return /jumps/.test(e.headline) ? 1 : -1;
+  return 0;
+}
+
+function makePlayer(m, name, seed) {
+  const P = PERSONAS[name], T = m.cfg.ticksPerDay;
+  const acct = new Account(CASH, name), avail = new Availability(m), rng = new Rng(`${seed}:${name}:human`);
+  const shop = new BoxShop(`${seed}:${name}`), analyst = new Analyst(`${seed}:${name}`, { name: 'Analyst', personality: 'steady', skill: 40 });
+  const state = {}, unread = [];
+  let nextCheck = 0, lastSeen = { day: -1e9, tick: 0 }, dayDecisionTicks = [], dayDecisions = 0, sessionOpen = false, day = 0;
+  const log = { days: [], decisions: [], idle: [], newsOnMine: [], checks: 0, bigPulls: 0, boxesOpened: 0, reasons: {} };
+  const boxCash = () => shop.stats.dealer + shop.stats.market - shop.stats.spent;
+  const boxPaper = () => shop.collectionValue() + shop.packages.filter((p) => !p.opened).reduce((s, p) => s + shop.price(p.box), 0);
+  const worth = () => acct.equity(m) + boxPaper();
+  const decide = (why) => { dayDecisions++; dayDecisionTicks.push(sessionOpen ? m.s.tick : 0); log.reasons[why] = (log.reasons[why] || 0) + 1; };
+  const ctx = {
+    T, rng, state, get day() { return day; }, get tick() { return m.s.tick; },
+    list: () => m.listed().map((c) => m.publicInfo(c)),
+    info: (id) => m.publicInfo(m.company(id)),
+    cash: () => acct.cash, positions: () => acct.positions,
+    avgCost: (id) => (acct.positions[id] ? acct.cost[id] / acct.positions[id] : 0),
+    maxBuy: (id) => acct.maxBuy(m, avail, id), worth,
+    buy: (id, n, why = 'buy') => { if (!sessionOpen || n <= 0) return 0; const got = acct.buy(m, avail, id, n); if (got) decide(why); return got; },
+    sell: (id, n, why = 'sell') => { if (!sessionOpen || n <= 0) return 0; const got = acct.sell(m, id, n); if (got) decide(why); return got; },
+    news: () => { const out = (m.s.eventLog || []).filter((e) => e.day > lastSeen.day || (e.day === lastSeen.day && e.tick > lastSeen.tick)); lastSeen = { day: m.s.day, tick: m.s.tick }; return out; },
+    ask: (kind, id) => { analyst.ask(m, kind, id, { sessionOpen: true }); decide('ask analyst'); },
+    answers: () => unread.splice(0),
+    box: {
+      shop,
+      order: (id) => { const o = shop.order(id, m.s.day, sessionOpen ? m.s.tick : 0, true, acct.cash); if (o.ok && acct.adjustCash(-o.cost)) decide('order box'); },
+      openAll: () => { for (const p of shop.packages) if (p.arrived && !p.opened) { const got = shop.open(p.id, m.s.day), v = got.reduce((s, x) => s + shop.value(x), 0); log.boxesOpened++; if (v >= shop.price(p.box) * 3) log.bigPulls++; decide('open box'); } },
+      list: (it, k) => { if (it.status === 'owned' && shop.list(it.id, shop.value(it) * k)) decide('list item'); },
+      dealer: (it) => { const r = shop.sellDealer(it.id); if (r.ok) { acct.adjustCash(r.income); decide('dealer'); } },
+      owned: () => shop.owned(),
+    },
+  };
+  P.onInit?.(ctx);
+  let startWorth = CASH, held = new Set();
+  return {
+    beginDay(d) {
+      day = d; sessionOpen = false; dayDecisions = 0; dayDecisionTicks = [];
+      shop.startDay(m.s.day);
+      unread.push(...analyst.poll(m, acct.positions).map((q) => q.answer).filter(Boolean));
+      held = new Set(Object.keys(acct.positions).map(Number));
+      P.onDayStart?.(ctx);           // pre-market (orders wait for the bell)
+      sessionOpen = true; nextCheck = rng.int(0, P.checkEvery[1]);
+    },
+    tick() {
+      avail.refill();
+      const r = shop.tick(m.s.day, m.s.tick); if (r.income) acct.adjustCash(r.income);
+      unread.push(...analyst.poll(m, acct.positions).map((q) => q.answer).filter(Boolean));
+      if (m.s.tick >= nextCheck) { log.checks++; P.onCheck?.(ctx); P.onCheckSide?.(ctx); nextCheck = m.s.tick + rng.int(...P.checkEvery); }
+      for (const id of Object.keys(acct.positions)) held.add(+id);
+    },
+    endDay(d, rec) {
+      sessionOpen = false;
+      acct.writeOffDelisted(m); analyst.evaluate(m);
+      const w = worth(), eq = acct.equity(m);
+      log.days.push({ worth: w, trading: eq - CASH - boxCash(), boxes: boxCash() + boxPaper() });
+      log.decisions.push(dayDecisions);
+      const ticks = [0, ...dayDecisionTicks.filter((t) => t > 0).sort((a, b) => a - b), m.cfg.ticksPerDay];
+      let gap = 0; for (let i = 1; i < ticks.length; i++) gap = Math.max(gap, ticks[i] - ticks[i - 1]);
+      log.idle.push(gap);
+      log.newsOnMine.push(rec.events.filter((e) => held.has(e.company)).length);
+      const errs = acct.check(m); if (errs.length) log.errors = (log.errors || 0) + 1;
+    },
+    summary() {
+      const D = log.days, n = D.length, last = D[n - 1];
+      const goals = {}; for (const g of GOALS) { const i = D.findIndex((x) => x.worth - startWorth >= g); goals[g] = i < 0 ? null : i + 1; }
+      let peak = startWorth, maxDD = 0; for (const x of D) { peak = Math.max(peak, x.worth); maxDD = Math.max(maxDD, 1 - x.worth / peak); }
+      // crossover: first day the trailing 10-day trading gain beats the trailing 10-day box gain (both active)
+      let cross = null; for (let i = 10; i < n; i++) { const tr = D[i].trading - D[i - 10].trading, bx = D[i].boxes - D[i - 10].boxes; if (bx > 0 && tr > bx && cross == null && D[i].boxes !== 0) cross = i + 1; }
+      return { name, label: P.label, gain: last.worth - startWorth, perDay: (last.worth - startWorth) / n, trading: last.trading, boxes: last.boxes, goals, maxDD,
+        decisionsPerSession: avg(log.decisions), zeroDecisionDays: log.decisions.filter((x) => x === 0).length / n, idleTicks: avg(log.idle),
+        newsOnMine: avg(log.newsOnMine), boxesOpened: log.boxesOpened / n, bigPullsPerWeek: (log.bigPulls / n) * 5, crossoverDay: cross, reasons: log.reasons, errors: log.errors || 0 };
+    },
+  };
+}
+
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const med = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+const corr = (x, y) => { const n = x.length, mx = avg(x), my = avg(y); let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { a += (x[i] - mx) * (y[i] - my); b += (x[i] - mx) ** 2; c += (y[i] - my) ** 2; } return a / Math.sqrt(b * c); };
+const money = (x) => (x == null ? '–' : `${x < 0 ? '-' : ''}$${Math.abs(x) >= 1e4 ? Math.round(Math.abs(x) / 1000) + 'k' : Math.round(Math.abs(x)).toLocaleString()}`);
+
+// ---------------------------------------------------------------- run + report
+const t0 = Date.now(), runs = [];
+for (let s = 0; s < SEEDS; s++) runs.push(runSeed(s));
+const secs = (ticks) => Math.round(ticks * SESSION_SECONDS / 78);
+const rows = NAMES.map((name) => {
+  const ps = runs.map((r) => r.players.find((p) => p.name === name));
+  const g = {}; for (const k of GOALS) { const v = ps.map((p) => p.goals[k]); g[k] = { med: med(v), reach: v.filter((x) => x != null).length / v.length }; }
+  const reasons = {}; for (const p of ps) for (const [k, v] of Object.entries(p.reasons)) reasons[k] = (reasons[k] || 0) + v / ps.length / DAYS;
+  return { name, label: ps[0].label, gainMed: med(ps.map((p) => p.gain)), gainP10: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.1)], gainP90: ps.map((p) => p.gain).sort((a, b) => a - b)[Math.floor(ps.length * 0.9)],
+    perDay: med(ps.map((p) => p.perDay)), trading: med(ps.map((p) => p.trading)), boxes: med(ps.map((p) => p.boxes)), goals: g, maxDD: med(ps.map((p) => p.maxDD)),
+    dps: avg(ps.map((p) => p.decisionsPerSession)), zero: avg(ps.map((p) => p.zeroDecisionDays)), idle: avg(ps.map((p) => p.idleTicks)), news: avg(ps.map((p) => p.newsOnMine)),
+    pulls: avg(ps.map((p) => p.bigPullsPerWeek)), opened: avg(ps.map((p) => p.boxesOpened)), cross: med(ps.map((p) => p.crossoverDay)), crossRate: ps.filter((p) => p.crossoverDay != null).length / ps.length, reasons, errors: ps.reduce((s, p) => s + p.errors, 0) };
+});
+const I = { first30: [], rest: [], gap: [], openToClose: [], headline: [] };
+for (const r of runs) for (const k of Object.keys(I)) I[k].push(...r.intraday[k]);
+const hl = {}; for (const h of I.headline) { const o = (hl[h.type] ||= { n: 0, next30: 0, toClose: 0 }); o.n++; o.next30 += h.next30; o.toClose += h.toClose; }
+const intraday = { firstVsRest: corr(I.first30, I.rest), gapVsDay: corr(I.gap, I.openToClose), headlines: Object.fromEntries(Object.entries(hl).map(([k, o]) => [k, { n: o.n, next30: o.next30 / o.n, toClose: o.toClose / o.n }])) };
+
+let commit = '?'; try { commit = execSync('git rev-parse --short HEAD').toString().trim(); } catch {}
+const id = args.id || `pacing-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`, dir = `harness/runs/${id}`;
+mkdirSync(dir, { recursive: true });
+writeFileSync(`${dir}/pacing.json`, JSON.stringify({ commit, seeds: SEEDS, days: DAYS, cash: CASH, rows, intraday }, null, 1));
+const L = [];
+L.push(`# Pacing & strategy report — ${id}`, '', `Commit ${commit}. ${SEEDS} seeds × ${DAYS} game days, start ${money(CASH)}. Human-like personas (harness/humans.js): public info only, periodic checks, habits, boxes and analyst asks. One session ≈ ${SESSION_SECONDS}s real time at 1x. Readers: Claude/ChatGPT; Hayden gets bullets.`, '');
+L.push('## Money', '', '| Persona | Gain (median) | p10 / p90 | per game day | from trading | from boxes | worst drop |', '|---|---|---|---|---|---|---|');
+for (const r of rows) L.push(`| ${r.label} | ${money(r.gainMed)} | ${money(r.gainP10)} / ${money(r.gainP90)} | ${money(r.perDay)} | ${money(r.trading)} | ${money(r.boxes)} | ${(r.maxDD * 100).toFixed(0)}% |`);
+L.push('', '## Progression: game days to gain $100 / $1k / $10k / $100k (median; reach rate)', '', `| Persona | ${GOALS.map((g) => money(g)).join(' | ')} | boxes→stocks crossover day |`, `|---|${GOALS.map(() => '---').join('|')}|---|`);
+for (const r of rows) L.push(`| ${r.label} | ${GOALS.map((g) => `${r.goals[g].med ?? '–'} (${Math.round(r.goals[g].reach * 100)}%)`).join(' | ')} | ${r.crossRate ? `${r.cross} (${Math.round(r.crossRate * 100)}%)` : '–'} |`);
+L.push('', '## Engagement (boredom meter)', '', 'Decisions = trades, box orders/opens/listings/dealer sales, analyst asks. Idle = longest stretch of a session with no decision.', '', '| Persona | decisions / session | sessions with zero decisions | longest idle | news on my stocks / session | boxes opened / day | 3×+ pulls / week |', '|---|---|---|---|---|---|---|');
+for (const r of rows) L.push(`| ${r.label} | ${r.dps.toFixed(1)} | ${(r.zero * 100).toFixed(0)}% | ${secs(r.idle)}s (${Math.round(r.idle * 5)} game-min) | ${r.news.toFixed(2)} | ${r.opened.toFixed(2)} | ${r.pulls.toFixed(2)} |`);
+L.push('', '### What they spend decisions on (per session)', '');
+for (const r of rows) L.push(`- **${r.label}:** ${Object.entries(r.reasons).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ') || 'nothing'}`);
+L.push('', '## Intraday edge (does anything reward trading during the session?)', '');
+L.push(`- First 30 min move vs rest of day: correlation ${intraday.firstVsRest.toFixed(3)} (≈0 → no intraday momentum or reversal to trade).`);
+L.push(`- Overnight gap vs open→close: correlation ${intraday.gapVsDay.toFixed(3)} (negative → gaps partly fill).`);
+L.push('- Headlines that land *during* the session, follow-through in the headline\'s direction (avg log return; positive = trading the headline works):', '');
+L.push('| Type | count | next 30 min | to close |', '|---|---|---|---|');
+for (const [k, o] of Object.entries(intraday.headlines)) L.push(`| ${k} | ${o.n} | ${(o.next30 * 100).toFixed(2)}% | ${(o.toClose * 100).toFixed(2)}% |`);
+L.push('', `Account check errors: ${rows.reduce((s, r) => s + r.errors, 0)}. Runtime ${((Date.now() - t0) / 1000).toFixed(0)}s.`);
+writeFileSync(`${dir}/pacing.md`, L.join('\n'));
+console.log(L.join('\n'));

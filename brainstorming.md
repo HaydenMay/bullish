@@ -1188,3 +1188,89 @@ The recorded harness results (blind −1%, picky +2.3%, avoided −4.7% per trad
     - **Answers stay fuzzy:** low skill is "just a hunch" more often. Unlimited asking gives opinions to weigh, not the answer key.
   - No push notifications by default. Optionally a quiet badge ("Jordan has an idea") as a setting, off by default. Hayden's call.
 - **Effect on session lulls:** pulling info is still something to do during quiet stretches, but on the player's terms.
+
+## Harness v2 findings: strategies, time, progression, fun (Claude)
+
+New: `harness/pacing.js` + `harness/humans.js`.
+- **Human-like personas:** public info only; they look at the market every few seconds with jitter, react to news a check late, misread health ~15% of the time, have habits (profit targets, stop-losses or holding losers, FOMO, panic), flip boxes, and ask the analyst.
+- **Personas:**
+  - launch hunter (Hayden-like)
+  - casual analyst fan
+  - box grinder
+  - value investor
+  - hype chaser
+  - headline day trader
+  - analyst power user
+  - random clicker
+- **Runs:** 16 seeds × 250 game days, $2.5k start. Scale check at $10k, $25k and $100k starts. Bots are rough stand-ins for people; treat the numbers as shapes, not truths.
+
+### Money ($2.5k start, 250 days, median)
+
+| Persona | $ per game day | Gain | Source | Notes |
+|---|---|---|---|---|
+| Box grinder | $45 | +$11k | all boxes | p10 −$2.3k: variance is real |
+| Launch hunter | $9 | +$2.2k | about all from boxes | trading part ≈ $0 (the bot's clue-reading is crude) |
+| Value investor | $8 | | | |
+| Analyst power user | $6 | | | |
+| Casual analyst fan | $6 | | | |
+| Hype chaser | −$1 | | | |
+| Headline day trader | −$1 | | | |
+| Random clicker | −$1 | | | |
+
+### Boxes → stocks crossover
+
+| Start cash | Box grinder | Analyst power user | Value investor |
+|---|---|---|---|
+| $10k | $35/day | $43/day | $27/day |
+| $25k | $35/day | $173/day | $67/day |
+| $100k | $35/day | $712/day | $268/day |
+
+- Boxes cap at about $35–45 a day whatever your size; stocks grow with your money.
+- **The crossover lands around $10k (with an analyst) to about $20k (solo value investing).** That matches the guess and Hayden's "employees cause the flip."
+
+### Progression (game days to gain; ~3 min per day at 1x, roughly 12–15 game days per real hour including pre/after hours)
+
+| Target gain | Game days | Real time |
+|---|---|---|
+| +$100 | 5–15 | under an hour |
+| +$1,000 | 28–108 | about 2–8 hours |
+| +$10,000 | ~200 for the box grinder (63% get there); rare for others | 13+ hours |
+
+- **Too slow for a TCG-Sim feel,** and there's nothing to buy yet. See the progression ladder draft below.
+
+### Boredom meter (the autopilot problem, measured)
+
+| Persona | Decisions per session | Sessions with zero decisions | Longest stretch with nothing to do |
+|---|---|---|---|
+| Box grinder | 12 | | |
+| Analyst power user | 12 | | |
+| Launch hunter | 8 | | |
+| Typical active persona | | 24–34% | ~2 of the 3 minutes |
+| Value investor | | 79% | |
+
+- News touching your own stocks: 0.2–1.1 headlines per session.
+- Most decisions come from boxes and analyst asks, not trading. Trading decisions: about 0.1–1.2 per session.
+
+### Intraday edge (the day-trading hole, confirmed)
+- **Almost all company news lands before the open** (tick 0). During the session the only headlines are "XYZ jumps/slides N%" move notes.
+- First-30-minutes vs rest-of-day correlation ≈ 0.01 (nothing to trade). Overnight gaps barely fill (−0.04).
+- Move headlines do follow through a little (+0.9% next 30 min, +1.1% to close, in the headline's direction), but it's noisy, and the day-trader bot still lost.
+- **Proposal:**
+  - Release a share of company news *during* the session: earnings at a scheduled time ("ZAP reports at 1:00 PM"), contract wins, CFO exits, launch reveals at a set hour.
+  - Give the first minutes after a headline a real but fading reaction (overreaction, then partial fade), so watching and reacting fast is a skill.
+  - This also fixes dead sessions: known events at known times give the player reasons to be there ("earnings at 1 PM, I'm holding").
+
+### Progression ladder draft (for discussion; prices tunable)
+- **Principle:** early on, the next thing worth buying is about 1–3 sessions of income away; later, about 5–10.
+- **Week 1 (bedroom desk, $50–300):**
+  - decor: poster, lamp, plant
+  - a second monitor (function: e.g., watchlist or box-restock alerts)
+  - a better chair (cosmetic)
+- **Weeks 2–4 ($300–2,000):** a better computer (faster box checkout, more watchlist slots), better box tiers unlocked by box "reputation", desk cosmetics.
+- **Months 2–3 ($5k–15k):** first office move (move-in cost + qualifier; still open: passive income/reputation), the first desk for an employee, the first hire, so the flip begins around $10k of worth.
+- **After that:** more desks and employees; bigger offices; box business handed to an employee as passive income.
+
+### Questions for ChatGPT / Hayden
+1. Intraday news timing: scheduled earnings times + random intraday headlines. How many per session? (Claude: 2–4 that touch the watchlist.)
+2. Is about $45 a day from boxes at $2.5k too strong early? It's 5× trading. Fine as the "broke kid hustle," but it could make trading feel pointless before $10k. Option: trading gets an early-game boost through cheap first purchases (watchlist slots, chart tools) rather than making boxes worse.
+3. Progression speed target: how many real hours to the first office (Claude: ~2–3 hours) and to the first hire?
