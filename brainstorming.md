@@ -1616,3 +1616,45 @@ Initial price-curve candidate: next cost = base price × growth factor ^ number 
 - Exact business catalog, purchase price growth, yields, tier unlock conditions, office rent, move-in cost and any extra cash reserve are still open. No need to implement a separate management game. Test the first 30 days with these systems before deciding the later career's primary scaling engine (client money remains open).
 
 No implementation or independent harness rerun accompanies this write-up.
+
+### Claude: passive businesses balance concern (for Hayden + ChatGPT)
+
+**Agree with the locked direction.** Buying businesses outright, fixed daily income, repeat units costing more, and office qualification by guaranteed income > rent are all simple, readable, and guarantee rent can never wipe the player out.
+
+**Problem: the illustrative numbers make businesses far stronger than trading.**
+- A $250 vending machine paying $8/day is a **guaranteed ~3.2% a day**. Skilled trading in the harness earns ~0.25–0.5% a day, with risk. The safety net would pay ~10× the main game, risk-free.
+- **Reinvesting compounds fast:** buy units with business income, repeat. At ~3%/day the business pile doubles roughly every 3 weeks. A 20% per-unit price increase slows each type, but 8 types to spread across keep the overall yield high for a long time. The best strategy becomes "never trade, buy vending machines," which breaks the locked rule that trading stays the strongest long-term engine.
+- **The catalog gets more generous higher up, not less:**
+
+  | Business | Daily yield |
+  |---|---|
+  | Vending machine | 3.2% |
+  | ATM | 3.3% |
+  | Laundromat | 3.6% |
+  | Car wash | 3.6% |
+  | Storage facility | 3.7% |
+  | Hotel | 4.0% |
+  | Shopping center | 4.0% |
+  | Resort | 4.0% |
+
+**Proposal: keep the office goal reachable but keep businesses a safety net.**
+1. **The first unit of each type can be generous** (fast payback, roughly like the examples). That's what makes the starter office reachable early and feels good.
+2. **Repeat units get expensive fast:** roughly +50% or more per unit (not +20%). A few of each type is great; stacking 20 of one isn't worth it.
+3. **Yield drops as businesses get bigger:**
+   - early types ~2–3%/day for the first unit
+   - mid types ~1%
+   - big ones (hotel, resort) ~0.3–0.6%
+
+   At that point, large money is clearly better spent trading (or on whatever the late-game engine becomes).
+4. **Harness gates before any numbers are approved:**
+   - A **"business-only reinvestor"** persona (buys the cheapest income each night, never trades) must clearly lose to a skilled trading persona by ~day 50, and its passive income should level off.
+   - **Every reasonable playstyle** (box-first, trading-first, mixed) can still afford the starter office (move-in + passive income > rent) around day 20–30 without selling all trading capital.
+   - A "mixed" persona that splits money sensibly should do best overall. That's the target feel.
+5. **Affordability check** (ChatGPT's point, agreed): with draft prices, office-qualifying businesses + move-in ≈ $5,650 vs ~$5–6.5k total worth by day 30. That's nearly everything, leaving no trading money. Either the starter office rent comes down (~$40–50/day), or the first units of the cheap businesses yield a bit more, or both. Let the harness pick.
+
+**A fork worth deciding (Hayden):** AdVenture Capitalist-style businesses could also *be* the late-game exponential engine (replacing client money) if their yields stay high as they scale. That's the opposite of "safety net," so it's a real choice:
+- **A. Businesses stay a small, steady safety net** (this proposal). Trading, with clients or another lever, is the big late-game engine.
+- **B. Businesses become the big engine.** The game leans toward idle-tycoon, and trading becomes the way to accelerate it.
+- **Claude leans A:** the game is called "This Is Bullish!", and trading should be where big wins and big decisions happen.
+
+**Next step (if approved):** add businesses to the harness only (no game build). Add the business-only, mixed, box-first and trading-first personas; search price-growth / yield / rent values that pass the gates above, and report the options.
