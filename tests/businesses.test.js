@@ -1,6 +1,7 @@
 // First business v1: deterministic acceptance + smoke tests. Run: node tests/businesses.test.js
 import assert from 'node:assert/strict';
-import { Businesses, BUSINESS_CONFIG } from '../sim/businesses.js';
+import { Businesses, BUSINESS_CONFIG, ATM_VARIANTS, configWithATM } from '../sim/businesses.js';
+import { Rng } from '../sim/rng.js';
 import { Market } from '../sim/market.js';
 import { Account } from '../sim/trading.js';
 
@@ -82,6 +83,111 @@ test('game flow with the real market: buy after close N, paid at close N+1, book
   assert.equal(playDay(), P);
   assert.equal(acct.cash, 2500 - T.basePrice + 2 * P);
   assert.deepEqual(acct.check(m), [], 'account books reconcile');
+});
+
+// ---------------------------------------------------------------- second investment (ATM)
+const V = BUSINESS_CONFIG.types.find((t) => t.id === 'vending'), A = BUSINESS_CONFIG.types.find((t) => t.id === 'atm');
+const O = BUSINESS_CONFIG.starterOffice;
+
+test('ATM exists with its own price, payout and repeat curve', () => {
+  assert.ok(A, 'ATM configured');
+  assert.ok(A.basePrice > V.basePrice, 'ATM ties up more cash');
+  assert.notEqual(A.priceGrowth, V.priceGrowth);
+  assert.notEqual(A.payoutPerDay / A.basePrice, V.payoutPerDay / V.basePrice, 'different payout per dollar');
+});
+
+test('price ladders are independent per type', () => {
+  const b = new Businesses();
+  b.buy('vending', 1, 1e9); b.buy('vending', 1, 1e9);
+  assert.equal(b.nextCost('atm'), A.basePrice, 'buying vending does not move the ATM price');
+  b.buy('atm', 1, 1e9);
+  assert.equal(b.nextCost('vending'), Math.round(V.basePrice * V.priceGrowth ** 2 * 100) / 100, 'buying an ATM does not move the vending price');
+  assert.equal(b.nextCost('atm'), Math.round(A.basePrice * A.priceGrowth * 100) / 100);
+});
+
+test('low / exact cash for each type', () => {
+  for (const t of [V, A]) {
+    const b = new Businesses();
+    assert.equal(b.buy(t.id, 1, t.basePrice - 0.01).ok, false, `${t.id}: one cent short`);
+    assert.equal(b.buy(t.id, 1, t.basePrice).ok, true, `${t.id}: exact cash`);
+    assert.equal(b.buy(t.id, 1, 0).ok, false, `${t.id}: zero cash`);
+  }
+});
+
+test('each type bought at different closes pays from its own next close', () => {
+  const b = new Businesses();
+  b.processClose(1); b.buy('vending', 1, 1e9);
+  assert.equal(b.processClose(2), V.payoutPerDay);
+  b.buy('atm', 2, 1e9);
+  assert.equal(b.processClose(2), 0, 'same close again');
+  assert.equal(b.processClose(3), V.payoutPerDay + A.payoutPerDay);
+  b.buy('atm', 3, 1e9); b.buy('vending', 3, 1e9);
+  assert.equal(b.processClose(4), 2 * V.payoutPerDay + 2 * A.payoutPerDay);
+});
+
+test('combined guaranteed income: equal to rent never qualifies; strictly greater does', () => {
+  const cfg = { ...BUSINESS_CONFIG, types: [{ ...V, payoutPerDay: 15, priceGrowth: 1 }, { ...A, payoutPerDay: 20, priceGrowth: 1 }], starterOffice: { ...O, rentPerDay: 35 } };
+  const b = new Businesses(cfg); b.buy('vending', 1, 1e9); b.buy('atm', 1, 1e9);
+  let s = b.officeStatus(1e9);
+  assert.equal(s.income, 35); assert.equal(s.incomeOk, false, '15 + 20 = rent → not enough'); assert.equal(s.qualifies, false);
+  b.buy('vending', 1, 1e9);
+  s = b.officeStatus(O.moveIn); assert.equal(s.incomeOk, true); assert.equal(s.qualifies, true);
+  s = b.officeStatus(O.moveIn - 0.01); assert.equal(s.cashOk, false); assert.equal(s.qualifies, false, 'move-in cash is a separate condition');
+});
+
+test('legacy v1 save (vending only, no payout log) loads, keeps paying and buys ATMs fresh', () => {
+  const legacy = { units: [{ type: 'vending', boughtDay: 3, price: 500 }, { type: 'vending', boughtDay: 4, price: 600 }], lastPaidDay: 6, totalPaid: 30, spent: 1100 };
+  const b = Businesses.fromJSON(JSON.parse(JSON.stringify(legacy)));
+  assert.equal(b.owned('vending'), 2); assert.equal(b.owned('atm'), 0);
+  assert.equal(b.processClose(6), 0, 'already-paid close stays paid');
+  assert.equal(b.processClose(7), 2 * V.payoutPerDay);
+  assert.equal(b.nextCost('vending'), 720); assert.equal(b.nextCost('atm'), A.basePrice);
+  assert.equal(Businesses.fromJSON(undefined).units.length, 0, 'save with no business data');
+  const odd = Businesses.fromJSON({ units: [{ type: 'retired-type', boughtDay: 1, price: 99 }], lastPaidDay: 1, totalPaid: 0, spent: 99 });
+  assert.equal(odd.dailyIncome(), 0, 'unknown type in a save pays nothing and does not crash');
+  assert.equal(odd.processClose(2), 0);
+});
+
+test('repeated close processing and reloads never duplicate income (both types)', () => {
+  let b = new Businesses(); b.processClose(1); b.buy('atm', 1, 1e9); b.buy('vending', 1, 1e9);
+  const per = A.payoutPerDay + V.payoutPerDay;
+  b = reload(b); assert.equal(b.processClose(2), per);
+  for (let i = 0; i < 3; i++) { b = reload(b); assert.equal(b.processClose(2), 0); assert.equal(b.processClose(1), 0); }
+  assert.equal(b.totalPaid, per);
+});
+
+test('ledger reconciles over 400 random days of buys, closes, repeats and reloads', () => {
+  const r = new Rng(12345, 7); let b = new Businesses(), cash = 2500, expectPaid = 0, lastClosed = 0;
+  for (let day = 1; day <= 400; day++) {
+    const pay = b.processClose(day); cash += pay; lastClosed = day;
+    expectPaid += b.units.filter((u) => u.boughtDay < day).reduce((s, u) => s + b.payoutOf(u), 0);
+    if (r.chance(0.3)) assert.equal(b.processClose(day), 0, 'repeat close');
+    if (r.chance(0.2)) b = reload(b);
+    for (const id of ['vending', 'atm']) if (r.chance(0.25)) { const x = b.buy(id, day, cash); if (x.ok) cash -= x.cost; }
+    assert.ok(cash >= -1e-9, 'cash never negative');
+  }
+  assert.ok(Math.abs(b.totalPaid - expectPaid) < 0.01, `paid ${b.totalPaid} vs expected ${expectPaid}`);
+  assert.ok(Math.abs(cash - (2500 + b.totalPaid - b.spent)) < 0.01, 'cash = start + paid − spent');
+  assert.deepEqual(b.ledgerErrors(), []);
+  assert.ok(b.owned('vending') > 0 && b.owned('atm') > 0, 'both types exercised');
+});
+
+test('harness ATM variants keep vending unchanged and only swap ATM numbers', () => {
+  for (const k of Object.keys(ATM_VARIANTS)) {
+    const cfg = configWithATM(k), v = cfg.types.find((t) => t.id === 'vending'), a = cfg.types.find((t) => t.id === 'atm');
+    assert.deepEqual(v, V); assert.equal(a.basePrice, ATM_VARIANTS[k].basePrice);
+  }
+});
+
+test('real market + account with both types: books reconcile through 30 days', () => {
+  const m = Market.create({}, 'biz-flow-2', { warmupDays: 5 }), acct = new Account(2500, 'p'), b = new Businesses();
+  for (let d = 0; d < 30; d++) {
+    m.startDay(); while (!m.sessionOver()) m.step(); m.endDay();
+    const pay = b.processClose(m.s.day); if (pay) acct.adjustCash(pay);
+    for (const id of ['atm', 'vending']) { const x = b.buy(id, m.s.day, acct.cash - 300); if (x.ok) acct.adjustCash(-x.cost); }
+  }
+  assert.deepEqual(acct.check(m), []); assert.deepEqual(b.ledgerErrors(), []);
+  assert.ok(Math.abs(acct.cash - (2500 + b.totalPaid - b.spent)) < 0.01);
 });
 
 for (const r of results) console.log(r.join(' — '));

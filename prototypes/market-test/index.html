@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script type="importmap">{ "imports": { "three": "../character-test/lib/three.module.js" } }</script>
 <title>This Is Bullish! — ugly market test</title>
 <style>
   :root {
@@ -51,6 +52,17 @@
   .sitehead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .sitehead b { color: var(--siteAccent); font-size: 18px; }
   .site button.primary { background: var(--siteAccent); border-color: var(--siteAccent); color: #201000; }
+  .room-wrap { margin: 8px 0 0; }
+  .room-canvas { position: relative; height: 230px; border-radius: var(--radius); overflow: hidden; background: var(--panel2); }
+  .room-canvas canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: pointer; }
+  .room-fallback { display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; }
+  .room-chip { position: absolute; right: 10px; top: 10px; padding: 6px 10px; border-radius: 999px; background: #10331f; color: var(--up); border: 1px solid var(--up); font-weight: 700; opacity: 0; pointer-events: none; }
+  .room-chip.show { animation: chipIn 2.6s ease forwards; }
+  @keyframes chipIn { 0% { opacity: 0; transform: translateY(6px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+  .room-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .room-actions button { padding: 8px 2px; font-size: 13px; min-height: 44px; }
+  .room-status { margin-top: 6px; }
+  @media (prefers-reduced-motion: reduce) { .room-chip.show { animation: none; opacity: 1; } .pull { animation: none; } .reveal .boxbig { animation: none; } }
   .reveal { position: fixed; inset: 0; z-index: 40; background: #000c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
   .reveal .boxbig { font-size: 90px; cursor: pointer; animation: wobble 1s infinite; user-select: none; }
   @keyframes wobble { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) scale(1.03) } 75% { transform: rotate(6deg) scale(1.03) } }
@@ -82,6 +94,15 @@
     <div class="panel hidden" id="tipCard" style="margin:6px 0 0;border:1px solid var(--accent)"></div>
     <button class="primary hidden" id="resumeBar" style="width:100%;margin-top:6px">▶ Market paused — tap to continue</button>
   </div>
+
+  <!-- BEDROOM HUB (stationary room; tapping is only a shortcut, everything is also in the UI below) -->
+  <section id="roomHub">
+    <div id="roomHost"></div>
+    <div class="room-actions" role="group" aria-label="Room shortcuts">
+      <button data-room="trade">🖥️ Trade</button><button data-room="boxes">📦 Boxes</button><button data-room="team">📞 Team</button><button data-room="shelf">🏪 Shelf</button><button data-room="office">📌 Office</button>
+    </div>
+    <div class="small room-status" id="roomStatus"></div>
+  </section>
 
   <!-- PRE-MARKET -->
   <section id="vPre" class="hidden">
@@ -143,6 +164,7 @@
     <div class="row spread"><span>Settings</span><span class="dim" id="seedLbl"></span></div>
     <div class="row" style="margin-top:6px">
       <label><input type="checkbox" id="optLive"> Live orders (market keeps running on the order screen)</label>
+      <label><input type="checkbox" id="optSound"> Payout chime</label>
     </div>
     <div class="row" style="margin-top:6px">Session length
       <select id="optLen"><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option></select>
@@ -223,7 +245,7 @@ function save() {
   try {
     localStorage.setItem(T.saveKey, JSON.stringify({ v: 1, seed: G.seed, market: G.market.toJSON(), avail: G.avail ? G.avail.toJSON() : null,
       acct: G.acct, phase: G.phase, startEquity: G.startEquity, selected: G.selected, speed: G.speed, live: G.live,
-      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), analyst: G.analyst.toJSON(), tip: G.tip, biz: G.biz.toJSON(), sessionSeconds: T.sessionSeconds }));
+      lastDay: G.lastDay, ratingsPrev: G.ratingsPrev, ratingsPrevForPre: G.ratingsPrevForPre, news: G.news, newsLog: G.newsLog || [], lastHeld: G.lastHeld || [], boxes: G.boxes.toJSON(), analyst: G.analyst.toJSON(), tip: G.tip, sound: !!G.sound, biz: G.biz.toJSON(), sessionSeconds: T.sessionSeconds }));
   } catch (e) { console.warn('save failed', e); }
 }
 function load() {
@@ -269,6 +291,7 @@ function closeMarket() {
   G.ratingsPrev = snapshotRatings(m);
   G.phase = 'close'; G.paused = true;
   save(); render();
+  if (bizPay) { room && room.payoff(bizPay); chime(); }   // real closing bell only (never on reload)
 }
 function pickDefault() { const L = G.market.listed().filter((c) => c.tier !== 'penny'); return (L[0] || G.market.listed()[0]).id; }
 
@@ -319,9 +342,10 @@ function render() {
   $('btnSkip').classList.toggle('hidden', !T.devSkip);
   $('hdrPhase').textContent = { pre: 'Pre-market', session: 'Market open', close: 'Closed', after: 'After hours' }[ph];
   $('seedLbl').textContent = 'seed ' + G.seed;
-  $('optLive').checked = !!G.live; $('optLen').value = String(T.sessionSeconds);
+  $('optLive').checked = !!G.live; $('optSound').checked = !!G.sound; $('optLen').value = String(T.sessionSeconds);
   for (const b of document.querySelectorAll('[data-speed]')) b.classList.toggle('on', +b.dataset.speed === G.speed);
   renderPause();
+  renderRoom();
   if (ph === 'pre') { renderPre(); $('preDesk').innerHTML = deskHtml(); }
   if (ph === 'close') renderClose();
   if (ph === 'after') renderAfter();
@@ -362,6 +386,7 @@ function renderHeader() {
 function renderLive() {
   renderHeader();
   renderSiteTab();
+  renderRoomLite();
   if (view.site === 'team') { if (G.teamDirty || !$('teamSite').innerHTML) { G.teamDirty = false; $('teamSite').innerHTML = teamHtml(); } }
   else if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
   else if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
@@ -530,6 +555,39 @@ function renderClose() {
   $('closeBizRow').classList.toggle('hidden', !L.bizPay); if (L.bizPay) $('closeBiz').textContent = '+' + money(L.bizPay);
   $('closeWhy').innerHTML = L.why.map((w) => `<div><b>${w.ticker}</b> <span class="${cls(w.ret)}">${pct(Math.exp(w.ret) - 1)}</span>${G.acct.positions[w.id] ? ' <span class="badge">yours</span>' : ''}<div class="small dim">${w.reasons.join(' · ')}</div></div>`).join('');
 }
+// ---------------------------------------------------------------- bedroom hub
+let room = null;
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import('./bedroom.js').then(({ createBedroom, ROOM }) => {
+  try { room = createBedroom($('roomHost'), { onTap: roomAction, reducedMotion: reduceMotion }); room.ROOM = ROOM; renderRoom(); }
+  catch (e) { console.warn('room unavailable', e); }
+}).catch((e) => console.warn('room module unavailable', e));
+function renderRoomLite() { /* per-tick: nothing to redraw in the room */ }
+function renderRoom() {
+  if (!G) return;
+  $('roomHub').classList.toggle('hidden', (view.site || 'bullish') !== 'bullish');
+  const B = G.biz, o = B.officeStatus(G.acct.cash), own = Object.fromEntries(B.cfg.types.map((t) => [t.id, B.owned(t.id)]));
+  const shelf = B.cfg.types.map((t) => `${t.emoji}×${own[t.id]}`).join(' ');
+  $('roomStatus').innerHTML = `<b>Shelf</b> ${shelf} · guaranteed <b>${money(B.dailyIncome())}/day</b><br><span class="dim">Office goal (preview only):</span> income ${o.incomeOk ? '✅' : '❌'} ${money(o.income)} vs rent ${money(o.rentPerDay)} (must be more) · cash ${o.cashOk ? '✅' : '❌'} ${money(o.cash)} / ${money(o.moveIn)}`;
+  if (!room) return;
+  room.height(G.phase === 'session' ? room.ROOM.heights.session : room.ROOM.heights.other);
+  room.update({ phase: G.phase, owned: own, packages: G.boxes.packages.filter((p) => p.arrived && !p.opened).length, office: o });
+}
+function roomAction(what) {
+  if (what === 'trade') { view.site = 'bullish'; render(); const t = $(G.phase === 'session' ? 'chart' : G.phase === 'pre' ? 'btnOpen' : G.phase === 'close' ? 'btnAfter' : 'btnNext'); t && t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); }
+  else if (what === 'boxes') { view.site = 'boxes'; G.boxDirty = true; render(); window.scrollTo({ top: 0 }); }
+  else if (what === 'team') { view.site = 'team'; G.teamDirty = true; render(); window.scrollTo({ top: 0 }); }
+  else if (what === 'shelf' || what === 'office') {
+    if (G.phase === 'after') { const t = $(what === 'shelf' ? 'afterBiz' : 'afterOffice'); t && t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
+    else toast(what === 'shelf' ? 'Businesses are bought after the closing bell. Your shelf shows what you own.' : 'Starter office is a preview: check both goals in the room status. Moving comes later.');
+  }
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-room]'); if (b && G) roomAction(b.dataset.room); });
+function chime() {
+  if (!G || !G.sound) return;
+  try { const A = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(0.06, A.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.5); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + 0.55); } catch (e) {}
+}
+
 function renderBiz() {
   const B = G.biz, cash = G.acct.cash;
   $('afterBiz').innerHTML = B.cfg.types.map((t) => {
@@ -558,7 +616,7 @@ document.addEventListener('click', (e) => {
   const r = G.biz.buy(b.dataset.biz, G.market.s.day, G.acct.cash);
   if (!r.ok) { toast(r.why); return; }
   if (!G.acct.adjustCash(-r.cost)) { G.biz.units.pop(); G.biz.spent -= r.cost; toast('Not enough cash'); return; }
-  toast(`Bought a ${G.biz.type(b.dataset.biz).name.toLowerCase()} for ${money(r.cost)}. First payout at the next closing bell.`);
+  toast(`Bought: ${G.biz.type(b.dataset.biz).name} for ${money(r.cost)}. First payout at the next closing bell.`);
   save(); render();
 });
 function renderAfter() {
@@ -767,6 +825,7 @@ for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => { co
 $('oAll').onclick = () => { view.order.qty = orderMax(); renderOrder(); $('oQty').value = view.order.qty; };
 $('oConfirm').onclick = confirmOrder;
 $('optLive').onchange = (e) => { G.live = e.target.checked; save(); render(); };
+$('optSound').onchange = (e) => { G.sound = e.target.checked; save(); };
 $('optLen').onchange = (e) => { T.sessionSeconds = +e.target.value; save(); };
 $('btnNew').onclick = () => { if (confirm('Start a new game? Your current save is replaced.')) { localStorage.removeItem(T.saveKey); newGame(); } };
 addEventListener('pagehide', () => G && save());

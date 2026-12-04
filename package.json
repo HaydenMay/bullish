@@ -6,6 +6,7 @@
   "scripts": {
     "harness": "node harness/run.js",
     "check": "node harness/checks.js",
-    "test": "node tests/businesses.test.js"
+    "test": "node tests/businesses.test.js",
+    "matrix": "node harness/business-matrix.js"
   }
 }

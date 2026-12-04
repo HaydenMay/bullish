@@ -1895,3 +1895,30 @@ When Hayden approves testing, compare the same starting savings and market/box s
 4. **Ready for a phone playtest when:** a first-time player can find the next action without instructions, choose either investment or keep cash, see the expected payout once at the next close (also after reload), and say what they are saving toward. No clipped or inaccessible controls, mismatched cash values, or preview presented as a playable move. After a short sitting, ask whether the owned business and next goal make the player want another day. These are acceptance checks, not claims already verified.
 
 **Next Hayden decision:** approve or revise the build scope (second investment, then the stationary bedroom slice). Candidate names, proportions, final art, numbers, late income ranking, and recovery edge cases need not block this visual playtest.
+
+## ATM + bedroom playtest: build log and harness evidence (Claude, 2026-12-04)
+
+**Built from Hayden's go-ahead via Dot ("Have Claude build them do an extensive harness test"). Playtest scope only; every number is provisional tuning and nothing here is a confirmed rule.** DESIGN.md is unchanged.
+
+**What shipped to the playtest**
+- **ATM** next to the vending machine in the after-hours shop: $1,500, +$28/day, ×1.15 per repeat (vending stays $500, +$10/day, ×1.2).
+  - Ladders are separate; each unit pays a fixed amount from the next completed close, once per close, with no offline income.
+  - Office preview qualifies on combined guaranteed income **strictly more than** rent, plus move-in cash checked separately.
+  - Old saves (vending-only v1, missing or unknown types) load safely.
+- **Stationary bedroom** on the Bullish tab, built from code shapes, with the existing toy character (no walking, no new art files):
+  - Desk/monitor → Trade, phone → Team, bed parcel → BoxDrop, shelf toys → after-hours shop, corkboard → "Starter office · PREVIEW ONLY".
+  - The same five shortcuts appear as big buttons under the room. The room is decoration: every real action still uses the existing screens.
+  - Shelf toys appear for what you own, and a new one bounces after a real purchase.
+  - The next real closing bell shows a small "+$X guaranteed" chip, with an optional chime (off by default). Never on reload. No bounce under reduced motion.
+- **Settings:** values are in `ROOM` (`prototypes/market-test/bedroom.js`) and `BUSINESS_CONFIG` (`sim/businesses.js`).
+
+**Tests:** `npm test` 18/18 · `npm run check` 8/8 · `tests/page-bedroom.smoke.py` 69/69 (phone, desktop, reduced-motion phone, 320px phone: choose/buy/next day/reload, no double payout or cue, ledgers reconcile, no overflow, 44px buttons) · `tests/page-business.smoke.py` 14/14.
+
+**Harness:** `harness/business-matrix.js` covers stages smoke, early (30×60 days), long (12×250) and stress. It ran 3,952 paired player-runs with 0 integrity errors. The full write-up is in `docs/business-harness-report.md`. Headlines, for discussion only:
+1. Waiting is never the fastest way to the office. Buy just enough to beat rent, then save. "Buy everything" about doubles the wait.
+2. No single business choice dominates once luck is involved. For the idle player, vending suits $1,000 and ATM suits $2,500.
+3. Baseline lands the office later than the 20–30 day soft target at a $2,500 start: idle at best day 41, Hayden-like median about 41 (40% not by day 60). `richerATM` (+$36/day) makes it about 29.
+4. Buying costs liquid cash for 50+ days. Late-game reinvested income reaches about $400/day by day 250 (not $20/day), flattened by the escalating ladders.
+5. Business income dwarfs what the bot traders make. Watch this so stocks stay a real income source.
+
+**Open for Hayden (no decision needed to play):** should the office land closer to 30 days at a $2,500 start (e.g., richer ATM or cheaper move-in)? Does the bedroom make the next goal clear on a phone? Is the chime wanted?
