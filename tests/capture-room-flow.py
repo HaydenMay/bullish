@@ -4,7 +4,7 @@
 import subprocess, sys, time, os, glob, shutil
 from playwright.sync_api import sync_playwright
 W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (390, 844)
-OUT = 'tests/captures'; os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('CAPTURES', 'tests/captures'); os.makedirs(OUT, exist_ok=True)
 GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 PORT = 8801
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', '.'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -23,7 +23,8 @@ try:
         pg.wait_for_timeout(1300); shot('push_mid')
         pg.wait_for_timeout(1500); shot('push_end_screen_fills_view')
         pg.wait_for_function("window.__view().mode === 'desk'", timeout=20000); pg.wait_for_timeout(150); shot('handoff_after_browser')
-        pg.click('#btnOpen'); pg.wait_for_timeout(1500); shot('trading')
+        pg.click('#btnOpen'); pg.wait_for_timeout(800); shot('trading_at_open')
+        pg.click('[data-speed="4"]'); pg.wait_for_timeout(16000); pg.click('[data-speed="1"]'); pg.wait_for_timeout(300); shot('trading_populated')
         pg.click('[data-site=boxes]'); pg.wait_for_timeout(300); shot('boxdrop_tab')
         pg.click('[data-site=bullish]'); pg.wait_for_timeout(200)
         pg.click('#btnStepAway'); pg.wait_for_timeout(2200); shot('pull_back')

@@ -1973,11 +1973,28 @@ When Hayden approves testing, compare the same starting savings and market/box s
 - `npm test`: 18/18. `npm run check`: 8/8.
 - Review frames, strips and real-speed clips are in `docs/captures/room-browser-v1/`. Regenerate with `python3 tests/capture-room-flow.py [w h]`.
 
-**Known gaps / for Dot's review**
-- The hero is posed by rotating limbs, not a real sitting pose. Legs are hidden by the desk and chair.
-- The room is sparse next to the reference: no lamp or bookshelf detail, a plain floor, and the left-wall shelves are cut off on phones.
-- The HUD shows for about 1–2 s before the 3D room finishes loading on slow devices.
-- Captures come from a software renderer (no GPU), so lighting and anti-aliasing are rougher than on a phone.
-- The camera passes through the hero's head near the end of the push; he is hidden for the last ~45% of it.
-- The page content inside the browser is the existing UI restyled navy. It is not yet re-laid out as a fintech app; only the chrome, colors, chart size and Buy/Sell sizing changed.
-- Team's "Open buy" from the room sits you down and opens the ticket, but no automated test covers it yet.
+**Polish pass 2 (after Dot's review of `235b567`, art match ~6/10)**
+- **Handoff:** the monitor now shows a live picture of the real browser at the moment you sit down or step away. That picture covers backgrounds, text, tabs, buttons and the actual chart.
+  - It sits exactly where the flat page appears, so the end of the push crossfades into the same layout instead of an empty navy rectangle.
+  - The same happens in reverse, and the monitor in the room keeps showing the last page.
+  - Reduced motion is still a direct cut.
+- **Room:**
+  - A tighter portrait frame on the hero and desk, which makes his face about 2× larger.
+  - A bright window with a white-to-blue sky, a soft glow, and a faint daylight pool on the floor. The key light comes from the window side.
+  - Blue textile accents: the curtains and a round blue rug under the chair. The office preview and business shelf moved above the desk so they're in frame.
+- **Browser:**
+  - Dev "Skip to close" moved out of the trading header into Settings → Dev. It only shows with `?dev`, which the tests still use.
+  - The day chart has price gridlines, time labels (9:30–3:30), a labelled current-price tag, a soft area fill, and an honest "Market just opened · today's line fills in as trading happens" state. Nothing is invented.
+  - HUD chips fit at 320px. The office preview rows are stacked.
+- **Checks:**
+  - `tests/page-room.smoke.py`: 130/130. New checks cover the snapshot on the monitor and on each push, dev controls out of normal play (and absent without `?dev`), the HUD fitting the screen, and the just-opened chart state.
+  - `tests/page-business.smoke.py`: 14/14. `npm test`: 18/18. `npm run check`: 8/8.
+- **Captures:** `docs/captures/room-browser-v2/`, including `before_after_390.png`, `before_after_320.png`, frame strips, real-speed clips, and populated-chart and BoxDrop captures at both widths. `room-browser-v1/` is kept as the "before".
+
+**Known gaps / for Dot's review (current)**
+- The monitor picture is a simplified redraw of the page, not a pixel-exact screenshot: no borders, emoji metrics differ slightly, form controls are blank. At the handoff it lines up but isn't identical. You can see this in the "push end" frames.
+- The hero still sits by rotated limbs, not a real seated pose, and he's hidden for the last part of the push.
+- The page content inside the browser is still the existing UI restyled. It hasn't been re-laid out as a watchlist + big chart fintech page.
+- The HUD shows for about 1–2 s before the 3D room loads on slow devices.
+- Captures come from a software renderer (no GPU).
+- Team's "Open buy" from the room has no automated test yet.

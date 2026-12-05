@@ -10,7 +10,7 @@ import { makeCharacter, loadHairModels, HAIR_MODELS, OUTFITS } from '../characte
 
 export const ROOM = {
   colors: {
-    background: 0xdcecf7, floor: 0xd8b68c, rug: 0xe9eef6, rugRing: 0x9cc3e6,
+    background: 0xdcecf7, floor: 0xd8b68c, rug: 0x3d73c9, rugRing: 0xf3ecdf, curtain: 0x4f86d6, curtainDark: 0x3d6fbf, sunPatch: 0xfff3d6,
     wallBack: 0xf6efe3, wallSide: 0xeef3f6, trim: 0xffffff, ceiling: 0xf8f4ec,
     desk: 0xf7f5f0, deskLeg: 0xd9d4ca, monitor: 0x1c2638, chair: 0x24406e, chairDark: 0x1a2f52,
     phone: 0x1f2a3d, phoneScreen: 0x9be15d, mug: 0xffffff, books: [0x3f8f5b, 0x2f5fa8, 0x9be15d, 0x6aa9e0, 0x25467d],
@@ -22,19 +22,21 @@ export const ROOM = {
     screenChrome: '#0b1424', screenPage: '#0f1b2e', screenTab: '#16243c', screenLime: '#9be15d', screenDim: '#2a3c5c',
   },
   sky: { pre: 0xbfe3ff, session: 0x9fd3ff, close: 0xffc9a6, after: 0xf3b48f },
-  light: { hemi: 1.9, sun: 1.6, fill: 0.5 },
+  light: { hemi: 1.7, sun: 2.2, fill: 0.8, patch: 0.26 },   // patch = the soft daylight pool under the window
   character: { skin: 'peach', hair: 'brown', hairStyle: 'curls', top: 'green', topStyle: 'hoodie', pants: 'navy', headphones: true, eyes: 'bar', mood: 'neutral' },
   // cameras. wide = the room / main menu shot; shoulder = start of the sit-down move (Balanced Hybrid "In Play")
   camera: {
-    wide: { fov: 44, look: [1.0, 2.15, -2.2], dir: [0.62, 0.3, 0.73], fitWidth: 5.6, minDist: 8.0 },
+    wide: { fov: 42, look: [1.5, 2.3, -2.6], dir: [0.6, 0.27, 0.75], fitWidth: 4.1, minDist: 6.4 },
     shoulder: { fov: 52, pos: [-2.3, 3.55, -1.45], look: [2.1, 2.2, -2.65] },   // over his right shoulder
   },
   timing: { hold: 140, push: 450, fadeIn: 120, fadeOut: 120, pullBack: 450 },   // ms; reduced motion = cut
-  cue: { lean: 0.12, screenDim: 0.55, hideHeroAt: 0.55 },   // the camera passes his head near the end of the push     // character leans in + the screen wakes up
+  cue: { lean: 0.12, screenDim: 0.72, hideHeroAt: 0.55 },   // the camera passes his head near the end of the push     // character leans in + the screen wakes up
   screen: { w: 1.6, h: 1.0, center: [2.55, 2.32, -2.8], turn: -Math.PI / 2 },   // turn: monitor faces -x (toward the chair)
   slowmo: Math.max(1, +(new URLSearchParams(location.search).get('slowmo') || 1)),   // dev: slow the camera move for captures
+  snapshotScale: 2,   // monitor picture resolution (× CSS px of the real browser)
   shelfSlots: 3,
-  bizShelf: { x: 0.3, y: 3.05, w: 1.6 },
+  bizShelf: { x: 2.2, y: 3.35, w: 1.4 },
+  window: { x: -0.65, y: 3.55, w: 2.8, h: 2.3 },
   characterScale: 0.95,
   bounce: { ms: 450, height: 0.22 },
   assetsBase: '../character-test/',
@@ -66,8 +68,8 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
   const scene = new THREE.Scene(); scene.background = new THREE.Color(C.background);
   const cam = new THREE.PerspectiveCamera(ROOM.camera.wide.fov, 1, 0.05, 100);
   const hemi = new THREE.HemisphereLight(0xffffff, 0xe8d9c4, ROOM.light.hemi); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff4e0, ROOM.light.sun); sun.position.set(-3, 7, 3); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20 }); sun.shadow.bias = -0.0008; sun.shadow.radius = 4;
+  const sun = new THREE.DirectionalLight(0xfff4e0, ROOM.light.sun); sun.position.set(-2.5, 8, -0.5); sun.target.position.set(1.6, 0, -2.2); scene.add(sun.target); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 24 }); sun.shadow.bias = -0.0008; sun.shadow.radius = 4;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfefff, ROOM.light.fill); fill.position.set(5, 4, 6); scene.add(fill);
 
@@ -81,17 +83,27 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
 
   // ---- shell (tall walls + long floor so a portrait frame is filled, not floating)
   put(box(10, 0.2, 11, C.floor, 0.02), 0, -0.1, 1.2);
-  put(box(10, 7, 0.2, C.wallBack, 0.02), 0, 3.5, -4.1);
-  put(box(0.2, 7, 11, C.wallSide, 0.02), -4.6, 3.5, 1.2);
+  put(box(10, 7, 0.2, C.wallBack, 0.02), 0, 3.5, -4.1).castShadow = false;
+  put(box(0.2, 7, 11, C.wallSide, 0.02), -4.6, 3.5, 1.2).castShadow = false;
   put(box(10, 0.14, 0.12, C.trim, 0.02), 0, 0.07, -3.96);
   put(box(0.12, 0.14, 11, C.trim, 0.02), -4.46, 0.07, 1.2);
-  const rug = put(new THREE.Mesh(new THREE.CircleGeometry(1.9, 48), mat(C.rug)), 0.2, 0.012, 0.3); rug.rotation.x = -Math.PI / 2;
-  const ring = put(new THREE.Mesh(new THREE.RingGeometry(1.55, 1.68, 48), mat(C.rugRing)), 0.2, 0.016, 0.3); ring.rotation.x = -Math.PI / 2;
+  const rug = put(new THREE.Mesh(new THREE.CircleGeometry(1.7, 48), mat(C.rug)), 1.0, 0.012, -1.6); rug.rotation.x = -Math.PI / 2;
+  for (const r0 of [1.25, 0.8]) { const ring = put(new THREE.Mesh(new THREE.RingGeometry(r0, r0 + 0.1, 48), mat(C.rugRing)), 1.0, 0.016, -1.6); ring.rotation.x = -Math.PI / 2; }
 
   // ---- window (soft daylight; sky color follows the market phase)
-  const skyMat = new THREE.MeshBasicMaterial({ color: ROOM.sky.session });
-  const win = new THREE.Group(); win.position.set(-1.9, 3.5, -3.98); scene.add(win);
-  win.add(new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.3), skyMat));
+  const skyTex = canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#e9f5ff'); gr.addColorStop(1, '#cfe8ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const skyMat = new THREE.MeshBasicMaterial({ color: ROOM.sky.session, map: skyTex });
+  const Wn = ROOM.window;
+  const win = new THREE.Group(); win.position.set(Wn.x, Wn.y, -3.98); scene.add(win);
+  win.add(new THREE.Mesh(new THREE.PlaneGeometry(Wn.w, Wn.h), skyMat));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(Wn.w + 0.9, Wn.h + 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); glow.position.z = -0.01; win.add(glow);
+  for (const sx of [-1, 1]) {   // blue curtains (soft textile accent)
+    const c = put(box(0.5, Wn.h + 0.9, 0.16, C.curtain, 0.08), sx * (Wn.w / 2 + 0.3), -0.15, 0.14, win);
+    for (let k = -1; k <= 1; k++) put(box(0.05, Wn.h + 0.8, 0.04, C.curtainDark, 0.02), sx * (Wn.w / 2 + 0.3) + k * 0.13, -0.15, 0.23, win);
+  }
+  put(box(Wn.w + 1.4, 0.07, 0.07, 0xd9d4ca, 0.03), 0, Wn.h / 2 + 0.35, 0.2, win);   // curtain rod
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(Wn.w, 3.2), new THREE.MeshBasicMaterial({ color: C.sunPatch, transparent: true, opacity: ROOM.light.patch, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(Wn.x + 0.6, 0.02, -2.3); pool.geometry.translate(0, 0, 0); scene.add(pool);
   for (const [w, h, x, y] of [[3.0, 0.14, 0, 1.2], [3.0, 0.14, 0, -1.2], [0.14, 2.5, -1.45, 0], [0.14, 2.5, 1.45, 0], [0.08, 2.3, 0, 0], [2.8, 0.08, 0, 0.15]]) put(box(w, h, 0.12, C.trim, 0.03), x, y, 0.04, win);
   for (const [x, y, r] of [[-0.8, -0.9, 0.55], [-0.25, -1.0, 0.45], [0.9, -0.95, 0.6], [0.5, -1.05, 0.38]]) { const t = ball(r, 0x8fcf8a); t.scale.z = 0.2; t.position.set(x, y, 0.02); win.add(t); }   // treetops outside
   put(box(3.2, 0.12, 0.35, C.trim, 0.03), 0, -1.32, 0.16, win);   // sill
@@ -124,7 +136,23 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
     });
     screenMat.map = screenTex; screenMat.needsUpdate = true;
   }
+  const stats = { sits: 0, stands: 0, payoffs: 0, snaps: 0 };   // for tests
   drawScreen(0.12);
+  function setScreen(snap, aspect) {
+    const Ht = 1024, Wt = Math.round(Ht * (S.w / S.h)), sa = S.w / S.h;
+    screenTex?.dispose();
+    screenTex = canvasTex(Wt, Ht, (g, w, h) => {
+      // the part of the screen that will exactly cover the viewport at the end of the push
+      const r = aspect < sa ? { w: h * aspect, h } : { w, h: w / aspect }; r.x = (w - r.w) / 2; r.y = (h - r.h) / 2;
+      const chromeH = r.h * chromeFraction();
+      g.fillStyle = C.screenPage; g.fillRect(0, 0, w, h);
+      g.fillStyle = C.screenChrome; g.fillRect(0, r.y, w, chromeH);
+      g.drawImage(snap, r.x, r.y, r.w, r.h);
+    });
+    screenMat.map = screenTex; screenMat.needsUpdate = true; hasSnap = true; stats.snaps++;
+    if (mode === 'room') draw();
+  }
+  let hasSnap = false;
   const phone = tag(put(box(0.46, 0.05, 0.26, C.phone, 0.04), 2.35, 1.54, -1.55), 'team');
   const phoneGlow = put(new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.2), new THREE.MeshBasicMaterial({ color: C.phoneScreen })), 2.35, 1.57, -1.55); phoneGlow.rotation.x = -Math.PI / 2; tag(phoneGlow, 'team');
   put(box(0.32, 0.06, 0.95, 0xeef1f6, 0.02), 2.05, 1.54, -2.8);   // keyboard
@@ -191,11 +219,11 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
   for (let i = 0; i < 9; i++) { const b = ball(0.2, i % 2 ? C.leaf : C.leafDark); put(b, Math.sin(i) * 0.25, -i * 0.28, Math.cos(i * 1.3) * 0.15, hang); }
 
   // ---- wall art: green arrow chart (identity), and the starter office PREVIEW frame (tap = read-only preview)
-  const art = new THREE.Group(); art.position.set(3.45, 4.2, -3.98); scene.add(art);
+  const art = new THREE.Group(); art.position.set(-2.75, 3.9, -3.98); scene.add(art);
   put(box(1.3, 1.0, 0.08, C.frame, 0.04), 0, 0, 0, art);
   const artTex = canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#14233b'; g.fillRect(0, 0, w, h); g.strokeStyle = C.screenLime; g.lineWidth = 14; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(30, 160); g.lineTo(95, 110); g.lineTo(140, 135); g.lineTo(220, 50); g.stroke(); g.beginPath(); g.moveTo(180, 45); g.lineTo(222, 48); g.lineTo(218, 90); g.stroke(); });
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshBasicMaterial({ map: artTex })); m.position.z = 0.05; art.add(m); }
-  const office = tag(new THREE.Group(), 'office'); office.position.set(0.35, 4.15, -3.98); scene.add(office);
+  const office = tag(new THREE.Group(), 'office'); office.position.set(2.2, 4.45, -3.98); scene.add(office);
   put(box(1.25, 1.0, 0.08, 0xc79a6b, 0.04), 0, 0, 0, office);
   const officeTex = canvasTex(300, 240, (g, w, h) => {
     g.fillStyle = '#eef5fb'; g.fillRect(0, 0, w, h);
@@ -268,10 +296,9 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
   function wake(k) { const b = ROOM.cue.screenDim + (1 - ROOM.cue.screenDim) * k; screenMat.color.setRGB(b, b, b); }
   wake(0);
   function run(fn, ms) { ms *= ROOM.slowmo; return new Promise((res) => { const t0 = performance.now(); anim = (now) => { const t = Math.min(1, (now - t0) / ms); fn(t); if (t >= 1) { anim = null; res(); return false; } return true; }; kick(); }); }
-  const stats = { sits: 0, stands: 0, payoffs: 0 };   // for tests
   async function sitDown() {
     mode = 'moving'; stats.sits++;
-    drawScreen(chromeFraction(), false);
+    if (!hasSnap) drawScreen(chromeFraction(), false);
     const A = shoulderFrame(), B = screenFrame(A.fov);
     if (reducedMotion) { lean(1); wake(1); if (person) person.visible = false; setCam(B); draw(); mode = 'desk'; return; }
     setCam(A); lean(0); wake(0); if (person) person.visible = true; draw();
@@ -283,7 +310,7 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
   async function standUp() {   // the sit-down move in reverse: pull back to the shoulder frame, then cut to the room
     mode = 'moving'; stats.stands++;
     const Sh = shoulderFrame(), A = screenFrame(Sh.fov), Wf = wideFrame();
-    const finish = () => { lean(0); wake(0); if (person) person.visible = true; drawScreen(0.12); setCam(Wf); draw(); mode = 'room'; };
+    const finish = () => { lean(0); wake(0); if (person) person.visible = true; if (!hasSnap) drawScreen(0.12); setCam(Wf); draw(); mode = 'room'; };
     if (reducedMotion) { finish(); return; }
     setCam(A); draw();
     const look = new THREE.Vector3();
@@ -312,7 +339,8 @@ export async function createRoom(host, { onTap, reducedMotion = false, chromeFra
     get mode() { return mode; }, stats, shelfCount: () => toyBox.children.length, parcelShown: () => parcel.visible,
     blank() { const px = new Uint8Array(4 * 9), gl = renderer.getContext(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, seen = new Set(); for (const [x, y] of [[.2,.2],[.5,.5],[.8,.3],[.3,.7],[.6,.8]]) { gl.readPixels(Math.floor(w * x), Math.floor(h * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add(px.slice(0, 3).join(',')); } return seen.size < 2; },
     sitDown, standUp, resize,
-    atScreen() { mode = 'moving'; drawScreen(chromeFraction(), false); lean(1); wake(1); if (person) person.visible = false; setCam(screenFrame(ROOM.camera.shoulder.fov)); draw(); },
+    setScreen,
+    atScreen() { mode = 'moving'; if (!hasSnap) drawScreen(chromeFraction(), false); lean(1); wake(1); if (person) person.visible = false; setCam(screenFrame(ROOM.camera.shoulder.fov)); draw(); },
     update({ phase, owned, packages }) {
       skyMat.color.setHex(ROOM.sky[phase] ?? ROOM.sky.session);
       parcel.visible = packages > 0;

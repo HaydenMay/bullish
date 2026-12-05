@@ -74,6 +74,7 @@
   .room-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
   .hudchip { background: rgba(255,255,255,.9); color: #13233d; border-radius: 999px; padding: 8px 14px; font-weight: 700; box-shadow: 0 2px 10px rgba(19,35,61,.12); white-space: nowrap; }
   .hudchip .dim { color: #51627d; font-weight: 600; }
+  @media (max-width: 360px) { .hudchip { font-size: 13px; padding: 7px 10px; } .room-top { left: 8px; right: 8px; gap: 6px; } }
   .room-bottom { position: absolute; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 8px; max-width: 520px; margin: 0 auto; }
   .sit { background: #13233d; color: #fff; border: none; border-radius: 16px; min-height: 64px; font-size: 18px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 6px 18px rgba(19,35,61,.25); }
   .sit small { color: #b9ef8c; font-weight: 600; font-size: 13px; }
@@ -142,7 +143,6 @@
     <div class="row" id="speedRow" style="margin-top:6px">
       <button id="btnPause">⏸ Pause</button>
       <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
-      <button id="btnSkip" class="hidden">⏭ Skip to close (dev)</button>
     </div>
     <div class="panel hidden" id="tipCard" style="margin:6px 0 0;border:1px solid var(--accent)"></div>
     <button class="primary hidden" id="resumeBar" style="width:100%;margin-top:6px">▶ Market paused — tap to continue</button>
@@ -212,6 +212,7 @@
       <select id="optLen"><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option></select>
       <button id="btnNew">New game</button>
     </div>
+    <div class="row hidden" id="devRow" style="margin-top:6px"><span>Dev</span><button id="btnSkip">⏭ Skip to close</button></div>
     <div style="margin-top:6px">Test build: fake companies, real rules. Saves automatically on this device.</div>
   </div>
 </main>
@@ -380,7 +381,7 @@ function render() {
   $('vBoxes').classList.toggle('hidden', !onBoxes);
   for (const b of document.querySelectorAll('[data-site]')) b.classList.toggle('on', (view.site || 'bullish') === b.dataset.site);
   $('speedRow').classList.toggle('hidden', ph !== 'session');
-  $('btnSkip').classList.toggle('hidden', !T.devSkip);
+  $('devRow').classList.toggle('hidden', !T.devSkip); $('btnSkip').disabled = ph !== 'session';
   $('hdrPhase').textContent = { pre: 'Pre-market', session: 'Market open', close: 'Closed', after: 'After hours' }[ph];
   $('urlBar').innerHTML = view.site === 'boxes' ? '<b>boxdrop.shop</b>/your-deliveries' : `<b>bullish.app</b>/${{ pre: 'premarket', session: 'market', close: 'closing-bell', after: 'after-hours' }[ph]}`;
   $('seedLbl').textContent = 'seed ' + G.seed;
@@ -430,7 +431,7 @@ function renderLive() {
   renderSiteTab();
   renderRoomLite();
   if (view.sheet === 'team' && (G.teamDirty || !$('teamSite').innerHTML)) { G.teamDirty = false; $('teamSite').innerHTML = teamHtml(); }
-  if (view.mode !== 'desk') { /* the browser isn't on screen: skip its per-tick redraw */ }
+  if (view.mode === 'room') { /* the browser isn't on screen: skip its per-tick redraw */ }
   else if (view.site === 'boxes') { if (G.boxDirty || !$('boxesSite').innerHTML) { G.boxDirty = false; $('boxesSite').innerHTML = boxesHtml(); } }
   else if (G.phase === 'session') { renderSelected(); renderTab(); if (view.showCompany) renderCompany(); }
   if (view.order) renderOrder();
@@ -477,12 +478,24 @@ function drawChart(i) {
   const css = getComputedStyle(document.documentElement), UP = css.getPropertyValue('--up').trim(), DN = css.getPropertyValue('--down').trim(), DIM = css.getPropertyValue('--dim').trim();
   const padT = 8, padB = 34, chartH = H - padT - padB, volH = 26;
   if (view.chart === 'day') {
-    const N = G.market.cfg.ticksPerDay, pts = [i.open, ...i.ticks];
-    const lo = Math.min(...pts, i.prevClose), hi = Math.max(...pts, i.prevClose), rng = hi - lo || hi * 0.01;
-    const y = (p) => padT + (1 - (p - lo) / rng) * chartH, x = (k) => (k / N) * (W - 4) + 2;
-    g.strokeStyle = DIM; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y(i.prevClose)); g.lineTo(W, y(i.prevClose)); g.stroke(); g.setLineDash([]);
-    g.strokeStyle = i.price >= i.prevClose ? UP : DN; g.lineWidth = 2; g.beginPath();
-    pts.forEach((p, k) => (k ? g.lineTo(x(k), y(p)) : g.moveTo(x(k), y(p)))); g.stroke();
+    const N = G.market.cfg.ticksPerDay, pts = [i.open, ...i.ticks], padR = 54, PW = W - padR;
+    const lo = Math.min(...pts, i.prevClose), hi = Math.max(...pts, i.prevClose), rng = (hi - lo) || hi * 0.01;
+    const yl = lo - rng * 0.08, yh = hi + rng * 0.08;
+    const y = (p) => padT + (1 - (p - yl) / (yh - yl)) * chartH, x = (k) => (k / N) * (PW - 4) + 2;
+    const LINE = css.getPropertyValue('--line').trim(), col = i.price >= i.prevClose ? UP : DN;
+    g.font = '11px system-ui'; g.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const p = yl + ((yh - yl) * k) / 4, yy = y(p); g.strokeStyle = LINE; g.beginPath(); g.moveTo(0, yy); g.lineTo(PW, yy); g.stroke(); g.fillStyle = DIM; g.fillText(px(p), PW + 4, yy + 4); }
+    for (const [lbl, k] of [['9:30', 0], ['11:00', N * 1.5 / 6.5], ['12:30', N * 3 / 6.5], ['2:00', N * 4.5 / 6.5], ['3:30', N * 6 / 6.5]]) { g.fillStyle = DIM; g.fillText(lbl, Math.min(PW - 26, Math.max(0, x(k) - 12)), padT + chartH + 14); }
+    g.strokeStyle = DIM; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y(i.prevClose)); g.lineTo(PW, y(i.prevClose)); g.stroke(); g.setLineDash([]);
+    if (pts.length > 1) {   // area + line for what has actually traded today
+      const grad = g.createLinearGradient(0, padT, 0, padT + chartH); grad.addColorStop(0, col + '40'); grad.addColorStop(1, col + '00');
+      g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(x(k), y(p)) : g.moveTo(x(k), y(p)))); g.lineTo(x(pts.length - 1), padT + chartH); g.lineTo(x(0), padT + chartH); g.closePath(); g.fillStyle = grad; g.fill();
+      g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(x(k), y(p)) : g.moveTo(x(k), y(p)))); g.stroke();
+    }
+    const nx = x(pts.length - 1), ny = y(i.price);   // where the price is right now
+    g.fillStyle = col; g.beginPath(); g.arc(nx, ny, 4, 0, Math.PI * 2); g.fill();
+    g.fillRect(PW + 1, ny - 9, padR - 2, 18); g.fillStyle = '#0b1424'; g.font = 'bold 11px system-ui'; g.fillText(px(i.price), PW + 4, ny + 4);
+    if (pts.length < 6 && G.phase === 'session') { g.fillStyle = DIM; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('Market just opened', PW / 2, padT + chartH * 0.42); g.font = '12px system-ui'; g.fillText("Today's line fills in as trading happens", PW / 2, padT + chartH * 0.42 + 18); g.textAlign = 'left'; }
     g.fillStyle = DIM; g.font = '11px system-ui'; g.fillText(`hi ${px(hi)}  lo ${px(lo)}  · dashed = yesterday's close`, 4, H - 4);
   } else {
     const hist = i.history.slice(-T.chartHistoryDays).concat(G.phase === 'session' ? [{ o: i.open, h: i.high, l: i.low, c: i.price, v: i.volume }] : []);
@@ -608,7 +621,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
 function measureChrome() { const h = $('chrome').offsetHeight; if (h) document.documentElement.style.setProperty('--chromeH', h + 'px'); return h; }
 const chromeFraction = () => { const h = measureChrome(); return h ? h / innerHeight : 0.11; };
 import('./room.js').then(({ createRoom, ROOM }) => { Object.assign(FADE, { in: ROOM.timing.fadeIn * ROOM.slowmo, out: ROOM.timing.fadeOut * ROOM.slowmo }); return createRoom($('roomHost'), { onTap: roomTap, reducedMotion: reduceMotion, chromeFraction }); })
-  .then((r) => { room = r; window.__room = r; renderRoom(); })
+  .then((r) => { room = r; window.__room = r; refreshMonitor(); renderRoom(); })
   .catch((e) => { console.warn('room unavailable', e); $('roomHost').innerHTML = '<div class="room-fallback">Your room couldn\'t load on this device. Everything still works from the buttons below.</div>'; });
 
 function roomTap(what) {
@@ -628,8 +641,8 @@ function closeSheet() { const w = view.sheet; if (!w) return; view.sheet = null;
 function officeHtml() {
   const B = G.biz, o = B.officeStatus(G.acct.cash), own = B.cfg.types.map((t) => `${t.emoji} ${t.name} × ${B.owned(t.id)}`).join(' · ');
   return `<p class="small dim">A look at the next step. You can't move yet: moving and hiring come in a later build.</p>
-    <div class="kv"><span>Guaranteed business income must be <b>more</b> than rent</span><span>${o.incomeOk ? '✅' : '❌'} ${money(o.income)} vs ${money(o.rentPerDay)}/day</span>
-    <span>Cash for move-in</span><span>${o.cashOk ? '✅' : '❌'} ${money(o.cash)} / ${money(o.moveIn)}</span></div>
+    <div style="margin:8px 0"><div>Guaranteed business income must be <b>more</b> than rent</div><div class="big" style="font-size:16px">${o.incomeOk ? '✅' : '❌'} ${money(o.income)} vs ${money(o.rentPerDay)}/day</div></div>
+    <div style="margin:8px 0"><div>Cash for move-in</div><div class="big" style="font-size:16px">${o.cashOk ? '✅' : '❌'} ${money(o.cash)} / ${money(o.moveIn)}</div></div>
     <div class="small">On your shelf: ${own}</div><div class="small dim" style="margin-top:6px">Businesses are bought after the closing bell, at the desk (Bullish → After hours).</div>`;
 }
 const SIT_SUB = { pre: 'Pre-market report is ready', session: 'Market is open', close: "See today's closing bell", after: 'Shop after hours or start the next day' };
@@ -654,13 +667,56 @@ function renderRoom() {
     view.pendingPay = 0; room && room.payoff();
   }
 }
+// A quick picture of the browser exactly as it is on screen (backgrounds, text, the chart canvas), so the
+// monitor shows the real page during the camera move and lines up with the flat browser at the handoff.
+function snapshotDesk(scale = 2) {
+  const W = innerWidth, H = innerHeight, cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const g = cv.getContext('2d'); g.scale(scale, scale);
+  g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, W, H);
+  const clear = (c) => !c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)';
+  const rr = (r, rad) => { g.beginPath(); if (g.roundRect) g.roundRect(r.left, r.top, r.width, r.height, Math.min(rad, r.height / 2)); else g.rect(r.left, r.top, r.width, r.height); };
+  const text = (node, st) => {
+    const range = document.createRange(); range.selectNodeContents(node);
+    const rects = [...range.getClientRects()].filter((q) => q.width > 0); if (!rects.length) return;
+    g.fillStyle = st.color; g.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; g.textBaseline = 'middle';
+    const raw = node.textContent.replace(/\s+/g, ' '), words = raw.trim().split(' ');
+    let lead = /^\s/.test(raw) ? g.measureText(' ').width : 0;   // keep the space before inline text
+    for (const q of rects) {
+      if (q.bottom < 0 || q.top > H) { let w = ''; while (words.length && g.measureText(w + words[0]).width <= q.width + 2) w += words.shift() + ' '; continue; }
+      let line = ''; while (words.length && (!line || g.measureText(line + words[0]).width <= q.width + 2)) line += words.shift() + ' ';
+      g.fillText(line.trim(), q.left + lead, q.top + q.height / 2); lead = 0;
+    }
+  };
+  const walk = (el) => {
+    const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect(); if (r.width === 0 && r.height === 0 && st.display !== 'contents') return;
+    if (r.top > H || (r.bottom < 0 && st.position !== 'sticky')) return;
+    if (!clear(st.backgroundColor)) { g.fillStyle = st.backgroundColor; rr(r, parseFloat(st.borderTopLeftRadius) || 0); g.fill(); }
+    if (parseFloat(st.borderTopWidth) >= 2 && !clear(st.borderTopColor)) { g.fillStyle = st.borderTopColor; g.fillRect(r.left, r.top, r.width, parseFloat(st.borderTopWidth)); }
+    if (el.matches('.tabstrip button.on')) { g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); g.fillRect(r.left, r.top, r.width, 3); }
+    if (el.tagName === 'CANVAS') { try { g.drawImage(el, r.left, r.top, r.width, r.height); } catch (e) {} return; }
+    if (el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
+    for (const n of el.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) text(n, st); else if (n.nodeType === 1) walk(n); }
+  };
+  walk($('desk'));
+  return cv;
+}
+function refreshMonitor() {   // keep the room's monitor showing the last real page (layout only; no game effect)
+  if (!room || !G) return;
+  const d = $('desk'), was = d.classList.contains('hidden');
+  if (was) { d.classList.remove('hidden'); const m = view.mode; view.mode = 'moving'; renderLive(); view.mode = m; }
+  measureChrome(); const snap = snapshotDesk(room.ROOM.snapshotScale);
+  if (was) d.classList.add('hidden');
+  room.setScreen(snap, innerWidth / innerHeight);
+}
 async function sitDown(site) {
   if (moving || view.mode === 'desk' || !G) return; moving = true;
   if (site) view.site = site;
   if (view.sheet) { view.sheet = null; $('roomSheet').classList.add('hidden'); }
   view.mode = 'moving'; $('roomView').classList.add('moving');
   $('desk').classList.remove('hidden'); measureChrome(); render(); window.scrollTo(0, 0);
-  if (room) await room.sitDown();
+  if (room) { room.setScreen(snapshotDesk(room.ROOM.snapshotScale), innerWidth / innerHeight); await room.sitDown(); }
   const rv = $('roomView'); rv.style.setProperty('--fade', FADE.in + 'ms'); rv.classList.add('fading');
   await wait(FADE.in);
   rv.classList.add('hidden'); rv.classList.remove('fading', 'moving');
@@ -674,7 +730,7 @@ async function stepAway() {
   view.mode = 'moving';
   const rv = $('roomView'); rv.style.setProperty('--fade', FADE.out + 'ms');
   rv.classList.add('fading', 'moving'); rv.classList.remove('hidden');
-  if (room) { room.resize(); room.atScreen && room.atScreen(); }
+  if (room) { room.setScreen(snapshotDesk(room.ROOM.snapshotScale), innerWidth / innerHeight); room.resize(); room.atScreen(); }
   void rv.offsetWidth; rv.classList.remove('fading');
   await wait(FADE.out);
   $('desk').classList.add('hidden');
