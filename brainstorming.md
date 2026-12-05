@@ -1922,3 +1922,62 @@ When Hayden approves testing, compare the same starting savings and market/box s
 5. Business income dwarfs what the bot traders make. Watch this so stocks stay a real income source.
 
 **Open for Hayden (no decision needed to play):** should the office land closer to 30 days at a $2,500 start (e.g., richer ATM or cheaper move-in)? Does the bedroom make the next goal clear on a phone? Is the chime wanted?
+
+## Room → desk visual pass v1 (Claude, 2026-12-04) — branch `feat/room-browser-v1`, draft PR, NOT on Pages
+
+**Built from Hayden's go-ahead via Dot ("Okay let's try and build it"). First playable visual checkpoint for Dot's screenshot review; nothing here is a confirmed rule and DESIGN.md is unchanged.** Live Pages stays on `main` until the review is done.
+
+**Visual direction carried forward (Hayden's corrections, newest wins)**
+- Leading reference: the Balanced Hybrid row B. Original curly-haired, green-hoodie, white-headphones character; bright, softly rounded matte rooms (sky blue, cream, soft daylight, plants, navy, fresh green).
+- Avoid: photoreal grunge, dark cinematic grading, candy controls, toy clutter, mascots.
+- The wide bedroom is the **main menu / step-away space**, not the constant view.
+- Active play is **one persistent in-world browser**: real Bullish and BoxDrop tabs under shared chrome, in clean navy fintech with restrained lime and a big readable chart.
+- The office is future visual progression only.
+
+**What this pass does**
+- **Room:**
+  - The game opens in the room.
+  - The HUD is just day/phase/live clock and cash, plus one thumb action ("Sit down", with a contextual line) and two secondary buttons: Team and Office *preview only*.
+  - Tapping the monitor, desk or hero = Sit down; the phone = Team; the parcel = BoxDrop; the corkboard or shelf = office preview.
+  - The 3D room is decoration only; every action is a real button.
+- **Sit down:**
+  - Cut to the over-the-shoulder frame.
+  - About 140 ms hold: the hero leans in and the screen wakes. This is the one cue.
+  - About 450 ms push square into the monitor, which ends with the screen covering the viewport.
+  - About 120 ms crossfade to the flat, full-viewport browser. The screen texture uses the browser's own colors, so the handoff lines up.
+  - Tab switches never replay the camera.
+- **Step away:** the reverse pull back to the shoulder frame, then a cut to the same room. "Sit down" returns you to the tab you left.
+- **Reduced motion:** direct cuts both ways. Focus goes to the active tab when you sit down and back to Sit down when you step away.
+- **Time rules unchanged:**
+  - The room shows the live clock, and the market keeps running there exactly as on any non-order screen. No new pause.
+  - An unsent order ticket is closed with "Order not placed", never sent. That is the same as tapping ✕ today.
+  - Sent orders, saves and the after-hours business shop are untouched.
+- **Payout cue:**
+  - After a real close, the "+$X guaranteed" chip and a shelf bounce play the next time you're in the room, this session only, so never on reload.
+  - The closing-bell panel at the desk still shows the amount.
+- **Removed:** the little room strip and duplicate shortcut buttons from the old market page. Team moved out of the browser tabs into the room (the phone).
+
+**Provisional (all tunable):**
+- `ROOM` in `prototypes/market-test/room.js`: colors, camera frames, timings, hero look and scale, shelf.
+- Theme variables at the top of `prototypes/market-test/index.html`.
+
+**Checks**
+- `tests/page-room.smoke.py`: 109/109 through the normal entry point at 390×844, 320×640, 390 with reduced motion, and 1280×900. It covers:
+  - room drawn and filling the screen; 44px room buttons
+  - sit-down runs once; tab switch doesn't replay; browser full-viewport; no overflow; chart ≥190px; tap-sized controls
+  - live Step Away (market keeps ticking, not paused); draft dropped with "Order not placed" vs a sent order kept; previous tab restored
+  - Team and the read-only office preview
+  - shelf shows only owned businesses; payout once with the cue in-session; reload with no second payout or cue; ledgers reconcile
+  - focus handling; no page errors
+- `tests/page-business.smoke.py`: 14/14. It runs without WebGL, so it also covers the room-failed fallback.
+- `npm test`: 18/18. `npm run check`: 8/8.
+- Review frames, strips and real-speed clips are in `docs/captures/room-browser-v1/`. Regenerate with `python3 tests/capture-room-flow.py [w h]`.
+
+**Known gaps / for Dot's review**
+- The hero is posed by rotating limbs, not a real sitting pose. Legs are hidden by the desk and chair.
+- The room is sparse next to the reference: no lamp or bookshelf detail, a plain floor, and the left-wall shelves are cut off on phones.
+- The HUD shows for about 1–2 s before the 3D room finishes loading on slow devices.
+- Captures come from a software renderer (no GPU), so lighting and anti-aliasing are rougher than on a phone.
+- The camera passes through the hero's head near the end of the push; he is hidden for the last ~45% of it.
+- The page content inside the browser is the existing UI restyled navy. It is not yet re-laid out as a fintech app; only the chrome, colors, chart size and Buy/Sell sizing changed.
+- Team's "Open buy" from the room sits you down and opens the ticket, but no automated test covers it yet.

@@ -2,3 +2,4 @@
 dist/
 harness/runs/
 node_modules/
+tests/captures/

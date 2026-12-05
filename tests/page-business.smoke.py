@@ -19,6 +19,10 @@ try:
         url = f'http://localhost:{PORT}/prototypes/market-test/?dev'
         pg.goto(url); pg.wait_for_timeout(700)
         G = lambda js: pg.evaluate(f'(() => {{ const g = window.__G(); return {js}; }})()')
+        # the game opens in the room; sit down at the desk to reach the browser (no WebGL here: also covers the
+        # room-failed-to-load fallback, where Sit down still works)
+        def sit(): pg.click('#btnSit'); pg.wait_for_function("window.__view().mode === 'desk'", timeout=10000)
+        sit()
         # day 1: play, close, after hours
         pg.click('#btnOpen'); pg.click('#btnSkip'); pg.click('#btnAfter'); pg.wait_for_timeout(200)
         check('business card visible in after hours on day 1', pg.is_visible('[data-biz="vending"]'))
@@ -30,7 +34,7 @@ try:
         check('purchase takes the listed price from cash', abs(cost - 500) < 1e-6, f'cost={cost}')
         check('owned count shows 1', 'you own 1' in pg.inner_text('#afterBiz'))
         # reload in after hours: still owned, nothing paid
-        pg.reload(); pg.wait_for_timeout(600)
+        pg.reload(); pg.wait_for_timeout(600); sit()
         check('ownership survives reload', G('g.biz.owned("vending")') == 1)
         check('no payout yet (bought after close N)', G('g.biz.totalPaid') == 0)
         # day 2: close pays exactly once
@@ -40,7 +44,7 @@ try:
         check('first payout at close N+1 equals the per-unit payout', abs(paid - 10) < 1e-6, f'paid={paid}')
         check('closing bell shows business income', pg.is_visible('#closeBizRow') and '+$10' in pg.inner_text('#closeBiz'))
         pg.screenshot(path='/tmp/biz_close.png', full_page=True)
-        pg.reload(); pg.wait_for_timeout(600)
+        pg.reload(); pg.wait_for_timeout(600); sit()
         check('reload at the closing bell does not pay again', G('g.biz.totalPaid') == paid)
         # buy a second unit on day 2 (costs more), then day 3 pays 2 units
         pg.click('#btnAfter'); pg.wait_for_timeout(200)
@@ -55,7 +59,7 @@ try:
         pg.goto(f'http://localhost:{PORT}/package.json')
         pg.evaluate("(() => { const k = 'bullish-market-test-v1'; const o = JSON.parse(localStorage.getItem(k)); delete o.biz; localStorage.setItem(k, JSON.stringify(o)); })()")
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(url); pg.wait_for_timeout(700)
+        pg.goto(url); pg.wait_for_timeout(700); sit()
         check('older save without businesses loads (starts with none)', G('g.biz.units.length') == 0)
         b.close()
 finally:

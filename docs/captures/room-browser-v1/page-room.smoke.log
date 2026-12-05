@@ -1,0 +1,110 @@
+PASS - [phone390] opens in the room (main menu), not the browser 
+PASS - [phone390] room canvas is drawn (not blank) 
+PASS - [phone390] room fills the viewport 
+PASS - [phone390] HUD shows day and cash 
+PASS - [phone390] room buttons are at least 44px small=0
+PASS - [phone390] Sit down has keyboard focus on load 
+PASS - [phone390] sit-down played exactly once 
+PASS - [phone390] browser is full viewport and the room is hidden 
+PASS - [phone390] focus lands on the active browser tab 
+PASS - [phone390] no horizontal overflow in the browser 
+PASS - [phone390] chart stays big (≥190px) 304px
+PASS - [phone390] tabs, Step away, Buy/Sell are tap-sized (≥40px) [44, 44, 44, 48, 48]
+PASS - [phone390] tab switch: no camera replay, still at the desk 
+PASS - [phone390] Step Away drops the unsent ticket ("Order not placed") qty was 116
+PASS - [phone390] says "Order not placed" Order not placed
+PASS - [phone390] Step Away returns to the room, not a title menu 
+PASS - [phone390] focus returns to Sit down 
+PASS - [phone390] live market keeps running in the room (no new pause) tick 0→1
+PASS - [phone390] room HUD shows the live clock 
+PASS - [phone390] Team opens from the room 
+PASS - [phone390] office preview is clearly labeled and read-only 
+PASS - [phone390] a sent order is kept through Step Away shares 116
+PASS - [phone390] Sit down restores the previous tab (BoxDrop) 
+PASS - [phone390] after-hours business buy unchanged 
+PASS - [phone390] shelf shows the owned business (and nothing unowned) 
+PASS - [phone390] next close pays once 
+PASS - [phone390] payout cue shows in the room after a real close +$10.00 guaranteed
+PASS - [phone390] reload: no second payout, no cue, still owned 
+PASS - [phone390] ledgers reconcile 
+PASS - [phone390] no page errors 
+PASS - [phone320] opens in the room (main menu), not the browser 
+PASS - [phone320] room canvas is drawn (not blank) 
+PASS - [phone320] room fills the viewport 
+PASS - [phone320] HUD shows day and cash 
+PASS - [phone320] room buttons are at least 44px small=0
+PASS - [phone320] Sit down has keyboard focus on load 
+PASS - [phone320] sit-down played exactly once 
+PASS - [phone320] browser is full viewport and the room is hidden 
+PASS - [phone320] focus lands on the active browser tab 
+PASS - [phone320] no horizontal overflow in the browser 
+PASS - [phone320] chart stays big (≥190px) 230px
+PASS - [phone320] tabs, Step away, Buy/Sell are tap-sized (≥40px) [44, 44, 44, 48, 48]
+PASS - [phone320] tab switch: no camera replay, still at the desk 
+PASS - [phone320] Step Away drops the unsent ticket ("Order not placed") qty was 18
+PASS - [phone320] says "Order not placed" Order not placed
+PASS - [phone320] Step Away returns to the room, not a title menu 
+PASS - [phone320] focus returns to Sit down 
+PASS - [phone320] live market keeps running in the room (no new pause) tick 0→1
+PASS - [phone320] room HUD shows the live clock 
+PASS - [phone320] Team opens from the room 
+PASS - [phone320] office preview is clearly labeled and read-only 
+PASS - [phone320] a sent order is kept through Step Away shares 18
+PASS - [phone320] Sit down restores the previous tab (BoxDrop) 
+PASS - [phone320] after-hours business buy unchanged 
+PASS - [phone320] shelf shows the owned business (and nothing unowned) 
+PASS - [phone320] next close pays once 
+PASS - [phone320] payout cue shows in the room after a real close +$10.00 guaranteed
+PASS - [phone320] reload: no second payout, no cue, still owned 
+PASS - [phone320] ledgers reconcile 
+PASS - [phone320] no page errors 
+PASS - [phone390-reduced] opens in the room (main menu), not the browser 
+PASS - [phone390-reduced] room canvas is drawn (not blank) 
+PASS - [phone390-reduced] room fills the viewport 
+PASS - [phone390-reduced] HUD shows day and cash 
+PASS - [phone390-reduced] room buttons are at least 44px small=0
+PASS - [phone390-reduced] Sit down has keyboard focus on load 
+PASS - [phone390-reduced] sit-down played exactly once 
+PASS - [phone390-reduced] reduced motion: direct cut (no camera move) 0.08s
+PASS - [phone390-reduced] browser is full viewport and the room is hidden 
+PASS - [phone390-reduced] focus lands on the active browser tab 
+PASS - [phone390-reduced] no horizontal overflow in the browser 
+PASS - [phone390-reduced] chart stays big (≥190px) 304px
+PASS - [phone390-reduced] tabs, Step away, Buy/Sell are tap-sized (≥40px) [44, 44, 44, 48, 48]
+PASS - [phone390-reduced] tab switch: no camera replay, still at the desk 
+PASS - [phone390-reduced] Step Away drops the unsent ticket ("Order not placed") qty was 91
+PASS - [phone390-reduced] says "Order not placed" Order not placed
+PASS - [phone390-reduced] Step Away returns to the room, not a title menu 
+PASS - [phone390-reduced] focus returns to Sit down 
+PASS - [phone390-reduced] live market keeps running in the room (no new pause) tick 0→1
+PASS - [phone390-reduced] room HUD shows the live clock 
+PASS - [phone390-reduced] Team opens from the room 
+PASS - [phone390-reduced] office preview is clearly labeled and read-only 
+PASS - [phone390-reduced] a sent order is kept through Step Away shares 90
+PASS - [phone390-reduced] Sit down restores the previous tab (BoxDrop) 
+PASS - [phone390-reduced] no page errors 
+PASS - [desktop] opens in the room (main menu), not the browser 
+PASS - [desktop] room canvas is drawn (not blank) 
+PASS - [desktop] room fills the viewport 
+PASS - [desktop] HUD shows day and cash 
+PASS - [desktop] room buttons are at least 44px small=0
+PASS - [desktop] Sit down has keyboard focus on load 
+PASS - [desktop] sit-down played exactly once 
+PASS - [desktop] browser is full viewport and the room is hidden 
+PASS - [desktop] focus lands on the active browser tab 
+PASS - [desktop] no horizontal overflow in the browser 
+PASS - [desktop] chart stays big (≥190px) 320px
+PASS - [desktop] tabs, Step away, Buy/Sell are tap-sized (≥40px) [44, 44, 44, 48, 48]
+PASS - [desktop] tab switch: no camera replay, still at the desk 
+PASS - [desktop] Step Away drops the unsent ticket ("Order not placed") qty was 103
+PASS - [desktop] says "Order not placed" Order not placed
+PASS - [desktop] Step Away returns to the room, not a title menu 
+PASS - [desktop] focus returns to Sit down 
+PASS - [desktop] live market keeps running in the room (no new pause) tick 0→2
+PASS - [desktop] room HUD shows the live clock 
+PASS - [desktop] Team opens from the room 
+PASS - [desktop] office preview is clearly labeled and read-only 
+PASS - [desktop] a sent order is kept through Step Away shares 102
+PASS - [desktop] Sit down restores the previous tab (BoxDrop) 
+PASS - [desktop] no page errors 
+109/109 passed
