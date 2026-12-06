@@ -1998,3 +1998,47 @@ When Hayden approves testing, compare the same starting savings and market/box s
 - The HUD shows for about 1–2 s before the 3D room loads on slow devices.
 - Captures come from a software renderer (no GPU).
 - Team's "Open buy" from the room has no automated test yet.
+
+## Desktop-office-camera prototype: branch notes (Claude, 2026-12-05) — branch `prototype/desktop-office-camera`, not on Pages
+
+**Hayden approved the desktop-first landscape camera prototype.** The confirmed rules are in `docs/DESIGN.md` §9. These are implementation notes only.
+
+**What changed on the branch (presentation only):**
+- **`prototypes/market-test/room.js` rebuilt for landscape:**
+  - A diorama bedroom (back and left walls, open on the camera sides) containing the bed, nightstand lamp, shelves, window with blue curtains, desk, chair, monitor, plants, office preview frame and business shelf.
+- **Room camera:**
+  - It zooms between two fitted frames. The wide frame fits the whole room; the close frame fits the hero, chair, desk and monitor.
+  - Both frames are recomputed for the window size and keep the hero clear of the HUD bars, which are measured live.
+  - Zoom is clamped to 0–1, and the closest frame stays several units from the monitor.
+  - Input: wheel and trackpad pinch (smooth), `+`/`−` keys, on-screen buttons (disabled at the limits) and touch pinch.
+- **Only the monitor (or "Use computer") enters the browser:**
+  - A ~0.5 s curved push runs from the current room camera and arcs over his shoulder. It arrives square-on and ends with the screen covering the viewport, showing a snapshot of the real page.
+  - Step Away plays the reverse and restores the exact saved camera and zoom.
+  - Reduced motion cuts directly and turns off the idle loop and zoom easing.
+- **Idle loop:** typing hands and a slow nod at 30 fps, and only while the room is visible.
+- **`index.html`:**
+  - Room HUD reworked for landscape: day/clock and cash on top; Use computer, Team and Office (preview only) at the bottom; zoom buttons at the right; and a one-line hint.
+  - The browser chrome spans the window on desktop.
+  - The order sheet never covers the browser chrome on short landscape screens.
+- **Unchanged:** trading, BoxDrop, businesses and payouts, office rules, save key (`bullish-market-test-v1`) and schema.
+
+**Checks**
+- `tests/page-desktop-room.smoke.py`: 109/109 at 1280×800, 1440×900, emulated landscape phone (844×390, touch) and reduced motion. It covers:
+  - zoom both ways (wheel, keys, buttons); smoothness; clip check at start, near, mid and far (hero, chair, desk and monitor in frame and clear of the HUD; camera outside all furniture; monitor keep-out)
+  - idle loop; floor click doesn't enter; monitor click enters once
+  - one real trade; unsent ticket dropped; exact camera restore; live clock not paused; tab restore; no camera replay on tab switch
+  - reload keeps the trade with the same save key; ledgers; no page errors
+- Regressions:
+  - `tests/page-business.smoke.py` 14/14 (no-WebGL fallback and old saves)
+  - `tests/page-room.smoke.py` 130/130 (portrait still works, best-effort)
+  - `npm test` 18/18; `npm run check` 8/8
+- Captures: `docs/captures/desktop-office-camera/`, plus `tests/capture-desktop-flow.py [w h] [touch]` to regenerate.
+
+**Known gaps / open:**
+- The push passes close over the hero's head. He is hidden within 1.4 units, but the early push frames still show a big head of curls. This reads as "over the shoulder", but tune or reroute it if it bothers.
+- Phone landscape (844×390):
+  - The close view is still fairly small, because the HUD takes a large share of the height.
+  - In the browser, Buy/Sell sit below the fold until you scroll (the chart is shortened to 150 px there).
+- On wide desktop windows the page column stays 640 px. A layout pass for wide screens is an open question (no trading redesign in this slice).
+- The hero sits by bent limbs, not a real seated pose.
+- Captures come from a software renderer (no GPU).

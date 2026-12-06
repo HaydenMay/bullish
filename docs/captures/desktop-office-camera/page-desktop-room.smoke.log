@@ -1,0 +1,110 @@
+PASS - [laptop1280x800] opens in the room 
+PASS - [laptop1280x800] start view: hero + desk furniture in frame, camera clear {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 18.594306943897887, "ok": true}
+PASS - [laptop1280x800] room buttons are at least 44px small=0
+PASS - [laptop1280x800] HUD fits without overflow 
+PASS - [laptop1280x800] zoom in moves smoothly (between start and target) 0.150 → 0.421 → 0.630
+PASS - [laptop1280x800] zoom in stops at the closest allowed view 
+PASS - [laptop1280x800] near: hero/chair/desk/monitor in frame, camera clear of furniture {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 8.109099994027444, "ok": true}
+PASS - [laptop1280x800] looking closer never enters the monitor 8.11
+PASS - [laptop1280x800] hero has a visible working/idle loop -0.9913716789197105 → -0.9379005182784709
+PASS - [laptop1280x800] mid zoom 0.5: in frame + clear 
+PASS - [laptop1280x800] zoom out stops at the wide view 
+PASS - [laptop1280x800] far: everything in frame + clear 
+PASS - [laptop1280x800] zoom buttons reflect the limits 
+PASS - [laptop1280x800] clicking the floor stays in the room 
+PASS - [laptop1280x800] the monitor is clickable at this zoom 
+PASS - [laptop1280x800] clicking the monitor pushes in once to the browser 1.11s
+PASS - [laptop1280x800] real browser fills the viewport; room hidden 
+PASS - [laptop1280x800] focus lands on the active tab 
+PASS - [laptop1280x800] a real trade fills through the game state bought 49, cash 2500.00 → 1878.09
+PASS - [laptop1280x800] Step Away drops the unsent ticket ("Order not placed") 
+PASS - [laptop1280x800] Step Away returns to the exact prior room camera/zoom zoom 0.600/0.600
+PASS - [laptop1280x800] returned view is still clear 
+PASS - [laptop1280x800] market keeps running in the room (no new pause) 
+PASS - [laptop1280x800] re-enter restores the previous tab (BoxDrop) 
+PASS - [laptop1280x800] tab switches never replay the camera 
+PASS - [laptop1280x800] reload keeps the trade (same save key, same schema) 
+PASS - [laptop1280x800] ledgers reconcile after reload 
+PASS - [laptop1280x800] no page errors 
+PASS - [laptop1440x900] opens in the room 
+PASS - [laptop1440x900] start view: hero + desk furniture in frame, camera clear {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 18.171850497584632, "ok": true}
+PASS - [laptop1440x900] room buttons are at least 44px small=0
+PASS - [laptop1440x900] HUD fits without overflow 
+PASS - [laptop1440x900] zoom in moves smoothly (between start and target) 0.150 → 0.421 → 0.630
+PASS - [laptop1440x900] zoom in stops at the closest allowed view 
+PASS - [laptop1440x900] near: hero/chair/desk/monitor in frame, camera clear of furniture {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 7.917329006507357, "ok": true}
+PASS - [laptop1440x900] looking closer never enters the monitor 7.92
+PASS - [laptop1440x900] hero has a visible working/idle loop -0.9138757678573352 → -0.9177431153512472
+PASS - [laptop1440x900] mid zoom 0.5: in frame + clear 
+PASS - [laptop1440x900] zoom out stops at the wide view 
+PASS - [laptop1440x900] far: everything in frame + clear 
+PASS - [laptop1440x900] zoom buttons reflect the limits 
+PASS - [laptop1440x900] clicking the floor stays in the room 
+PASS - [laptop1440x900] the monitor is clickable at this zoom 
+PASS - [laptop1440x900] clicking the monitor pushes in once to the browser 1.31s
+PASS - [laptop1440x900] real browser fills the viewport; room hidden 
+PASS - [laptop1440x900] focus lands on the active tab 
+PASS - [laptop1440x900] a real trade fills through the game state bought 36, cash 2500.00 → 1868.60
+PASS - [laptop1440x900] Step Away drops the unsent ticket ("Order not placed") 
+PASS - [laptop1440x900] Step Away returns to the exact prior room camera/zoom zoom 0.600/0.600
+PASS - [laptop1440x900] returned view is still clear 
+PASS - [laptop1440x900] market keeps running in the room (no new pause) 
+PASS - [laptop1440x900] re-enter restores the previous tab (BoxDrop) 
+PASS - [laptop1440x900] tab switches never replay the camera 
+PASS - [laptop1440x900] no page errors 
+PASS - [phone-landscape844x390] opens in the room 
+PASS - [phone-landscape844x390] start view: hero + desk furniture in frame, camera clear {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 20.59343395961839, "ok": true}
+PASS - [phone-landscape844x390] room buttons are at least 44px small=0
+PASS - [phone-landscape844x390] HUD fits without overflow 
+PASS - [phone-landscape844x390] zoom in moves smoothly (between start and target) 0.150 → 0.996 → 1.000
+PASS - [phone-landscape844x390] zoom in stops at the closest allowed view 
+PASS - [phone-landscape844x390] near: hero/chair/desk/monitor in frame, camera clear of furniture {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 9.015787189677756, "ok": true}
+PASS - [phone-landscape844x390] looking closer never enters the monitor 9.02
+PASS - [phone-landscape844x390] hero has a visible working/idle loop -0.9246020313109657 → -0.954986827446028
+PASS - [phone-landscape844x390] mid zoom 0.5: in frame + clear 
+PASS - [phone-landscape844x390] zoom out stops at the wide view 
+PASS - [phone-landscape844x390] far: everything in frame + clear 
+PASS - [phone-landscape844x390] zoom buttons reflect the limits 
+PASS - [phone-landscape844x390] clicking the floor stays in the room 
+PASS - [phone-landscape844x390] the monitor is clickable at this zoom 
+PASS - [phone-landscape844x390] clicking the monitor pushes in once to the browser 1.13s
+PASS - [phone-landscape844x390] real browser fills the viewport; room hidden 
+PASS - [phone-landscape844x390] focus lands on the active tab 
+PASS - [phone-landscape844x390] a real trade fills through the game state bought 68, cash 2500.00 → 1873.74
+PASS - [phone-landscape844x390] Step Away drops the unsent ticket ("Order not placed") 
+PASS - [phone-landscape844x390] Step Away returns to the exact prior room camera/zoom zoom 0.600/0.600
+PASS - [phone-landscape844x390] returned view is still clear 
+PASS - [phone-landscape844x390] market keeps running in the room (no new pause) 
+PASS - [phone-landscape844x390] re-enter restores the previous tab (BoxDrop) 
+PASS - [phone-landscape844x390] tab switches never replay the camera 
+PASS - [phone-landscape844x390] reload keeps the trade (same save key, same schema) 
+PASS - [phone-landscape844x390] ledgers reconcile after reload 
+PASS - [phone-landscape844x390] no page errors 
+PASS - [reduced1280x800] opens in the room 
+PASS - [reduced1280x800] start view: hero + desk furniture in frame, camera clear {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 18.594306943897887, "ok": true}
+PASS - [reduced1280x800] room buttons are at least 44px small=0
+PASS - [reduced1280x800] HUD fits without overflow 
+PASS - [reduced1280x800] reduced motion: zoom changes without easing 0.150 → 0.630
+PASS - [reduced1280x800] zoom in stops at the closest allowed view 
+PASS - [reduced1280x800] near: hero/chair/desk/monitor in frame, camera clear of furniture {"inFrame": {"hero": true, "desk": true, "chair": true, "monitor": true}, "cameraInside": [], "monitorDist": 8.109099994027444, "ok": true}
+PASS - [reduced1280x800] looking closer never enters the monitor 8.11
+PASS - [reduced1280x800] reduced motion: no idle loop 
+PASS - [reduced1280x800] mid zoom 0.5: in frame + clear 
+PASS - [reduced1280x800] zoom out stops at the wide view 
+PASS - [reduced1280x800] far: everything in frame + clear 
+PASS - [reduced1280x800] zoom buttons reflect the limits 
+PASS - [reduced1280x800] clicking the floor stays in the room 
+PASS - [reduced1280x800] the monitor is clickable at this zoom 
+PASS - [reduced1280x800] clicking the monitor pushes in once to the browser 0.06s
+PASS - [reduced1280x800] reduced motion: direct cut 0.06s
+PASS - [reduced1280x800] real browser fills the viewport; room hidden 
+PASS - [reduced1280x800] focus lands on the active tab 
+PASS - [reduced1280x800] a real trade fills through the game state bought 5, cash 2500.00 → 1806.24
+PASS - [reduced1280x800] Step Away drops the unsent ticket ("Order not placed") 
+PASS - [reduced1280x800] Step Away returns to the exact prior room camera/zoom zoom 0.600/0.600
+PASS - [reduced1280x800] returned view is still clear 
+PASS - [reduced1280x800] market keeps running in the room (no new pause) 
+PASS - [reduced1280x800] re-enter restores the previous tab (BoxDrop) 
+PASS - [reduced1280x800] tab switches never replay the camera 
+PASS - [reduced1280x800] no page errors 
+109/109 passed

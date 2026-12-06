@@ -57,6 +57,8 @@
   .desk { min-height: 100vh; }
   .chrome { position: sticky; top: 0; z-index: 6; background: var(--chrome); padding: max(6px, env(safe-area-inset-top)) 10px 0; }
   .chrome-in { max-width: 640px; margin: 0 auto; }
+  @media (min-width: 900px) { .chrome-in { max-width: none; } .tabstrip button { flex: 0 1 240px; } .urlrow { margin: 0; padding: 6px 0; } }   /* desktop: browser chrome spans the window like a real browser */
+  @media (max-height: 460px) { #chart { height: 150px; } }   /* short landscape phones: keep Buy/Sell closer */
   .tabstrip { display: flex; gap: 4px; }
   .tabstrip button { flex: 1; min-width: 0; border: none; border-radius: 10px 10px 0 0; background: transparent; color: var(--dim); padding: 10px 12px; min-height: 44px; text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tabstrip button.on { background: var(--bg); color: var(--text); box-shadow: inset 0 3px 0 var(--accent); }
@@ -68,14 +70,21 @@
   /* the room: main menu + where you step away to */
   .roomview { position: fixed; inset: 0; z-index: 50; background: #dcecf7; overflow: hidden; transition: opacity var(--fade, 120ms) linear; }
   .roomview.fading { opacity: 0; pointer-events: none; }
-  .roomview.moving .room-top, .roomview.moving .room-bottom, .roomview.moving .room-chip { opacity: 0; transition: opacity 90ms linear; pointer-events: none; }
+  .roomview.moving .room-top, .roomview.moving .room-bottom, .roomview.moving .room-chip, .roomview.moving .room-hint, .roomview.moving .zoombox { opacity: 0; transition: opacity 90ms linear; pointer-events: none; }
   #roomHost { position: absolute; inset: 0; }
   #roomHost canvas.room-canvas { width: 100%; height: 100%; border-radius: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
   .room-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
   .hudchip { background: rgba(255,255,255,.9); color: #13233d; border-radius: 999px; padding: 8px 14px; font-weight: 700; box-shadow: 0 2px 10px rgba(19,35,61,.12); white-space: nowrap; }
   .hudchip .dim { color: #51627d; font-weight: 600; }
   @media (max-width: 360px) { .hudchip { font-size: 13px; padding: 7px 10px; } .room-top { left: 8px; right: 8px; gap: 6px; } }
-  .room-bottom { position: absolute; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 8px; max-width: 520px; margin: 0 auto; }
+  .room-bottom { position: absolute; left: 12px; right: 76px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; margin: 0 auto; align-items: stretch; justify-content: center; }
+  .room-bottom .sit { flex: 1 1 260px; max-width: 360px; }
+  .room-bottom .room-row { flex: 1 1 260px; max-width: 360px; }
+  .zoombox { position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+  .zoombox button { width: 52px; height: 52px; border-radius: 14px; border: none; background: rgba(255,255,255,.94); color: #13233d; font-size: 24px; font-weight: 800; box-shadow: 0 2px 10px rgba(19,35,61,.12); }
+  .zoombox button:disabled { opacity: .45; }
+  .room-hint { position: absolute; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 46px); background: rgba(19,35,61,.72); color: #fff; font-size: 12px; padding: 5px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+  @media (max-height: 460px) { .sit { min-height: 44px !important; font-size: 15px !important; } .sit small { display: none !important; } .room-row button small { display: inline !important; } .room-row button { min-height: 44px !important; } .room-hint { display: none; } .zoombox { grid-auto-flow: column; } .zoombox button { width: 44px; height: 44px; } .room-bottom { right: 116px; bottom: 8px; } .room-top { top: 6px; } .hudchip { padding: 6px 12px; } }
   .sit { background: #13233d; color: #fff; border: none; border-radius: 16px; min-height: 64px; font-size: 18px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 6px 18px rgba(19,35,61,.25); }
   .sit small { color: #b9ef8c; font-weight: 600; font-size: 13px; }
   .room-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -85,6 +94,7 @@
   .room-chip.show { animation: chipIn 2.6s ease forwards; }
   @keyframes chipIn { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
   .room-sheet { z-index: 60; max-height: 78vh; overflow: auto; }
+  #sheet { max-height: calc(100vh - var(--chromeH)); max-height: calc(100dvh - var(--chromeH)); overflow-y: auto; }   /* short landscape screens: the order sheet scrolls and never covers the browser chrome */
   .room-sheet h2 { margin: 0; }
   .room-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #13233d; padding: 20px; text-align: center; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -109,12 +119,17 @@
     <div class="hudchip" id="rCash"></div>
   </div>
   <div class="room-chip" id="roomChip" aria-live="polite"></div>
+  <div class="room-hint" id="roomHint">Scroll or pinch to look around · click the monitor to use it</div>
   <div class="room-bottom">
-    <button class="sit" id="btnSit"><span>🖥️ Sit down</span><small id="rSitSub"></small></button>
+    <button class="sit" id="btnSit"><span>🖥️ Use computer</span><small id="rSitSub"></small></button>
     <div class="room-row">
       <button id="siteTeamBtn">👥 Team</button>
       <button id="btnOffice">📌 Office <small>preview only</small></button>
     </div>
+  </div>
+  <div class="zoombox" role="group" aria-label="Look around the room">
+    <button id="btnZoomIn" aria-label="Look closer" title="Look closer (+)">+</button>
+    <button id="btnZoomOut" aria-label="Look wider" title="Look wider (−)">−</button>
   </div>
   <div class="sheet room-sheet hidden" id="roomSheet" role="dialog" aria-modal="true" aria-labelledby="roomSheetTitle">
     <div class="row spread"><h2 id="roomSheetTitle" tabindex="-1"></h2><button id="roomSheetClose" aria-label="Close">✕</button></div>
@@ -620,13 +635,13 @@ const FADE = { in: 120, out: 120 };   // ms (ROOM.timing overrides once the room
 const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
 function measureChrome() { const h = $('chrome').offsetHeight; if (h) document.documentElement.style.setProperty('--chromeH', h + 'px'); return h; }
 const chromeFraction = () => { const h = measureChrome(); return h ? h / innerHeight : 0.11; };
-import('./room.js').then(({ createRoom, ROOM }) => { Object.assign(FADE, { in: ROOM.timing.fadeIn * ROOM.slowmo, out: ROOM.timing.fadeOut * ROOM.slowmo }); return createRoom($('roomHost'), { onTap: roomTap, reducedMotion: reduceMotion, chromeFraction }); })
-  .then((r) => { room = r; window.__room = r; refreshMonitor(); renderRoom(); })
+import('./room.js').then(({ createRoom, ROOM }) => { Object.assign(FADE, { in: ROOM.timing.fadeIn * ROOM.slowmo, out: ROOM.timing.fadeOut * ROOM.slowmo }); return createRoom($('roomHost'), { onTap: roomTap, onZoom: zoomButtons, reducedMotion: reduceMotion, chromeFraction, hudInsets }); })
+  .then((r) => { room = r; window.__room = r; refreshMonitor(); renderRoom(); zoomButtons(r.zoomTarget); })
   .catch((e) => { console.warn('room unavailable', e); $('roomHost').innerHTML = '<div class="room-fallback">Your room couldn\'t load on this device. Everything still works from the buttons below.</div>'; });
 
-function roomTap(what) {
+function roomTap(what) {   // only the monitor (or the button) sits you down; looking closer never does
   if (view.mode !== 'room' || !G) return;
-  if (what === 'desk') sitDown();
+  if (what === 'monitor') sitDown();
   else if (what === 'boxes') sitDown('boxes');
   else if (what === 'team') openSheet('team');
   else if (what === 'office' || what === 'shelf') openSheet('office');
@@ -744,7 +759,20 @@ $('btnStepAway').onclick = stepAway;
 $('siteTeamBtn').onclick = () => openSheet('team');
 $('btnOffice').onclick = () => openSheet('office');
 $('roomSheetClose').onclick = closeSheet;
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view.sheet) closeSheet(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && view.sheet) closeSheet();
+  // + / − look closer / wider in the room (not while typing or with a sheet open)
+  if (view.mode !== 'room' || view.sheet || !room || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
+  if (e.key === '+' || e.key === '=') { room.zoomIn(); e.preventDefault(); }
+  else if (e.key === '-' || e.key === '_') { room.zoomOut(); e.preventDefault(); }
+});
+function hudInsets() {   // how much of the top/bottom the room HUD covers, so the camera keeps the hero clear of it
+  const t = document.querySelector('.room-top'), b = document.querySelector('.room-bottom'), H = innerHeight;
+  return { top: t ? Math.max(0, t.getBoundingClientRect().bottom) + 6 : 52, bottom: b ? Math.max(0, H - b.getBoundingClientRect().top) + 6 : 80 };
+}
+function zoomButtons(z) { $('btnZoomIn').disabled = z >= 0.999; $('btnZoomOut').disabled = z <= 0.001; }
+$('btnZoomIn').onclick = () => room && room.zoomIn();
+$('btnZoomOut').onclick = () => room && room.zoomOut();
 function chime() {
   if (!G || !G.sound) return;
   try { const A = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(0.06, A.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 0.5); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + 0.55); } catch (e) {}

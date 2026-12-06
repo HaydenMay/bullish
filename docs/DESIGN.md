@@ -179,6 +179,46 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - ✅ **Version 1 stays small** and only checks what exists in the first playable slice: accounting and share-availability rules, smart versus random players, small-account big-win rate, time to first upgrade, and stretches where nothing new happens. It grows as new systems land.
 - ✅ **Reports are for the AIs.** Each run writes a `report.md` for Claude and ChatGPT to read alongside the raw data. Claude and ChatGPT then give Hayden the takeaways as short bullet points.
 
+## 9. Presentation: room, camera and in-game browser
+
+✅ **Confirmed by Hayden (2026-12-05) for the desktop-office-camera prototype slice:**
+
+- **Desktop-first, landscape, in the browser.** Laptop-size windows are the target. Phone landscape is best-effort only. There is no portrait parity requirement and no native desktop packaging.
+- **The room is a real 3D space, separate from the monitor.**
+  - The player can look closer and wider smoothly. Controls: mouse wheel or trackpad pinch, `+`/`−` keys, on-screen buttons, and touch pinch.
+  - The view is bounded: the character and furniture never clip, and the camera never enters furniture.
+  - Looking closer never enters the monitor.
+  - The original character (curly hair, green hoodie, white headphones) sits at the desk with a restrained working idle loop.
+- **Only an explicit click or tap on the monitor** (or the "Use computer" button) pushes the camera quickly into the screen.
+  - It hands off to the real, full-viewport in-game browser with its tabs (Bullish, BoxDrop). It is not a fake trading dashboard.
+  - Switching tabs never replays the camera. Reduced motion is a direct cut with correct focus.
+- **Step Away** returns to the exact room camera and zoom the player left. Using the computer again restores the previous tab.
+- **Existing time rules are unchanged:**
+  - The market keeps running in the room; there is no new pause.
+  - An unsent order ticket is closed with "Order not placed" and is never auto-submitted.
+  - Sent orders stay.
+- **Preservation boundaries.** Presentation work (camera, room shell, monitor transition) must not change any of these:
+  - trading, BoxDrop, passive income, or employee and office rules
+  - save keys and schema, or existing state
+  - the after-hours shop
+
+  Business decisions in sections 2–6 stand as written.
+- **One-room acceptance slice.** Done when all of these hold:
+  - One starter room with a wide establishing view, zoom both ways, and a clip check at the near and far limits.
+  - Monitor click versus zoom: zoom never enters the monitor; a monitor click does.
+  - One real in-game trade through existing state.
+  - Step Away restores the exact camera.
+  - The previous tab is restored.
+  - Saves stay compatible.
+  - It works on desktop and on an emulated landscape phone.
+- **Out of scope for this slice:** a second room, animations beyond this proof, economy rebalance, multiplayer, new systems, redesigned trading content, and real hiring or office moves.
+
+⬜ **Experimental tuning and open questions** (values live in `ROOM` in `prototypes/market-test/room.js`):
+- Final wide and close view ranges, the keep-out distance from the monitor, zoom speed and smoothing.
+- Touch details on phones and tablets: pinch sensitivity, HUD size on short screens, order-sheet reach.
+- How the in-game browser page should use wide desktop windows. Today the chrome spans the window and the page column stays narrow.
+- Office expansion: how later rooms or offices appear in this camera model.
+
 ---
 
 ## Superseded ideas (don't revive without a new decision)
@@ -191,3 +231,4 @@ Hayden makes the final call on everything. Claude and ChatGPT plan in `brainstor
 - Office-wide equipment slots that apply to the whole team (replaced by per-desk equipment; shared items are decor).
 - Forced downsizing when broke (rejected by Hayden; recovery rules are open).
 - Rank-gated outfits that track the career (replaced by "invited, never forced").
+- Portrait-first phone layout for the room and main menu, with the over-the-shoulder cut into the monitor (prototype passes, 2026-12-04). Superseded for the desktop-office-camera slice by desktop-first landscape (section 9, Hayden 2026-12-05).
